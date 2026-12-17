@@ -1,10 +1,10 @@
 ---
 trigger: model_decision
-description: Use when touching SQLite schema, migrations, game_event, or media storage
+description: Use when touching H2 schema, migrations, game_event, or media storage
 ---
 # Data and events
 
-- SQLite is the only store. Schema changes are Flyway migrations only (`src/main/resources/db/migration/V<n>__name.sql`). Never edit an applied migration.
+- H2 (file mode, `data/quizmaster.mv.db`) is the only store. Schema changes are Flyway migrations only (`src/main/resources/db/migration/V<n>__name.sql`). Never edit an applied migration.
 - Tables: `quiz`, `question`, `media`, `game`, `team`, `game_event`. There is no player table (players are anonymous).
 - JSON columns (`settings_json`, `options_json`, `payload_json`, `state_json`) map to typed records. Don't pass raw maps around.
 - `game_event` is append-only, with a per-game increasing `seq`. Never update or delete rows.

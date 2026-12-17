@@ -3,9 +3,9 @@
 Local quiz game. The master PC runs the app, and players on the LAN watch on their phones (view-only in v1).
 
 ## Stack
-- Backend: Spring Boot 4.2, Java 25, Maven, SQLite (Flyway migrations), WebSocket/STOMP. Package `com.fonda.quizmaster`.
+- Backend: Spring Boot 4.2, Java 25, Maven, H2 file mode (Flyway migrations), WebSocket/STOMP. Package `com.fonda.quizmaster`.
 - Frontend: React + Vite + TypeScript, in `frontend/`. The build output is served by Spring.
-- Data: `data/quizmaster.db` and `data/media/` (both gitignored).
+- Data: `data/quizmaster.mv.db` and `data/media/` (both gitignored).
 
 ## Layout
 ```
