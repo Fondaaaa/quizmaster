@@ -1,0 +1,12 @@
+---
+trigger: always_on
+description: Scope and done-criteria for each step
+---
+# Workflow
+
+- Follow the steps in `docs/plan.md` in order. Do only the current step. No extras and no "while I'm here" refactors.
+- v2 items (timer, `/screen`, player input, helper role, multiple masters) are out of scope unless asked.
+- Ask before adding a dependency, changing the schema design, or altering an invariant in AGENTS.md.
+- Before saying a step is done: build passes, tests pass (`.\mvnw.cmd test`, and `pnpm test` if the frontend changed), and you've run the new behavior at least once.
+- Keep changes small and reviewable. Mention anything you skipped or left uncertain.
+- Update `docs/plan.md` when a decision changes. Keep it brief.
