@@ -12,7 +12,8 @@ public record QuestionResponse(
         String text,
         String explanation,
         List<McOption> options,
-        int points) {
+        int points,
+        List<MediaResponse> media) {
 
     public static QuestionResponse from(Question question) {
         return new QuestionResponse(
@@ -22,6 +23,7 @@ public record QuestionResponse(
                 question.getText(),
                 question.getExplanation(),
                 List.copyOf(question.getOptions()),
-                question.getPoints());
+                question.getPoints(),
+                question.getMedia().stream().map(MediaResponse::from).toList());
     }
 }

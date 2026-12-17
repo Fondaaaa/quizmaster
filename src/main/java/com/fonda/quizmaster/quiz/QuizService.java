@@ -23,10 +23,12 @@ public class QuizService {
 
     private final QuizRepository quizzes;
     private final QuestionRepository questions;
+    private final MediaStorage mediaStorage;
 
-    public QuizService(QuizRepository quizzes, QuestionRepository questions) {
+    public QuizService(QuizRepository quizzes, QuestionRepository questions, MediaStorage mediaStorage) {
         this.quizzes = quizzes;
         this.questions = questions;
+        this.mediaStorage = mediaStorage;
     }
 
     @Transactional(readOnly = true)
@@ -60,8 +62,13 @@ public class QuizService {
 
     public void deleteQuiz(Long id) {
         Quiz quiz = findQuiz(id);
+        List<String> mediaPaths = quiz.getQuestions().stream()
+                .flatMap(q -> q.getMedia().stream())
+                .map(Media::getPath)
+                .toList();
         quizzes.delete(quiz);
         quizzes.flush();
+        mediaPaths.forEach(mediaStorage::deleteQuietly);
     }
 
     public QuestionResponse addQuestion(Long quizId, QuestionRequest req) {
@@ -100,6 +107,9 @@ public class QuizService {
 
     public void deleteQuestion(Long id) {
         Question question = findQuestion(id);
+        List<String> mediaPaths = question.getMedia().stream()
+                .map(Media::getPath)
+                .toList();
         Quiz quiz = question.getQuiz();
         quiz.getQuestions().remove(question);
         List<Question> remaining = quiz.getQuestions();
@@ -107,6 +117,7 @@ public class QuizService {
             remaining.get(i).setPosition(i);
         }
         quizzes.saveAndFlush(quiz);
+        mediaPaths.forEach(mediaStorage::deleteQuietly);
     }
 
     public QuizDetail reorder(Long quizId, List<Long> orderedQuestionIds) {
