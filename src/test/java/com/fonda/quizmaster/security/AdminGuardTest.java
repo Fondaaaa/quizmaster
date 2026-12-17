@@ -39,6 +39,15 @@ class AdminGuardTest {
     }
 
     @Test
+    void lanAddressIsForbiddenOnMediaPath() throws Exception {
+        mvc.perform(get("/media/1").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void nonAdminPathIsNotGuarded() throws Exception {
         int status = mvc.perform(get("/play").with(req -> {
                     req.setRemoteAddr("192.168.1.50");
