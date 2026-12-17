@@ -19,7 +19,8 @@ public class Question {
     private int position;
 
     /** Null = use the quiz's default type. */
-    private String type;
+    @Enumerated(EnumType.STRING)
+    private QuestionKind type;
 
     @Column(nullable = false)
     private String text;
@@ -39,7 +40,7 @@ public class Question {
 
     protected Question() {}
 
-    public Question(String text, String type, List<McOption> options) {
+    public Question(String text, QuestionKind type, List<McOption> options) {
         this.text = text;
         this.type = type;
         this.options = new ArrayList<>(options);
@@ -55,8 +56,8 @@ public class Question {
     void setQuiz(Quiz quiz) { this.quiz = quiz; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
+    public QuestionKind getType() { return type; }
+    public void setType(QuestionKind type) { this.type = type; }
     public String getText() { return text; }
     public void setText(String text) { this.text = text; }
     public String getExplanation() { return explanation; }

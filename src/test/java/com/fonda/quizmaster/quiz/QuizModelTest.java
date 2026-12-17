@@ -26,7 +26,7 @@ class QuizModelTest {
         mc.addMedia(new Media(MediaKind.IMAGE, MediaRole.QUESTION, "abc.png"));
         quiz.addQuestion(mc);
 
-        Question open = new Question("Capital of Italy?", "OPEN", List.of(new McOption("a", "Rome", true)));
+        Question open = new Question("Capital of Italy?", QuestionKind.OPEN, List.of(new McOption("a", "Rome", true)));
         open.setPosition(1);
         open.setExplanation("Since 1871");
         quiz.addQuestion(open);
@@ -48,6 +48,7 @@ class QuizModelTest {
         assertThat(mc.getType()).isNull();
         assertThat(mc.getOptions()).containsExactly(new McOption("a", "Paris", true), new McOption("b", "Rome", false));
         assertThat(mc.getMedia()).extracting(Media::getPath).containsExactly("abc.png");
+        assertThat(loaded.getQuestions().get(1).getType()).isEqualTo(QuestionKind.OPEN);
         assertThat(loaded.getQuestions().get(1).getExplanation()).isEqualTo("Since 1871");
     }
 
