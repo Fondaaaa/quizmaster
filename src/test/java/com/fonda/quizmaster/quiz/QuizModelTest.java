@@ -17,7 +17,7 @@ class QuizModelTest {
     @Autowired EntityManager em;
 
     private Quiz sample() {
-        Quiz quiz = new Quiz("Geo", "Capitals", "MULTIPLE_CHOICE");
+        Quiz quiz = new Quiz("Geo", "Capitals", QuestionKind.MULTIPLE_CHOICE);
         quiz.setSettings(new QuizSettings(2));
 
         Question mc = new Question("Capital of France?", null,

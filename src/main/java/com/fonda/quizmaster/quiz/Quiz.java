@@ -19,8 +19,9 @@ public class Quiz {
     private String description;
 
     /** Default question type for this quiz; picks the engine. */
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String type;
+    private QuestionKind type;
 
     @Convert(converter = JsonConverters.Settings.class)
     @Column(name = "settings_json")
@@ -36,7 +37,7 @@ public class Quiz {
 
     protected Quiz() {}
 
-    public Quiz(String name, String description, String type) {
+    public Quiz(String name, String description, QuestionKind type) {
         this.name = name;
         this.description = description;
         this.type = type;
@@ -52,8 +53,8 @@ public class Quiz {
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
+    public QuestionKind getType() { return type; }
+    public void setType(QuestionKind type) { this.type = type; }
     public QuizSettings getSettings() { return settings; }
     public void setSettings(QuizSettings settings) { this.settings = settings; }
     public Instant getCreatedAt() { return createdAt; }
