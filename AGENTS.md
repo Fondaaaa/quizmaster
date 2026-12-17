@@ -26,7 +26,7 @@ Routes: `/master` (localhost only), `/play` (players: game list, then game view)
 - Frontend: `cd frontend; pnpm dev`, `pnpm build`, `pnpm test`
 
 ## Invariants
-- The core engine never branches on a question type. Types are plugins only: one backend `QuestionType` bean plus one frontend renderer.
+- The core engine never branches on a question type. Types are plugins: one backend `QuestionType` bean, one frontend renderer, and one `QuestionKind` constant.
 - Players never receive answer data. Player views are built server-side.
 - Master endpoints and commands are guarded by `RoleResolver` (v1: loopback = MASTER).
 - Every game change is appended to `game_event`. `game.state_json` is a cache only.
