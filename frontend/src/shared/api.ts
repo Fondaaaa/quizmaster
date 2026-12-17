@@ -1,0 +1,171 @@
+import type {
+  ApiError,
+  MediaResponse,
+  MediaRole,
+  OrderRequest,
+  QuestionRequest,
+  QuestionResponse,
+  QuizDetail,
+  QuizRequest,
+  QuizSummary,
+} from './types'
+
+export class ApiClientError extends Error {
+  readonly status: number
+  readonly error: string
+  readonly details: string[]
+
+  constructor(status: number, error: string, details: string[] = []) {
+    const message = details.length > 0 ? `${error}: ${details.join('; ')}` : error
+    super(message)
+    this.name = 'ApiClientError'
+    this.status = status
+    this.error = error
+    this.details = details
+  }
+
+  get isForbidden(): boolean {
+    return this.status === 403
+  }
+}
+
+function isApiErrorBody(value: unknown): value is ApiError {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const candidate = value as Record<string, unknown>
+  return (
+    typeof candidate.error === 'string' &&
+    Array.isArray(candidate.details) &&
+    candidate.details.every((item) => typeof item === 'string')
+  )
+}
+
+async function parseError(response: Response): Promise<ApiClientError> {
+  const contentType = response.headers.get('content-type') ?? ''
+  if (contentType.includes('application/json')) {
+    try {
+      const body: unknown = await response.json()
+      if (isApiErrorBody(body)) {
+        return new ApiClientError(response.status, body.error, body.details)
+      }
+    } catch {
+      // Fall through to status-based error
+    }
+  }
+
+  const fallbackError =
+    response.status === 403
+      ? 'forbidden'
+      : response.statusText.trim() || `http_${response.status}`
+  return new ApiClientError(response.status, fallbackError)
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers)
+  const isFormData =
+    typeof FormData !== 'undefined' && init?.body instanceof FormData
+
+  if (!isFormData && init?.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const response = await fetch(path, { ...init, headers })
+
+  if (!response.ok) {
+    throw await parseError(response)
+  }
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  return (await response.json()) as T
+}
+
+export function listQuizzes(): Promise<QuizSummary[]> {
+  return request<QuizSummary[]>('/api/admin/quizzes')
+}
+
+export function createQuiz(body: QuizRequest): Promise<QuizDetail> {
+  return request<QuizDetail>('/api/admin/quizzes', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function getQuiz(id: number): Promise<QuizDetail> {
+  return request<QuizDetail>(`/api/admin/quizzes/${id}`)
+}
+
+export function updateQuiz(id: number, body: QuizRequest): Promise<QuizDetail> {
+  return request<QuizDetail>(`/api/admin/quizzes/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteQuiz(id: number): Promise<void> {
+  return request<void>(`/api/admin/quizzes/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function createQuestion(
+  quizId: number,
+  body: QuestionRequest,
+): Promise<QuestionResponse> {
+  return request<QuestionResponse>(`/api/admin/quizzes/${quizId}/questions`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function updateQuestion(
+  id: number,
+  body: QuestionRequest,
+): Promise<QuestionResponse> {
+  return request<QuestionResponse>(`/api/admin/questions/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteQuestion(id: number): Promise<void> {
+  return request<void>(`/api/admin/questions/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function reorderQuestions(
+  quizId: number,
+  body: OrderRequest,
+): Promise<QuizDetail> {
+  return request<QuizDetail>(`/api/admin/quizzes/${quizId}/order`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function uploadMedia(
+  questionId: number,
+  file: File,
+  role?: MediaRole,
+): Promise<MediaResponse> {
+  const form = new FormData()
+  form.append('file', file)
+  if (role !== undefined) {
+    form.append('role', role)
+  }
+
+  return request<MediaResponse>(`/api/admin/questions/${questionId}/media`, {
+    method: 'POST',
+    body: form,
+  })
+}
+
+export function deleteMedia(id: number): Promise<void> {
+  return request<void>(`/api/admin/media/${id}`, {
+    method: 'DELETE',
+  })
+}
