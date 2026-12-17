@@ -1,0 +1,53 @@
+package com.fonda.quizmaster.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class AdminGuardTest {
+
+    @Autowired MockMvc mvc;
+
+    @Test
+    void loopbackReachesAdminPath() throws Exception {
+        int status = mvc.perform(get("/api/admin/quizzes").with(req -> {
+                    req.setRemoteAddr("127.0.0.1");
+                    return req;
+                }))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        assertThat(status).isNotEqualTo(403);
+    }
+
+    @Test
+    void lanAddressIsForbiddenOnAdminPath() throws Exception {
+        mvc.perform(get("/api/admin/quizzes").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void nonAdminPathIsNotGuarded() throws Exception {
+        int status = mvc.perform(get("/play").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        assertThat(status).isNotEqualTo(403);
+    }
+}
