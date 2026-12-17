@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class QuizmasterLocalApplication {
 
     public static void main(String[] args) throws java.io.IOException {
-        // SQLite does not create parent directories.
+        // Ensure local data/media storage directory exists on startup.
         java.nio.file.Files.createDirectories(java.nio.file.Path.of("data", "media"));
         SpringApplication.run(QuizmasterLocalApplication.class, args);
     }

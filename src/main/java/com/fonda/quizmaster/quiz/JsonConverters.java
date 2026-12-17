@@ -29,19 +29,6 @@ final class JsonConverters {
     }
 
     @Converter
-    static class IsoInstant implements AttributeConverter<java.time.Instant, String> {
-        @Override
-        public String convertToDatabaseColumn(java.time.Instant value) {
-            return value == null ? null : value.toString();
-        }
-
-        @Override
-        public java.time.Instant convertToEntityAttribute(String text) {
-            return text == null ? null : java.time.Instant.parse(text);
-        }
-    }
-
-    @Converter
     static class Settings implements AttributeConverter<QuizSettings, String> {
         @Override
         public String convertToDatabaseColumn(QuizSettings value) {

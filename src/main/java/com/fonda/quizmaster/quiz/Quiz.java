@@ -27,7 +27,6 @@ public class Quiz {
     @Column(name = "settings_json")
     private QuizSettings settings = QuizSettings.defaults();
 
-    @Convert(converter = JsonConverters.IsoInstant.class) // ISO text; the SQLite driver can't round-trip timestamps
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
