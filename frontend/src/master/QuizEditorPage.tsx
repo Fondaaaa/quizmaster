@@ -6,9 +6,11 @@ import type {
   QuestionResponse,
   QuizRequest,
 } from '../shared/types'
-import { QuestionEditor } from './QuestionEditor'
+import { QuestionEditor, type PendingMediaItem } from './QuestionEditor'
+import { QuestionMediaPanel } from './QuestionMediaPanel'
 import { QuizForm } from './QuizForm'
 import styles from './QuizEditorPage.module.css'
+import { useUploadMedia } from './hooks/useMediaMutations'
 import {
   useCreateQuestion,
   useDeleteQuestion,
@@ -47,6 +49,8 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     null,
   )
   const [quizSaved, setQuizSaved] = useState(false)
+  const [isUploadingNewMedia, setIsUploadingNewMedia] = useState(false)
+  const [createMediaError, setCreateMediaError] = useState<string | null>(null)
 
   const quizQuery = useQuizDetail(quizId)
   const updateQuizMutation = useUpdateQuiz(quizId)
@@ -54,6 +58,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
   const createQuestionMutation = useCreateQuestion(quizId)
   const updateQuestionMutation = useUpdateQuestion(quizId)
   const deleteQuestionMutation = useDeleteQuestion(quizId)
+  const uploadMediaMutation = useUploadMedia(quizId)
 
   if (quizQuery.isLoading) {
     return (
@@ -108,12 +113,40 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     })
   }
 
-  function handleCreateQuestion(request: QuestionRequest) {
-    createQuestionMutation.mutate(request, {
-      onSuccess: () => {
-        setShowCreateQuestion(false)
-      },
-    })
+  async function handleCreateQuestion(
+    request: QuestionRequest,
+    pendingMedia: PendingMediaItem[],
+  ) {
+    setCreateMediaError(null)
+    let created: QuestionResponse
+    try {
+      created = await createQuestionMutation.mutateAsync(request)
+    } catch {
+      return
+    }
+
+    if (pendingMedia.length > 0) {
+      setIsUploadingNewMedia(true)
+      try {
+        for (const item of pendingMedia) {
+          await uploadMediaMutation.mutateAsync({
+            questionId: created.id,
+            file: item.file,
+            role: item.role,
+          })
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Media upload failed'
+        setCreateMediaError(
+          `Question was created, but uploading media failed: ${message}. You can retry in the question's Media section below.`,
+        )
+      } finally {
+        setIsUploadingNewMedia(false)
+      }
+    }
+
+    setShowCreateQuestion(false)
   }
 
   function handleUpdateQuestion(questionId: number, request: QuestionRequest) {
@@ -224,11 +257,21 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             quizDefaultType={quiz.type}
             quizDefaultPoints={quiz.settings.defaultPoints}
             submitLabel="Add Question"
-            isSubmitting={createQuestionMutation.isPending}
+            isSubmitting={
+              createQuestionMutation.isPending || isUploadingNewMedia
+            }
             error={createQuestionMutation.error}
-            onSubmit={handleCreateQuestion}
+            onSubmit={(req, media) => {
+              void handleCreateQuestion(req, media)
+            }}
             onCancel={() => setShowCreateQuestion(false)}
           />
+        </div>
+      )}
+
+      {createMediaError && (
+        <div className={styles.errorBox} role="alert">
+          {createMediaError}
         </div>
       )}
 
@@ -257,20 +300,27 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             return (
               <li key={question.id} className={styles.questionCard}>
                 {isEditing ? (
-                  <QuestionEditor
-                    key={question.id}
-                    quizDefaultType={quiz.type}
-                    quizDefaultPoints={quiz.settings.defaultPoints}
-                    initialValues={question}
-                    submitLabel="Save Question"
-                    isSubmitting={updateQuestionMutation.isPending}
-                    error={updateQuestionMutation.error}
-                    onSubmit={(req) => handleUpdateQuestion(question.id, req)}
-                    onCancel={() => {
-                      updateQuestionMutation.reset()
-                      setEditingQuestionId(null)
-                    }}
-                  />
+                  <>
+                    <QuestionEditor
+                      key={question.id}
+                      quizDefaultType={quiz.type}
+                      quizDefaultPoints={quiz.settings.defaultPoints}
+                      initialValues={question}
+                      submitLabel="Save Question"
+                      isSubmitting={updateQuestionMutation.isPending}
+                      error={updateQuestionMutation.error}
+                      onSubmit={(req) => handleUpdateQuestion(question.id, req)}
+                      onCancel={() => {
+                        updateQuestionMutation.reset()
+                        setEditingQuestionId(null)
+                      }}
+                    />
+                    <QuestionMediaPanel
+                      quizId={quiz.id}
+                      questionId={question.id}
+                      media={question.media}
+                    />
+                  </>
                 ) : (
                   <>
                     <div className={styles.questionTop}>
@@ -361,6 +411,12 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
                         <strong>Explanation:</strong> {question.explanation}
                       </p>
                     )}
+
+                    <QuestionMediaPanel
+                      quizId={quiz.id}
+                      questionId={question.id}
+                      media={question.media}
+                    />
                   </>
                 )}
               </li>

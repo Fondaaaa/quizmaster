@@ -1,12 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ApiClientError } from '../shared/api'
 import type {
   McOption,
+  MediaRole,
   QuestionKind,
   QuestionRequest,
   QuestionResponse,
 } from '../shared/types'
 import styles from './QuestionEditor.module.css'
+
+const ACCEPTED_MEDIA_EXTENSIONS =
+  '.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.m4a,.mp4,.webm'
+
+export interface PendingMediaItem {
+  id: string
+  file: File
+  role: MediaRole
+}
 
 interface QuestionEditorProps {
   quizDefaultType: QuestionKind
@@ -15,7 +25,10 @@ interface QuestionEditorProps {
   submitLabel: string
   isSubmitting: boolean
   error: Error | null
-  onSubmit: (request: QuestionRequest) => void
+  onSubmit: (
+    request: QuestionRequest,
+    pendingMedia: PendingMediaItem[],
+  ) => void
   onCancel: () => void
 }
 
@@ -55,6 +68,34 @@ export function QuestionEditor({
   const [options, setOptions] = useState<McOption[]>(
     initialValues ? initialValues.options.map((opt) => ({ ...opt })) : [],
   )
+  const [mediaRole, setMediaRole] = useState<MediaRole>('QUESTION')
+  const [pendingMedia, setPendingMedia] = useState<PendingMediaItem[]>([])
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  function handleQueueMedia(files: FileList | null) {
+    if (!files || files.length === 0) {
+      return
+    }
+    const added: PendingMediaItem[] = Array.from(files).map((file, idx) => ({
+      id: `${file.name}-${file.size}-${Date.now()}-${idx}`,
+      file,
+      role: mediaRole,
+    }))
+    setPendingMedia((prev) => [...prev, ...added])
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  function handlePendingMediaRoleChange(id: string, role: MediaRole) {
+    setPendingMedia((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, role } : item)),
+    )
+  }
+
+  function handleRemovePendingMedia(id: string) {
+    setPendingMedia((prev) => prev.filter((item) => item.id !== id))
+  }
 
   function handleAddOption() {
     setOptions((prev) => [
@@ -98,7 +139,7 @@ export function QuestionEditor({
       })),
     }
 
-    onSubmit(request)
+    onSubmit(request, pendingMedia)
   }
 
   const errorDetails =
@@ -239,6 +280,70 @@ export function QuestionEditor({
           </div>
         )}
       </div>
+
+      {!initialValues && (
+        <div className={styles.field}>
+          <span className={styles.label}>Media (optional)</span>
+          <div className={styles.mediaPickerRow}>
+            <select
+              aria-label="New media role"
+              className={styles.select}
+              value={mediaRole}
+              onChange={(e) => setMediaRole(e.target.value as MediaRole)}
+            >
+              <option value="QUESTION">Question media</option>
+              <option value="ANSWER">Answer media (reveal only)</option>
+            </select>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              aria-label="Attach media files"
+              className={styles.fileInput}
+              accept={ACCEPTED_MEDIA_EXTENSIONS}
+              onChange={(e) => handleQueueMedia(e.target.files)}
+            />
+          </div>
+          <span className={styles.hint}>
+            Selected files will be uploaded automatically when you save the
+            question.
+          </span>
+          {pendingMedia.length > 0 && (
+            <ul className={styles.pendingMediaList}>
+              {pendingMedia.map((item) => (
+                <li key={item.id} className={styles.pendingMediaItem}>
+                  <span className={styles.pendingMediaName}>
+                    {item.file.name}
+                  </span>
+                  <div className={styles.pendingMediaControls}>
+                    <select
+                      aria-label={`Role for ${item.file.name}`}
+                      className={styles.select}
+                      value={item.role}
+                      onChange={(e) =>
+                        handlePendingMediaRoleChange(
+                          item.id,
+                          e.target.value as MediaRole,
+                        )
+                      }
+                    >
+                      <option value="QUESTION">QUESTION</option>
+                      <option value="ANSWER">ANSWER</option>
+                    </select>
+                    <button
+                      type="button"
+                      className={styles.removeBtn}
+                      onClick={() => handleRemovePendingMedia(item.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className={styles.errorBox} role="alert">

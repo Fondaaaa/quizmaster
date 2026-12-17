@@ -103,6 +103,56 @@
   font-size: 0.85rem;
 }
 
+.mediaPickerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fileInput {
+  flex: 1;
+  min-width: 180px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.pendingMediaList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+}
+
+.pendingMediaItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  font-size: 0.85rem;
+}
+
+.pendingMediaName {
+  flex: 1;
+  min-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pendingMediaControls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .errorBox {
   padding: 0.65rem 0.85rem;
   border-radius: var(--radius);
