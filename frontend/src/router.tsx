@@ -5,6 +5,7 @@ import {
   createRouter,
   redirect,
 } from '@tanstack/react-router'
+import { GameControlPage } from './master/GameControlPage'
 import { GamesPage } from './master/GamesPage'
 import { MasterLayout } from './master/MasterLayout'
 import { QuizEditorPage } from './master/QuizEditorPage'
@@ -53,10 +54,21 @@ const masterGamesRoute = createRoute({
   component: GamesPage,
 })
 
+const masterGameControlRoute = createRoute({
+  getParentRoute: () => masterRoute,
+  path: '/games/$gameId',
+  component: GameControlPage,
+})
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   playRoute,
-  masterRoute.addChildren([masterIndexRoute, quizEditorRoute, masterGamesRoute]),
+  masterRoute.addChildren([
+    masterIndexRoute,
+    quizEditorRoute,
+    masterGamesRoute,
+    masterGameControlRoute,
+  ]),
 ])
 
 export const router = createRouter({ routeTree })

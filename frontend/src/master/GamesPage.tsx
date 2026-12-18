@@ -1,3 +1,4 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
@@ -8,6 +9,7 @@ import { useActiveGames, useCreateGame } from './hooks/useActiveGames'
 import { useQuizzes } from './hooks/useQuizzes'
 
 export function GamesPage() {
+  const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)
   const gamesQuery = useActiveGames()
   const quizzesQuery = useQuizzes()
@@ -15,8 +17,12 @@ export function GamesPage() {
 
   function handleCreate(request: CreateGameRequest) {
     createGameMutation.mutate(request, {
-      onSuccess: () => {
+      onSuccess: (created) => {
         setShowCreate(false)
+        void navigate({
+          to: '/master/games/$gameId',
+          params: { gameId: String(created.id) },
+        })
       },
     })
   }
@@ -89,9 +95,13 @@ export function GamesPage() {
               className="flex items-center justify-between gap-4 rounded-base border border-border bg-surface px-5 py-4"
             >
               <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-text">
+                <Link
+                  to="/master/games/$gameId"
+                  params={{ gameId: String(game.id) }}
+                  className="text-base font-semibold text-text no-underline hover:text-accent hover:underline"
+                >
                   {game.quizName}
-                </div>
+                </Link>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-text-muted">
                   <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
                     {game.status}
@@ -105,6 +115,15 @@ export function GamesPage() {
                     Started {new Date(game.createdAt).toLocaleTimeString()}
                   </span>
                 </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  to="/master/games/$gameId"
+                  params={{ gameId: String(game.id) }}
+                  className="rounded-base border border-border px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
+                >
+                  Open
+                </Link>
               </div>
             </li>
           ))}

@@ -1,0 +1,260 @@
+import { Link, useParams } from '@tanstack/react-router'
+import { ApiClientError } from '../shared/api'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { QuestionViewHost } from '../shared/components/QuestionViewHost'
+import { useGameState } from '../shared/hooks/useGameState'
+import type { GamePhase, ScoreAdjustmentRequest } from '../shared/types'
+import type { ConnectionStatus } from '../shared/ws'
+import { GameFlowControls } from './GameFlowControls'
+import { TeamScorePanel } from './TeamScorePanel'
+import {
+  useAddTeam,
+  useAdjustScore,
+  useFinishGame,
+  useLockGame,
+  useNextQuestion,
+  useRemoveTeam,
+  useRevealGame,
+  useStartGame,
+} from './hooks/useGameMutations'
+
+const BACK_LINK_CLASSES =
+  'mb-3 inline-block text-sm no-underline hover:underline'
+
+const PHASE_LABELS: Record<GamePhase, string> = {
+  LOBBY: 'Lobby',
+  QUESTION_OPEN: 'Question Open',
+  LOCKED: 'Locked',
+  REVEAL: 'Reveal',
+  FINISHED: 'Finished',
+}
+
+const CONNECTION_LABELS: Record<ConnectionStatus, string> = {
+  connecting: 'Connecting',
+  connected: 'Live',
+  reconnecting: 'Reconnecting',
+  disconnected: 'Disconnected',
+}
+
+const CONNECTION_BADGE_CLASSES: Record<ConnectionStatus, string> = {
+  connecting: 'bg-surface-subtle text-text-muted',
+  connected: 'bg-success-bg text-success',
+  reconnecting: 'bg-danger-bg text-danger',
+  disconnected: 'bg-danger-bg text-danger',
+}
+
+export function GameControlPage() {
+  const { gameId } = useParams({ from: '/master/games/$gameId' })
+  const numericId = Number.parseInt(gameId, 10)
+  const isValidId = Number.isInteger(numericId) && numericId > 0
+
+  if (!isValidId) {
+    return (
+      <section>
+        <Link to="/master/games" className={BACK_LINK_CLASSES}>
+          ← Back to Games
+        </Link>
+        <ErrorAlert>Invalid game ID: {gameId}</ErrorAlert>
+      </section>
+    )
+  }
+
+  return <GameControlContent gameId={numericId} />
+}
+
+function GameControlContent({ gameId }: { gameId: number }) {
+  const { snapshot, isLoading, error, connectionStatus } = useGameState(
+    gameId,
+    'master',
+  )
+
+  const startMutation = useStartGame(gameId)
+  const lockMutation = useLockGame(gameId)
+  const revealMutation = useRevealGame(gameId)
+  const nextMutation = useNextQuestion(gameId)
+  const finishMutation = useFinishGame(gameId)
+  const addTeamMutation = useAddTeam(gameId)
+  const removeTeamMutation = useRemoveTeam(gameId)
+  const adjustScoreMutation = useAdjustScore(gameId)
+
+  function resetFlowErrors() {
+    startMutation.reset()
+    lockMutation.reset()
+    revealMutation.reset()
+    nextMutation.reset()
+    finishMutation.reset()
+  }
+
+  function resetTeamErrors() {
+    addTeamMutation.reset()
+    removeTeamMutation.reset()
+    adjustScoreMutation.reset()
+  }
+
+  if (isLoading) {
+    return (
+      <section>
+        <Link to="/master/games" className={BACK_LINK_CLASSES}>
+          ← Back to Games
+        </Link>
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
+          Loading game...
+        </div>
+      </section>
+    )
+  }
+
+  if (error) {
+    if (error instanceof ApiClientError && error.isForbidden) {
+      return (
+        <section>
+          <Link to="/master/games" className={BACK_LINK_CLASSES}>
+            ← Back to Games
+          </Link>
+          <ErrorAlert>
+            <strong>Master access restricted.</strong> The master panel is only
+            accessible from localhost on the host PC.
+          </ErrorAlert>
+        </section>
+      )
+    }
+
+    return (
+      <section>
+        <Link to="/master/games" className={BACK_LINK_CLASSES}>
+          ← Back to Games
+        </Link>
+        <ErrorAlert>Failed to load game: {error.message}</ErrorAlert>
+      </section>
+    )
+  }
+
+  if (!snapshot) {
+    return null
+  }
+
+  const flowPending =
+    startMutation.isPending ||
+    lockMutation.isPending ||
+    revealMutation.isPending ||
+    nextMutation.isPending ||
+    finishMutation.isPending
+
+  const flowError =
+    startMutation.error ??
+    lockMutation.error ??
+    revealMutation.error ??
+    nextMutation.error ??
+    finishMutation.error
+
+  const teamPending =
+    addTeamMutation.isPending ||
+    removeTeamMutation.isPending ||
+    adjustScoreMutation.isPending
+
+  const teamError =
+    addTeamMutation.error ??
+    removeTeamMutation.error ??
+    adjustScoreMutation.error
+
+  function handleAddTeam(name: string, onSuccess: () => void) {
+    resetTeamErrors()
+    addTeamMutation.mutate({ name }, { onSuccess })
+  }
+
+  function handleRemoveTeam(teamId: number) {
+    resetTeamErrors()
+    removeTeamMutation.mutate(teamId)
+  }
+
+  function handleAdjustScore(request: ScoreAdjustmentRequest) {
+    resetTeamErrors()
+    adjustScoreMutation.mutate(request)
+  }
+
+  return (
+    <section className="flex flex-col gap-5">
+      <div>
+        <Link to="/master/games" className={BACK_LINK_CLASSES}>
+          ← Back to Games
+        </Link>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">{snapshot.quizName}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 font-semibold text-text">
+                {PHASE_LABELS[snapshot.phase]}
+              </span>
+              {snapshot.questionIndex !== null && (
+                <span>
+                  Question {snapshot.questionIndex + 1} of{' '}
+                  {snapshot.questionCount}
+                </span>
+              )}
+              <span>{snapshot.mode}</span>
+            </div>
+          </div>
+
+          <span
+            className={`inline-block rounded px-2.5 py-1 text-xs font-semibold ${CONNECTION_BADGE_CLASSES[connectionStatus]}`}
+          >
+            {CONNECTION_LABELS[connectionStatus]}
+          </span>
+        </div>
+      </div>
+
+      <GameFlowControls
+        snapshot={snapshot}
+        isPending={flowPending}
+        error={flowError}
+        onStart={() => {
+          resetFlowErrors()
+          startMutation.mutate()
+        }}
+        onLock={() => {
+          resetFlowErrors()
+          lockMutation.mutate()
+        }}
+        onReveal={() => {
+          resetFlowErrors()
+          revealMutation.mutate()
+        }}
+        onNext={() => {
+          resetFlowErrors()
+          nextMutation.mutate()
+        }}
+        onFinish={() => {
+          resetFlowErrors()
+          finishMutation.mutate()
+        }}
+      />
+
+      {snapshot.currentQuestion ? (
+        <QuestionViewHost
+          question={snapshot.currentQuestion}
+          phase={snapshot.phase}
+          role="master"
+        />
+      ) : (
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
+          {snapshot.phase === 'LOBBY'
+            ? 'Game is in the lobby. Add teams below and click Start Game when ready.'
+            : 'Game finished. Final standings are shown below.'}
+        </div>
+      )}
+
+      <TeamScorePanel
+        teams={snapshot.teams}
+        phase={snapshot.phase}
+        mode={snapshot.mode}
+        currentQuestion={snapshot.currentQuestion}
+        isPending={teamPending}
+        error={teamError}
+        onAddTeam={handleAddTeam}
+        onRemoveTeam={handleRemoveTeam}
+        onAdjustScore={handleAdjustScore}
+      />
+    </section>
+  )
+}
