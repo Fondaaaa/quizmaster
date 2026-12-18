@@ -4,24 +4,29 @@ import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type {
+  CategoryDetail,
+  CategoryRequest,
   QuestionRequest,
   QuestionResponse,
   QuizRequest,
 } from '../shared/types'
-import { QuestionCard } from './QuestionCard'
-import { QuestionEditor, type PendingMediaItem } from './QuestionEditor'
+import { CategoryForm, CategorySection } from './CategorySection'
+import type { PendingMediaItem } from './QuestionEditor'
 import { QuizForm } from './QuizForm'
+import {
+  useCreateCategory,
+  useDeleteCategory,
+  useReorderCategories,
+  useUpdateCategory,
+} from './hooks/useCategoryMutations'
 import { useUploadMedia } from './hooks/useMediaMutations'
 import {
   useCreateQuestion,
   useDeleteQuestion,
+  useReorderQuestions,
   useUpdateQuestion,
 } from './hooks/useQuestionMutations'
-import {
-  useQuizDetail,
-  useReorderQuestions,
-  useUpdateQuiz,
-} from './hooks/useQuizDetail'
+import { useQuizDetail, useUpdateQuiz } from './hooks/useQuizDetail'
 
 const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
@@ -46,7 +51,7 @@ export function QuizEditorPage() {
 }
 
 function QuizEditorContent({ quizId }: { quizId: number }) {
-  const [showCreateQuestion, setShowCreateQuestion] = useState(false)
+  const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(
     null,
   )
@@ -56,7 +61,11 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
   const quizQuery = useQuizDetail(quizId)
   const updateQuizMutation = useUpdateQuiz(quizId)
-  const reorderMutation = useReorderQuestions(quizId)
+  const createCategoryMutation = useCreateCategory(quizId)
+  const updateCategoryMutation = useUpdateCategory(quizId)
+  const deleteCategoryMutation = useDeleteCategory(quizId)
+  const reorderCategoriesMutation = useReorderCategories(quizId)
+  const reorderQuestionsMutation = useReorderQuestions(quizId)
   const createQuestionMutation = useCreateQuestion(quizId)
   const updateQuestionMutation = useUpdateQuestion(quizId)
   const deleteQuestionMutation = useDeleteQuestion(quizId)
@@ -108,6 +117,11 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     return null
   }
 
+  const totalQuestions = quiz.categories.reduce(
+    (sum, cat) => sum + cat.questions.length,
+    0,
+  )
+
   function handleUpdateQuiz(request: QuizRequest) {
     setQuizSaved(false)
     updateQuizMutation.mutate(request, {
@@ -117,14 +131,67 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     })
   }
 
+  function handleCreateCategory(request: CategoryRequest) {
+    createCategoryMutation.mutate(request, {
+      onSuccess: () => {
+        setShowCreateCategory(false)
+      },
+    })
+  }
+
+  function handleUpdateCategory(
+    categoryId: number,
+    request: CategoryRequest,
+    onDone: () => void,
+  ) {
+    updateCategoryMutation.mutate(
+      { id: categoryId, body: request },
+      { onSuccess: onDone },
+    )
+  }
+
+  function handleDeleteCategory(category: CategoryDetail) {
+    const confirmed = window.confirm(
+      `Delete category "${category.name}" and all ${category.questions.length} of its questions?`,
+    )
+    if (!confirmed) {
+      return
+    }
+    deleteCategoryMutation.mutate(category.id)
+  }
+
+  function handleMoveCategory(index: number, delta: -1 | 1) {
+    if (!quiz) {
+      return
+    }
+    const targetIndex = index + delta
+    if (targetIndex < 0 || targetIndex >= quiz.categories.length) {
+      return
+    }
+    const ids = quiz.categories.map((c) => c.id)
+    const currentId = ids[index]
+    const swapId = ids[targetIndex]
+    if (currentId === undefined || swapId === undefined) {
+      return
+    }
+    ids[index] = swapId
+    ids[targetIndex] = currentId
+    reorderCategoriesMutation.mutate({ categoryIds: ids })
+  }
+
   async function handleCreateQuestion(
+    categoryId: number,
     request: QuestionRequest,
     pendingMedia: PendingMediaItem[],
+    onDone: () => void,
   ) {
     setCreateMediaError(null)
     let created: QuestionResponse
     try {
-      created = await createQuestionMutation.mutateAsync(request)
+      created = await createQuestionMutation.mutateAsync({
+        categoryId,
+        body: request,
+      })
     } catch {
       return
     }
@@ -150,7 +217,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
       }
     }
 
-    setShowCreateQuestion(false)
+    onDone()
   }
 
   function handleUpdateQuestion(questionId: number, request: QuestionRequest) {
@@ -177,15 +244,16 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     deleteQuestionMutation.mutate(question.id)
   }
 
-  function handleMoveQuestion(index: number, delta: -1 | 1) {
-    if (!quiz) {
-      return
-    }
+  function handleMoveQuestion(
+    category: CategoryDetail,
+    index: number,
+    delta: -1 | 1,
+  ) {
     const targetIndex = index + delta
-    if (targetIndex < 0 || targetIndex >= quiz.questions.length) {
+    if (targetIndex < 0 || targetIndex >= category.questions.length) {
       return
     }
-    const ids = quiz.questions.map((q) => q.id)
+    const ids = category.questions.map((q) => q.id)
     const currentId = ids[index]
     const swapId = ids[targetIndex]
     if (currentId === undefined || swapId === undefined) {
@@ -193,7 +261,10 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     }
     ids[index] = swapId
     ids[targetIndex] = currentId
-    reorderMutation.mutate({ questionIds: ids })
+    reorderQuestionsMutation.mutate({
+      categoryId: category.id,
+      body: { questionIds: ids },
+    })
   }
 
   return (
@@ -206,14 +277,20 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         <div>
           <h1 className="text-2xl font-bold">{quiz.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm text-text-muted">
-            <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-              {quiz.type}
+            <span>
+              {quiz.categories.length}{' '}
+              {quiz.categories.length === 1 ? 'category' : 'categories'}
             </span>
             <span>
-              {quiz.questions.length}{' '}
-              {quiz.questions.length === 1 ? 'question' : 'questions'}
+              {totalQuestions}{' '}
+              {totalQuestions === 1 ? 'question' : 'questions'}
             </span>
-            <span>Default: {quiz.settings.defaultPoints} pts</span>
+            {quiz.settings.pointScale.length > 0 && (
+              <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+                Scale: {quiz.settings.pointScale.join(', ')}
+                {quiz.settings.strictShape ? ' (strict)' : ''}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -228,12 +305,11 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           )}
         </div>
         <QuizForm
-          key={quiz.id}
+          key={`${quiz.id}-${quiz.settings.pointScale.join(',')}-${String(quiz.settings.strictShape)}`}
           initialValues={{
             name: quiz.name,
             description: quiz.description,
-            type: quiz.type,
-            defaultPoints: quiz.settings.defaultPoints,
+            settings: quiz.settings,
           }}
           submitLabel="Save Changes"
           isSubmitting={updateQuizMutation.isPending}
@@ -244,36 +320,28 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
       <div className="mb-3.5 flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold">
-          Questions ({quiz.questions.length})
+          Categories ({quiz.categories.length})
         </h2>
         <Button
           variant="primary"
           onClick={() => {
-            createQuestionMutation.reset()
-            setShowCreateQuestion((prev) => !prev)
+            createCategoryMutation.reset()
+            setShowCreateCategory((prev) => !prev)
           }}
         >
-          {showCreateQuestion ? 'Close' : 'Add Question'}
+          {showCreateCategory ? 'Close' : 'Add Category'}
         </Button>
       </div>
 
-      {showCreateQuestion && (
+      {showCreateCategory && (
         <div className="mb-6 rounded-base border border-border bg-surface p-5">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h3 className="text-lg font-semibold">New Question</h3>
-          </div>
-          <QuestionEditor
-            quizDefaultType={quiz.type}
-            quizDefaultPoints={quiz.settings.defaultPoints}
-            submitLabel="Add Question"
-            isSubmitting={
-              createQuestionMutation.isPending || isUploadingNewMedia
-            }
-            error={createQuestionMutation.error}
-            onSubmit={(req, media) => {
-              void handleCreateQuestion(req, media)
-            }}
-            onCancel={() => setShowCreateQuestion(false)}
+          <h3 className="mb-3 text-lg font-semibold">New Category</h3>
+          <CategoryForm
+            submitLabel="Add Category"
+            isSubmitting={createCategoryMutation.isPending}
+            error={createCategoryMutation.error}
+            onSubmit={handleCreateCategory}
+            onCancel={() => setShowCreateCategory(false)}
           />
         </div>
       )}
@@ -282,9 +350,22 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         <ErrorAlert className="mb-4">{createMediaError}</ErrorAlert>
       )}
 
-      {reorderMutation.error && (
+      {reorderCategoriesMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to reorder questions: {reorderMutation.error.message}
+          Failed to reorder categories:{' '}
+          {reorderCategoriesMutation.error.message}
+        </ErrorAlert>
+      )}
+
+      {deleteCategoryMutation.error && (
+        <ErrorAlert className="mb-4">
+          Failed to delete category: {deleteCategoryMutation.error.message}
+        </ErrorAlert>
+      )}
+
+      {reorderQuestionsMutation.error && (
+        <ErrorAlert className="mb-4">
+          Failed to reorder questions: {reorderQuestionsMutation.error.message}
         </ErrorAlert>
       )}
 
@@ -294,41 +375,57 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         </ErrorAlert>
       )}
 
-      {quiz.questions.length === 0 ? (
+      {quiz.categories.length === 0 ? (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-          No questions yet. Click <strong>Add Question</strong> to add the first
-          one.
+          No categories yet. Click <strong>Add Category</strong> to create your
+          first one.
         </div>
       ) : (
-        <ol className="flex list-none flex-col gap-3.5 p-0">
-          {quiz.questions.map((question, index) => (
-            <QuestionCard
-              key={question.id}
+        <div className="flex flex-col gap-4">
+          {quiz.categories.map((category, index) => (
+            <CategorySection
+              key={category.id}
               quizId={quiz.id}
-              quizDefaultType={quiz.type}
-              quizDefaultPoints={quiz.settings.defaultPoints}
-              question={question}
+              category={category}
               index={index}
-              totalQuestions={quiz.questions.length}
-              isEditing={editingQuestionId === question.id}
-              isUpdating={updateQuestionMutation.isPending}
-              updateError={updateQuestionMutation.error}
-              isReordering={reorderMutation.isPending}
-              isDeleting={deleteQuestionMutation.isPending}
-              onStartEdit={() => {
-                updateQuestionMutation.reset()
-                setEditingQuestionId(question.id)
+              totalCategories={quiz.categories.length}
+              pointScale={quiz.settings.pointScale}
+              strictShape={quiz.settings.strictShape}
+              isUpdatingCategory={updateCategoryMutation.isPending}
+              updateCategoryError={updateCategoryMutation.error}
+              isReorderingCategories={reorderCategoriesMutation.isPending}
+              isDeletingCategory={deleteCategoryMutation.isPending}
+              isCreatingQuestion={
+                createQuestionMutation.isPending || isUploadingNewMedia
+              }
+              createQuestionError={createQuestionMutation.error}
+              editingQuestionId={editingQuestionId}
+              isUpdatingQuestion={updateQuestionMutation.isPending}
+              updateQuestionError={updateQuestionMutation.error}
+              isReorderingQuestions={reorderQuestionsMutation.isPending}
+              isDeletingQuestion={deleteQuestionMutation.isPending}
+              onUpdateCategory={handleUpdateCategory}
+              onMoveCategory={(delta) => handleMoveCategory(index, delta)}
+              onDeleteCategory={() => handleDeleteCategory(category)}
+              onCreateQuestion={(catId, req, media, onDone) => {
+                void handleCreateQuestion(catId, req, media, onDone)
               }}
-              onCancelEdit={() => {
+              onStartEditQuestion={(qId) => {
+                updateQuestionMutation.reset()
+                setEditingQuestionId(qId)
+              }}
+              onCancelEditQuestion={() => {
                 updateQuestionMutation.reset()
                 setEditingQuestionId(null)
               }}
-              onUpdate={(req) => handleUpdateQuestion(question.id, req)}
-              onMove={(delta) => handleMoveQuestion(index, delta)}
-              onDelete={() => handleDeleteQuestion(question)}
+              onUpdateQuestion={handleUpdateQuestion}
+              onMoveQuestion={(qIndex, delta) =>
+                handleMoveQuestion(category, qIndex, delta)
+              }
+              onDeleteQuestion={handleDeleteQuestion}
             />
           ))}
-        </ol>
+        </div>
       )}
     </section>
   )
