@@ -11,6 +11,7 @@ interface QuestionCardProps {
   quizId: number
   quizDefaultType: QuestionKind
   quizDefaultPoints: number
+  pointsLocked?: boolean
   question: QuestionResponse
   index: number
   totalQuestions: number
@@ -30,6 +31,7 @@ export function QuestionCard({
   quizId,
   quizDefaultType,
   quizDefaultPoints,
+  pointsLocked = false,
   question,
   index,
   totalQuestions,
@@ -52,6 +54,7 @@ export function QuestionCard({
             key={question.id}
             quizDefaultType={quizDefaultType}
             quizDefaultPoints={quizDefaultPoints}
+            pointsLocked={pointsLocked}
             initialValues={question}
             submitLabel="Save Question"
             isSubmitting={isUpdating}

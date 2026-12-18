@@ -21,6 +21,7 @@ const INPUT_CLASSES =
 interface QuestionEditorProps {
   quizDefaultType: QuestionKind
   quizDefaultPoints: number
+  pointsLocked?: boolean
   initialValues?: QuestionResponse
   submitLabel: string
   isSubmitting: boolean
@@ -35,6 +36,7 @@ interface QuestionEditorProps {
 export function QuestionEditor({
   quizDefaultType,
   quizDefaultPoints,
+  pointsLocked = false,
   initialValues,
   submitLabel,
   isSubmitting,
@@ -110,8 +112,9 @@ export function QuestionEditor({
       text: text.trim(),
       type: type === '' ? null : (type as QuestionKind),
       explanation: explanation.trim() === '' ? null : explanation.trim(),
-      points:
-        parsedPoints === null || Number.isNaN(parsedPoints)
+      points: pointsLocked
+        ? null
+        : parsedPoints === null || Number.isNaN(parsedPoints)
           ? null
           : parsedPoints,
       options: options.map((opt) => ({
@@ -176,16 +179,23 @@ export function QuestionEditor({
           </label>
           <input
             id={`${idPrefix}-points`}
-            className={INPUT_CLASSES}
+            className={
+              pointsLocked
+                ? `${INPUT_CLASSES} cursor-not-allowed opacity-65`
+                : INPUT_CLASSES
+            }
             type="number"
             min={0}
             step={1}
-            value={points}
+            disabled={pointsLocked}
+            value={pointsLocked ? String(quizDefaultPoints) : points}
             onChange={(e) => setPoints(e.target.value)}
             placeholder={`Default (${quizDefaultPoints})`}
           />
           <span className="text-xs text-text-muted">
-            Leave blank to use quiz default ({quizDefaultPoints} pts).
+            {pointsLocked
+              ? `Locked to grid shape (${quizDefaultPoints} pts).`
+              : `Leave blank to use default (${quizDefaultPoints} pts).`}
           </span>
         </div>
       </div>

@@ -23,6 +23,8 @@ interface CategoryFormProps {
     type: QuestionKind
     defaultPoints: number
   }
+  pointsLocked?: boolean
+  hasPointScale?: boolean
   submitLabel: string
   isSubmitting: boolean
   error: Error | null
@@ -32,6 +34,8 @@ interface CategoryFormProps {
 
 export function CategoryForm({
   initialValues,
+  pointsLocked = false,
+  hasPointScale = false,
   submitLabel,
   isSubmitting,
   error,
@@ -56,8 +60,11 @@ export function CategoryForm({
       name: name.trim(),
       description: description.trim() === '' ? null : description.trim(),
       type,
-      defaultPoints:
-        Number.isNaN(parsedPoints) || parsedPoints < 1 ? 1 : parsedPoints,
+      defaultPoints: pointsLocked
+        ? (initialValues?.defaultPoints ?? 1)
+        : Number.isNaN(parsedPoints) || parsedPoints < 1
+          ? 1
+          : parsedPoints,
     })
   }
 
@@ -94,7 +101,13 @@ export function CategoryForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div
+        className={
+          pointsLocked
+            ? 'grid grid-cols-1 gap-3'
+            : 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+        }
+      >
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold text-text">
             Default Question Type
@@ -109,20 +122,22 @@ export function CategoryForm({
           </label>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold text-text">
-            Default Points
-            <input
-              className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
-              type="number"
-              min={1}
-              step={1}
-              required
-              value={defaultPoints}
-              onChange={(e) => setDefaultPoints(e.target.value)}
-            />
-          </label>
-        </div>
+        {!pointsLocked && (
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-semibold text-text">
+              {hasPointScale ? 'Fallback Points' : 'Default Points'}
+              <input
+                className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
+                type="number"
+                min={1}
+                step={1}
+                required
+                value={defaultPoints}
+                onChange={(e) => setDefaultPoints(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
       </div>
 
       {error && <ErrorAlert details={errorDetails}>{error.message}</ErrorAlert>}
@@ -209,10 +224,10 @@ export function CategorySection({
   const [isEditingCategory, setIsEditingCategory] = useState(false)
   const [showCreateQuestion, setShowCreateQuestion] = useState(false)
 
+  const hasPointScale = pointScale.length > 0
+  const isPointsLocked = strictShape && hasPointScale
   const isStrictFull =
-    strictShape &&
-    pointScale.length > 0 &&
-    category.questions.length >= pointScale.length
+    isPointsLocked && category.questions.length >= pointScale.length
 
   const nextSlotDefaultPoints =
     pointScale[category.questions.length] ?? category.defaultPoints
@@ -237,9 +252,12 @@ export function CategorySection({
               <span className="rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
                 {category.type}
               </span>
-              <span className="text-xs text-text-muted">
-                Default: {category.defaultPoints} pts
-              </span>
+              {!isPointsLocked && (
+                <span className="text-xs text-text-muted">
+                  {hasPointScale ? 'Fallback' : 'Default'}:{' '}
+                  {category.defaultPoints} pts
+                </span>
+              )}
               <span className="text-xs text-text-muted">
                 ·{' '}
                 {pointScale.length > 0
@@ -319,6 +337,8 @@ export function CategorySection({
               type: category.type,
               defaultPoints: category.defaultPoints,
             }}
+            pointsLocked={isPointsLocked}
+            hasPointScale={hasPointScale}
             submitLabel="Save Category"
             isSubmitting={isUpdatingCategory}
             error={updateCategoryError}
@@ -342,6 +362,7 @@ export function CategorySection({
               <QuestionEditor
                 quizDefaultType={category.type}
                 quizDefaultPoints={nextSlotDefaultPoints}
+                pointsLocked={isPointsLocked}
                 submitLabel="Add Question"
                 isSubmitting={isCreatingQuestion}
                 error={createQuestionError}
@@ -369,6 +390,7 @@ export function CategorySection({
                   quizDefaultPoints={
                     pointScale[qIndex] ?? category.defaultPoints
                   }
+                  pointsLocked={isPointsLocked}
                   question={question}
                   index={qIndex}
                   totalQuestions={category.questions.length}

@@ -172,7 +172,7 @@ export function QuizForm({
               <span className="font-medium">Strict grid</span>
               <span className="block text-xs text-text-muted">
                 {strictShape
-                  ? 'Categories cannot have more questions than slots in the point scale.'
+                  ? 'Locks category length and question points to the point scale.'
                   : 'Soft template: auto-fills default points from the scale, extra questions allowed.'}
               </span>
             </span>

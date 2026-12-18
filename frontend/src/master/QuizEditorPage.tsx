@@ -372,6 +372,10 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         <div className="mb-6 rounded-base border border-border bg-surface p-5">
           <h3 className="mb-3 text-lg font-semibold">New Category</h3>
           <CategoryForm
+            pointsLocked={
+              quiz.settings.strictShape && quiz.settings.pointScale.length > 0
+            }
+            hasPointScale={quiz.settings.pointScale.length > 0}
             submitLabel="Add Category"
             isSubmitting={createCategoryMutation.isPending}
             error={createCategoryMutation.error}
