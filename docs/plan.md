@@ -26,7 +26,7 @@ game_event(id, game_id, seq, type, payload_json, ts)   -- append-only log
 - **Reconnect:** players are anonymous viewers, so a reconnect just receives the current snapshot. Only the master's connection matters.
 - `question.type`: `MULTIPLE_CHOICE`, `OPEN` (the master judges, or players type later). It is per question. `category.type` is the default for questions in that category (`question.type = null` inherits `category.type`), so one quiz or category can mix types.
 - `options_json`: `[{"id":"a","text":"...","correct":true}]`, used by every type. There is no `answer` column: the answer is the option(s) marked `correct`. For `OPEN` the options are hidden from players until reveal (the type plugin decides), and later become accepted answer variants for typed input. `explanation` is optional text shown on reveal.
-- `settings_json` holds a typed blob. Quiz settings today: `{pointScale, strictShape}` (optional category point scale template with soft/strict grid enforcement). Reserved for later (timer is not built in v1): `timeLimitSec`, `pointsMode`.
+- `settings_json` holds a typed blob. Quiz settings today: `{pointScale}` (when non-empty, enforces board shape by capping category size and locking question points to the scale; when empty, freeform with custom/default points). Reserved for later (timer is not built in v1): `timeLimitSec`, `pointsMode`.
 
 ## Game engine (plug and play)
 Core engine is fixed. It owns the lobby, teams, scoring, the state machine and broadcast.
@@ -49,7 +49,7 @@ Scoring (v1): fully master-controlled. The master awards or adjusts points per t
 2. Core engine: game lifecycle, WebSocket, state snapshots, plus backend `MultipleChoiceType` and `OpenType` (`docs/step2-plan.md`, done).
 3. Shared frontend game layer: game DTO types, public + admin game REST APIs, STOMP WebSocket client (`@stomp/stompjs`), and `useGameState` hook (`docs/step3-plan.md`, done).
 4. Master game control UI + `QuestionViewHost` and the `MULTIPLE_CHOICE` and `OPEN` frontend renderers (`docs/step4-plan.md`, done; quiz editor already built).
-4b. Quiz categories (`quiz -> category -> question`), category shape (`pointScale` + soft/strict), and Jeopardy-style `BOARD` phase with reusable `<GameBoard>` (`docs/categories-board-plan.md`, done).
+4b. Quiz categories (`quiz -> category -> question`), category shape (`pointScale` board lock vs freeform), and Jeopardy-style `BOARD` phase with reusable `<GameBoard>` (`docs/categories-board-plan.md`, done).
 5. Player UI: active game list and live game view reusing `<GameBoard>`, `QuestionViewHost`, and both renderers, wire Spring static serving for the built frontend, plus full end-to-end check.
 
 ## Open questions
