@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MultipleChoiceRenderer } from './MULTIPLE_CHOICE/MultipleChoiceRenderer'
+import { OpenRenderer } from './OPEN/OpenRenderer'
 import { registerAllQuestionRenderers } from './registerAll'
 import {
   getQuestionRenderer,
@@ -21,8 +22,9 @@ describe('question renderer registry', () => {
     expect(getQuestionRenderer('TEST_TYPE')).toBe(DummyRenderer)
   })
 
-  it('registers built-in MULTIPLE_CHOICE renderer', () => {
+  it('registers built-in MULTIPLE_CHOICE and OPEN renderers', () => {
     registerAllQuestionRenderers()
     expect(getQuestionRenderer('MULTIPLE_CHOICE')).toBe(MultipleChoiceRenderer)
+    expect(getQuestionRenderer('OPEN')).toBe(OpenRenderer)
   })
 })

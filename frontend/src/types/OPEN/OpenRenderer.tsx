@@ -1,0 +1,52 @@
+import { MediaList } from '../../shared/components/MediaList'
+import { QuestionHeader } from '../../shared/components/QuestionHeader'
+import type { QuestionRendererProps } from '../registry'
+import { parseOpenData } from './parseOpenData'
+
+export function OpenRenderer({ question }: QuestionRendererProps) {
+  const answers = parseOpenData(question.data)
+  const questionMedia = question.media.filter((m) => m.role === 'QUESTION')
+  const answerMedia = question.media.filter((m) => m.role === 'ANSWER')
+  const hasAnswerBlock =
+    answers !== null || Boolean(question.explanation) || answerMedia.length > 0
+
+  return (
+    <div className="flex flex-col gap-4">
+      <QuestionHeader text={question.text} points={question.points} />
+      <MediaList items={questionMedia} />
+
+      {hasAnswerBlock && (
+        <div className="flex flex-col gap-3 rounded-base border border-success/40 bg-success-bg p-4">
+          {answers !== null && (
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-success">
+                {answers.length === 1 ? 'Answer' : 'Accepted answers'}
+              </div>
+              {answers.length === 0 ? (
+                <p className="mt-1 text-sm text-text-muted">
+                  No preset answer (master judges).
+                </p>
+              ) : (
+                <ul className="mt-1.5 flex list-none flex-wrap gap-2 p-0">
+                  {answers.map((answer, index) => (
+                    <li
+                      key={`${answer}-${index}`}
+                      className="rounded-base border border-success/30 bg-surface px-3 py-1.5 text-sm font-semibold text-text"
+                    >
+                      {answer}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {question.explanation && (
+            <p className="text-sm text-text">{question.explanation}</p>
+          )}
+          <MediaList items={answerMedia} />
+        </div>
+      )}
+    </div>
+  )
+}
