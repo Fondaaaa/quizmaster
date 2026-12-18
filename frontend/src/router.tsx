@@ -10,6 +10,8 @@ import { GamesPage } from './master/GamesPage'
 import { MasterLayout } from './master/MasterLayout'
 import { QuizEditorPage } from './master/QuizEditorPage'
 import { QuizListPage } from './master/QuizListPage'
+import { PlayerGamePage } from './player/PlayerGamePage'
+import { PlayerLayout } from './player/PlayerLayout'
 import { PlayPage } from './player/PlayPage'
 
 const rootRoute = createRootRoute({
@@ -27,7 +29,19 @@ const indexRoute = createRoute({
 const playRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/play',
+  component: PlayerLayout,
+})
+
+const playIndexRoute = createRoute({
+  getParentRoute: () => playRoute,
+  path: '/',
   component: PlayPage,
+})
+
+const playGameRoute = createRoute({
+  getParentRoute: () => playRoute,
+  path: '/$gameId',
+  component: PlayerGamePage,
 })
 
 const masterRoute = createRoute({
@@ -62,7 +76,7 @@ const masterGameControlRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  playRoute,
+  playRoute.addChildren([playIndexRoute, playGameRoute]),
   masterRoute.addChildren([
     masterIndexRoute,
     quizEditorRoute,
