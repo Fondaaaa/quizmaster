@@ -5,10 +5,10 @@ import {
   createRouter,
   redirect,
 } from '@tanstack/react-router'
-import { MasterLayout } from '../master/MasterLayout'
-import { QuizEditorPage } from '../master/QuizEditorPage'
-import { QuizListPage } from '../master/QuizListPage'
-import { PlayPage } from '../player/PlayPage'
+import { MasterLayout } from './master/MasterLayout'
+import { QuizEditorPage } from './master/QuizEditorPage'
+import { QuizListPage } from './master/QuizListPage'
+import { PlayPage } from './player/PlayPage'
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,

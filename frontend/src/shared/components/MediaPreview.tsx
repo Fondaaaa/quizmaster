@@ -1,4 +1,4 @@
-import type { MediaResponse } from './types'
+import type { MediaResponse } from '../types'
 import styles from './MediaPreview.module.css'
 
 interface MediaPreviewProps {

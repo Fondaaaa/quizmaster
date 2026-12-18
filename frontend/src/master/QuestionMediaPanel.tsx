@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiClientError } from '../shared/api'
-import { MediaPreview } from '../shared/MediaPreview'
+import { MediaPreview } from '../shared/components/MediaPreview'
 import type { MediaResponse, MediaRole } from '../shared/types'
 import { useDeleteMedia, useUploadMedia } from './hooks/useMediaMutations'
 import styles from './QuestionMediaPanel.module.css'
