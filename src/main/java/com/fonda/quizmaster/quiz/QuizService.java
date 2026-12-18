@@ -63,7 +63,7 @@ public class QuizService {
         quiz.setDescription(req.description());
         if (req.settings() != null) {
             QuizSettings next = req.settings();
-            if (next.strictShape() && !next.pointScale().isEmpty()) {
+            if (isPointScaleLocked(next)) {
                 int maxSlots = next.pointScale().size();
                 for (Category category : quiz.getCategories()) {
                     if (category.getQuestions().size() > maxSlots) {
@@ -75,6 +75,11 @@ public class QuizService {
                 }
             }
             quiz.setSettings(next);
+            if (isPointScaleLocked(next)) {
+                for (Category category : quiz.getCategories()) {
+                    syncCategoryPointsToScale(category, next.pointScale());
+                }
+            }
         }
         return QuizDetail.from(quizzes.saveAndFlush(quiz));
     }
@@ -167,9 +172,7 @@ public class QuizService {
         QuizSettings settings = category.getQuiz().getSettings();
         int nextSlotIndex = category.getQuestions().size();
 
-        if (settings.strictShape()
-                && !settings.pointScale().isEmpty()
-                && nextSlotIndex >= settings.pointScale().size()) {
+        if (isPointScaleLocked(settings) && nextSlotIndex >= settings.pointScale().size()) {
             throw new BadRequestException(
                     "Category '" + category.getName()
                             + "' already has the maximum number of questions (" + settings.pointScale().size() + ")");
@@ -182,7 +185,7 @@ public class QuizService {
                 ? 0
                 : category.getQuestions().getLast().getPosition() + 1;
         question.setPosition(nextPosition);
-        int points = req.points() != null ? req.points() : defaultPointsForSlot(category, nextSlotIndex);
+        int points = resolveQuestionPoints(category, nextSlotIndex, req.points());
         question.setPoints(points);
 
         category.addQuestion(question);
@@ -198,9 +201,7 @@ public class QuizService {
         question.setType(req.type());
         question.setExplanation(req.explanation());
         question.setOptions(options);
-        int points = req.points() != null
-                ? req.points()
-                : defaultPointsForSlot(question.getCategory(), question.getPosition());
+        int points = resolveQuestionPoints(question.getCategory(), question.getPosition(), req.points());
         question.setPoints(points);
 
         return QuestionResponse.from(questions.saveAndFlush(question));
@@ -216,6 +217,10 @@ public class QuizService {
         List<Question> remaining = category.getQuestions();
         for (int i = 0; i < remaining.size(); i++) {
             remaining.get(i).setPosition(i);
+        }
+        QuizSettings settings = category.getQuiz().getSettings();
+        if (isPointScaleLocked(settings)) {
+            syncCategoryPointsToScale(category, settings.pointScale());
         }
         categories.saveAndFlush(category);
         mediaPaths.forEach(mediaStorage::deleteQuietly);
@@ -247,8 +252,31 @@ public class QuizService {
             byId.get(orderedQuestionIds.get(i)).setPosition(i);
         }
         category.getQuestions().sort(Comparator.comparingInt(Question::getPosition));
+        QuizSettings settings = category.getQuiz().getSettings();
+        if (isPointScaleLocked(settings)) {
+            syncCategoryPointsToScale(category, settings.pointScale());
+        }
         categories.saveAndFlush(category);
         return CategoryDetail.from(category);
+    }
+
+    private boolean isPointScaleLocked(QuizSettings settings) {
+        return settings.strictShape() && !settings.pointScale().isEmpty();
+    }
+
+    private int resolveQuestionPoints(Category category, int slotIndex, Integer requestedPoints) {
+        QuizSettings settings = category.getQuiz().getSettings();
+        if (isPointScaleLocked(settings)) {
+            return settings.pointScale().get(slotIndex);
+        }
+        return requestedPoints != null ? requestedPoints : defaultPointsForSlot(category, slotIndex);
+    }
+
+    private void syncCategoryPointsToScale(Category category, List<Integer> scale) {
+        List<Question> catQuestions = category.getQuestions();
+        for (int i = 0; i < catQuestions.size(); i++) {
+            catQuestions.get(i).setPoints(scale.get(i));
+        }
     }
 
     private int defaultPointsForSlot(Category category, int slotIndex) {
