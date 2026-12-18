@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { GameBoard } from '../shared/components/GameBoard'
 import type {
+  BoardCategoryView,
   CategoryDetail,
   CategoryRequest,
   QuestionRequest,
@@ -51,6 +53,7 @@ export function QuizEditorPage() {
 }
 
 function QuizEditorContent({ quizId }: { quizId: number }) {
+  const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit')
   const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(
     null,
@@ -121,6 +124,18 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     (sum, cat) => sum + cat.questions.length,
     0,
   )
+
+  const previewBoard: BoardCategoryView[] = quiz.categories.map((cat) => ({
+    id: cat.id,
+    name: cat.name,
+    description: cat.description,
+    tiles: cat.questions.map((q) => ({
+      questionId: q.id,
+      position: q.position,
+      points: q.points,
+      played: false,
+    })),
+  }))
 
   function handleUpdateQuiz(request: QuizRequest) {
     setQuizSaved(false)
@@ -273,7 +288,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         ← Back to Quizzes
       </Link>
 
-      <div className="mb-5 flex items-start justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{quiz.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm text-text-muted">
@@ -293,9 +308,50 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             )}
           </div>
         </div>
+
+        <div
+          role="group"
+          aria-label="Editor view mode"
+          className="inline-flex rounded-base border border-border bg-surface p-0.5 text-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode('edit')}
+            className={
+              viewMode === 'edit'
+                ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
+                : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
+            }
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('preview')}
+            className={
+              viewMode === 'preview'
+                ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
+                : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
+            }
+          >
+            Board Preview
+          </button>
+        </div>
       </div>
 
-      <div className="mb-6 rounded-base border border-border bg-surface p-5">
+      {viewMode === 'preview' ? (
+        <div className="rounded-base border border-border bg-surface p-5">
+          <p className="mb-4 text-sm text-text-muted">
+            Read-only preview of how this quiz will appear on the game board.
+          </p>
+          <GameBoard
+            categories={previewBoard}
+            pointScale={quiz.settings.pointScale}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 rounded-base border border-border bg-surface p-5">
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold">Quiz Details</h2>
           {quizSaved && (
@@ -426,6 +482,8 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             />
           ))}
         </div>
+      )}
+        </>
       )}
     </section>
   )
