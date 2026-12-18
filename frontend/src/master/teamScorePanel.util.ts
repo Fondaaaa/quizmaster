@@ -1,4 +1,4 @@
-import type { GamePhase, TeamState } from '../shared/types'
+export { orderTeamsForPhase } from '../shared/gameDisplay.util'
 
 export function parseScoreDelta(raw: string): number | null {
   const trimmed = raw.trim()
@@ -10,14 +10,4 @@ export function parseScoreDelta(raw: string): number | null {
     return null
   }
   return value
-}
-
-export function orderTeamsForPhase(
-  teams: TeamState[],
-  phase: GamePhase,
-): TeamState[] {
-  if (phase === 'LOBBY') {
-    return teams
-  }
-  return [...teams].sort((a, b) => b.score - a.score || a.id - b.id)
 }
