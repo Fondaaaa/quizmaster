@@ -1,5 +1,8 @@
 import type {
   ApiError,
+  CreateGameRequest,
+  GameSnapshot,
+  GameSummary,
   MediaResponse,
   MediaRole,
   OrderRequest,
@@ -8,6 +11,8 @@ import type {
   QuizDetail,
   QuizRequest,
   QuizSummary,
+  ScoreAdjustmentRequest,
+  TeamRequest,
 } from './types'
 
 export class ApiClientError extends Error {
@@ -167,5 +172,83 @@ export function uploadMedia(
 export function deleteMedia(id: number): Promise<void> {
   return request<void>(`/api/admin/media/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function listActiveGames(): Promise<GameSummary[]> {
+  return request<GameSummary[]>('/api/games')
+}
+
+export function getPlayerGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/games/${gameId}`)
+}
+
+export function createGame(body: CreateGameRequest): Promise<GameSnapshot> {
+  return request<GameSnapshot>('/api/admin/games', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function getMasterGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}`)
+}
+
+export function addTeam(
+  gameId: number,
+  body: TeamRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/teams`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function removeTeam(
+  gameId: number,
+  teamId: number,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/teams/${teamId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function startGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/start`, {
+    method: 'POST',
+  })
+}
+
+export function lockGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/lock`, {
+    method: 'POST',
+  })
+}
+
+export function revealGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/reveal`, {
+    method: 'POST',
+  })
+}
+
+export function nextQuestion(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/next`, {
+    method: 'POST',
+  })
+}
+
+export function adjustScore(
+  gameId: number,
+  body: ScoreAdjustmentRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/score`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function finishGame(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/finish`, {
+    method: 'POST',
   })
 }

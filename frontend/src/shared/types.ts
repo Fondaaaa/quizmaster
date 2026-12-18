@@ -74,3 +74,73 @@ export interface ApiError {
   error: string
   details: string[]
 }
+
+export type GameMode = 'TEAMS' | 'SOLO'
+export type GameStatus = 'LOBBY' | 'RUNNING' | 'FINISHED'
+export type GamePhase =
+  | 'LOBBY'
+  | 'QUESTION_OPEN'
+  | 'LOCKED'
+  | 'REVEAL'
+  | 'FINISHED'
+export type GameRole = 'player' | 'master'
+
+export interface TeamState {
+  id: number
+  name: string
+  score: number
+}
+
+export interface GameSummary {
+  id: number
+  quizName: string
+  status: GameStatus
+  mode: GameMode
+  teamCount: number
+  createdAt: string
+}
+
+export interface QuestionMediaItem {
+  id: number
+  kind: MediaKind
+  role: MediaRole
+  url: string
+}
+
+export interface QuestionView<TData = unknown> {
+  id: number
+  type: QuestionKind
+  text: string
+  points: number
+  media: QuestionMediaItem[]
+  explanation: string | null
+  data: TData
+}
+
+export interface GameSnapshot {
+  id: number
+  quizName: string
+  mode: GameMode
+  phase: GamePhase
+  questionIndex: number | null
+  questionCount: number
+  teams: TeamState[]
+  currentQuestion: QuestionView | null
+  seq: number
+}
+
+export interface CreateGameRequest {
+  quizId: number
+  mode: GameMode
+}
+
+export interface TeamRequest {
+  name: string
+}
+
+export interface ScoreAdjustmentRequest {
+  teamId: number
+  delta: number
+  reason?: string | null
+  questionId?: number | null
+}

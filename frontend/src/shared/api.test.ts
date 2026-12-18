@@ -1,9 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiClientError,
+  addTeam,
+  adjustScore,
+  createGame,
   createQuiz,
   deleteQuiz,
+  finishGame,
+  getMasterGame,
+  getPlayerGame,
+  listActiveGames,
   listQuizzes,
+  lockGame,
+  nextQuestion,
+  removeTeam,
+  revealGame,
+  startGame,
   uploadMedia,
 } from './api'
 
@@ -150,5 +162,104 @@ describe('shared api client', () => {
       expect(apiErr.isForbidden).toBe(true)
       expect(apiErr.error).toBe('forbidden')
     }
+  })
+
+  it('fetches public active games and player snapshot', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: 5,
+            quizName: 'Pub Quiz',
+            status: 'LOBBY',
+            mode: 'TEAMS',
+            teamCount: 2,
+            createdAt: '2026-12-18T15:00:00Z',
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 5,
+          quizName: 'Pub Quiz',
+          mode: 'TEAMS',
+          phase: 'LOBBY',
+          questionIndex: null,
+          questionCount: 4,
+          teams: [{ id: 1, name: 'Red', score: 0 }],
+          currentQuestion: null,
+          seq: 2,
+        }),
+      )
+
+    const games = await listActiveGames()
+    expect(games).toHaveLength(1)
+    expect(games[0]?.id).toBe(5)
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/games',
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    )
+
+    const snapshot = await getPlayerGame(5)
+    expect(snapshot.phase).toBe('LOBBY')
+    expect(snapshot.seq).toBe(2)
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/games/5',
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    )
+  })
+
+  it('calls admin game lifecycle, team, and score endpoints', async () => {
+    const sampleSnapshot = {
+      id: 9,
+      quizName: 'Science',
+      mode: 'TEAMS',
+      phase: 'LOBBY',
+      questionIndex: null,
+      questionCount: 3,
+      teams: [],
+      currentQuestion: null,
+      seq: 1,
+    }
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(jsonResponse(sampleSnapshot)))
+
+    await createGame({ quizId: 3, mode: 'TEAMS' })
+    await getMasterGame(9)
+    await addTeam(9, { name: 'Alpha' })
+    await removeTeam(9, 11)
+    await startGame(9)
+    await lockGame(9)
+    await revealGame(9)
+    await adjustScore(9, { teamId: 11, delta: 2, reason: 'Correct' })
+    await nextQuestion(9)
+    await finishGame(9)
+
+    const calls = fetchMock.mock.calls.map(([url, init]) => ({
+      url,
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    }))
+
+    expect(calls).toEqual([
+      { url: '/api/admin/games', method: 'POST', body: { quizId: 3, mode: 'TEAMS' } },
+      { url: '/api/admin/games/9', method: 'GET', body: undefined },
+      { url: '/api/admin/games/9/teams', method: 'POST', body: { name: 'Alpha' } },
+      { url: '/api/admin/games/9/teams/11', method: 'DELETE', body: undefined },
+      { url: '/api/admin/games/9/start', method: 'POST', body: undefined },
+      { url: '/api/admin/games/9/lock', method: 'POST', body: undefined },
+      { url: '/api/admin/games/9/reveal', method: 'POST', body: undefined },
+      {
+        url: '/api/admin/games/9/score',
+        method: 'POST',
+        body: { teamId: 11, delta: 2, reason: 'Correct' },
+      },
+      { url: '/api/admin/games/9/next', method: 'POST', body: undefined },
+      { url: '/api/admin/games/9/finish', method: 'POST', body: undefined },
+    ])
   })
 })
