@@ -1,0 +1,278 @@
+package com.fonda.quizmaster.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fonda.quizmaster.game.GameRepository;
+import com.fonda.quizmaster.quiz.McOption;
+import com.fonda.quizmaster.quiz.MediaRole;
+import com.fonda.quizmaster.quiz.MediaService;
+import com.fonda.quizmaster.quiz.QuestionKind;
+import com.fonda.quizmaster.quiz.QuizRepository;
+import com.fonda.quizmaster.quiz.QuizService;
+import com.fonda.quizmaster.web.dto.MediaResponse;
+import com.fonda.quizmaster.web.dto.QuestionRequest;
+import com.fonda.quizmaster.web.dto.QuestionResponse;
+import com.fonda.quizmaster.web.dto.QuizDetail;
+import com.fonda.quizmaster.web.dto.QuizRequest;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class GameControllerTest {
+
+    private static final String MASTER_IP = "127.0.0.1";
+    private static final String PLAYER_IP = "192.168.1.42";
+
+    @Autowired MockMvc mvc;
+    @Autowired QuizService quizService;
+    @Autowired MediaService mediaService;
+    @Autowired GameRepository gameRepository;
+    @Autowired QuizRepository quizRepository;
+
+    @Value("${quizmaster.media.dir}")
+    private String mediaDir;
+
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    private static RequestPostProcessor fromIp(String ip) {
+        return req -> {
+            req.setRemoteAddr(ip);
+            return req;
+        };
+    }
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        gameRepository.deleteAll();
+        quizRepository.deleteAll();
+        Path dir = Path.of(mediaDir);
+        if (Files.isDirectory(dir)) {
+            try (var stream = Files.list(dir)) {
+                for (Path p : stream.toList()) {
+                    Files.deleteIfExists(p);
+                }
+            }
+        }
+    }
+
+    @Test
+    void fullGameLifecycleAndPlayerMediaGating() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(
+                new QuizRequest("Capitals", "World", QuestionKind.MULTIPLE_CHOICE, null));
+        QuestionResponse q1 = quizService.addQuestion(quiz.id(), new QuestionRequest(
+                "Capital of France?",
+                QuestionKind.MULTIPLE_CHOICE,
+                "Paris is on the Seine.",
+                List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)),
+                2));
+        quizService.addQuestion(quiz.id(), new QuestionRequest(
+                "Capital of Italy?",
+                QuestionKind.MULTIPLE_CHOICE,
+                "Rome",
+                List.of(new McOption("a", "Rome", true), new McOption("b", "Milan", false)),
+                1));
+
+        byte[] qPng = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x01};
+        byte[] aPng = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x02};
+        MediaResponse qMedia = mediaService.upload(
+                q1.id(), MediaRole.QUESTION, new MockMultipartFile("file", "q.png", "image/png", qPng));
+        MediaResponse aMedia = mediaService.upload(
+                q1.id(), MediaRole.ANSWER, new MockMultipartFile("file", "a.png", "image/png", aPng));
+
+        // Create game
+        String createdJson = mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phase").value("LOBBY"))
+                .andExpect(jsonPath("$.questionCount").value(2))
+                .andExpect(jsonPath("$.seq").value(1))
+                .andReturn().getResponse().getContentAsString();
+        long gameId = json.readTree(createdJson).get("id").asLong();
+
+        // Add two teams, then remove one in LOBBY
+        String withAlpha = mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Alpha\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.teams.length()").value(1))
+                .andReturn().getResponse().getContentAsString();
+        long alphaId = json.readTree(withAlpha).get("teams").get(0).get("id").asLong();
+
+        String withBeta = mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Beta\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.teams.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        long betaId = json.readTree(withBeta).get("teams").get(1).get("id").asLong();
+
+        mvc.perform(delete("/api/admin/games/{id}/teams/{teamId}", gameId, betaId)
+                        .with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teams.length()").value(1))
+                .andExpect(jsonPath("$.teams[0].name").value("Alpha"));
+
+        // Public game list shows active game; media is blocked in LOBBY
+        mvc.perform(get("/api/games").with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(gameId))
+                .andExpect(jsonPath("$[0].teamCount").value(1));
+
+        mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, qMedia.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden());
+
+        // Start game -> QUESTION_OPEN
+        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
+                .andExpect(jsonPath("$.questionIndex").value(0))
+                .andExpect(jsonPath("$.currentQuestion.explanation").value("Paris is on the Seine."))
+                .andExpect(jsonPath("$.currentQuestion.media.length()").value(2));
+
+        // Player snapshot must hide correct flags, explanation, and ANSWER media
+        String openPlayerJson = mvc.perform(get("/api/games/{id}", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
+                .andExpect(jsonPath("$.currentQuestion.media.length()").value(1))
+                .andExpect(jsonPath("$.currentQuestion.media[0].url")
+                        .value("/api/games/" + gameId + "/media/" + qMedia.id()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(openPlayerJson).doesNotContain("correct");
+        assertThat(openPlayerJson).doesNotContain("Seine");
+        JsonNode openPlayerTree = json.readTree(openPlayerJson);
+        assertThat(openPlayerTree.path("currentQuestion").path("explanation").isNull()).isTrue();
+
+        // Master snapshot exposes everything
+        mvc.perform(get("/api/admin/games/{id}", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentQuestion.data.options[0].correct").value(true))
+                .andExpect(jsonPath("$.currentQuestion.media[0].url").value("/media/" + qMedia.id()));
+
+        // Player media gating: QUESTION media -> 200, ANSWER media -> 403
+        mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, qMedia.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(qPng));
+
+        mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, aMedia.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden());
+
+        // Lock -> ANSWER media still 403
+        mvc.perform(post("/api/admin/games/{id}/lock", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("LOCKED"));
+
+        mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, aMedia.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden());
+
+        // Reveal -> player view + ANSWER media now allowed
+        mvc.perform(post("/api/admin/games/{id}/reveal", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("REVEAL"));
+
+        mvc.perform(get("/api/games/{id}", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentQuestion.explanation").value("Paris is on the Seine."))
+                .andExpect(jsonPath("$.currentQuestion.data.options[0].correct").value(true))
+                .andExpect(jsonPath("$.currentQuestion.media.length()").value(2));
+
+        mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, aMedia.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(aPng));
+
+        // Score adjustment
+        mvc.perform(post("/api/admin/games/{id}/score", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamId\":" + alphaId + ",\"delta\":2,\"reason\":\"correct\",\"questionId\":"
+                                + q1.id() + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teams[0].score").value(2));
+
+        // Next question, then finish
+        mvc.perform(post("/api/admin/games/{id}/next", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
+                .andExpect(jsonPath("$.questionIndex").value(1));
+
+        mvc.perform(post("/api/admin/games/{id}/finish", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("FINISHED"));
+
+        mvc.perform(get("/api/games").with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void enforcesAdminGuardValidationAndNotFound() throws Exception {
+        // Non-loopback blocked on /api/admin/games/**
+        mvc.perform(post("/api/admin/games")
+                        .with(fromIp(PLAYER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":1,\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/admin/games/1").with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden());
+
+        // Validation errors -> 400 validation_failed
+        mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+
+        mvc.perform(post("/api/admin/games/1/teams")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+
+        mvc.perform(post("/api/admin/games/1/score")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamId\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+
+        // Unknown game -> 404
+        mvc.perform(get("/api/games/99999").with(fromIp(PLAYER_IP)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+
+        mvc.perform(get("/api/games/99999/media/1").with(fromIp(PLAYER_IP)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+    }
+}
