@@ -1,0 +1,290 @@
+package com.fonda.quizmaster.game;
+
+import com.fonda.quizmaster.quiz.MediaRole;
+import com.fonda.quizmaster.quiz.Quiz;
+import com.fonda.quizmaster.quiz.QuizRepository;
+import com.fonda.quizmaster.types.PlayerViewContext;
+import com.fonda.quizmaster.types.QuestionType;
+import com.fonda.quizmaster.types.QuestionTypeRegistry;
+import com.fonda.quizmaster.types.QuestionView;
+import com.fonda.quizmaster.web.BadRequestException;
+import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.GameSnapshot;
+import com.fonda.quizmaster.web.dto.GameSummary;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+@Service
+@Transactional
+public class GameService {
+
+    private final GameRepository games;
+    private final TeamRepository teams;
+    private final GameEventRepository events;
+    private final QuizRepository quizzes;
+    private final QuestionTypeRegistry typeRegistry;
+    private final List<GameUpdateListener> listeners;
+
+    public GameService(
+            GameRepository games,
+            TeamRepository teams,
+            GameEventRepository events,
+            QuizRepository quizzes,
+            QuestionTypeRegistry typeRegistry,
+            List<GameUpdateListener> listeners) {
+        this.games = games;
+        this.teams = teams;
+        this.events = events;
+        this.quizzes = quizzes;
+        this.typeRegistry = typeRegistry;
+        this.listeners = List.copyOf(listeners);
+    }
+
+    public GameSnapshot createGame(Long quizId, GameMode mode) {
+        Quiz quiz = quizzes.findById(quizId)
+                .orElseThrow(() -> new NotFoundException("Quiz not found: " + quizId));
+        if (quiz.getQuestions().isEmpty()) {
+            throw new BadRequestException("Cannot create a game for a quiz with no questions");
+        }
+
+        QuizSnapshot quizSnapshot = QuizSnapshot.from(quiz);
+        Game game = games.saveAndFlush(new Game(quiz.getId(), mode));
+        GameState state = appendAndApply(game, null, new GameEventPayload.GameCreated(quizSnapshot, mode));
+        return notifyAndReturnMaster(state);
+    }
+
+    public GameSnapshot addTeam(Long gameId, String name) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new BadRequestException("Team name must not be blank");
+        }
+
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() == GamePhase.FINISHED) {
+            throw new BadRequestException("Cannot add a team to a finished game");
+        }
+        if (teams.existsByGameIdAndNameIgnoreCase(gameId, trimmed)) {
+            throw new BadRequestException("Team name already exists in this game: " + trimmed);
+        }
+
+        Team team = teams.saveAndFlush(new Team(gameId, trimmed));
+        GameState next = appendAndApply(game, state, new GameEventPayload.TeamCreated(team.getId(), team.getName()));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot removeTeam(Long gameId, Long teamId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.LOBBY) {
+            throw new BadRequestException("Teams can only be removed in LOBBY");
+        }
+        Team team = teams.findById(teamId)
+                .filter(t -> t.getGameId().equals(gameId))
+                .orElseThrow(() -> new NotFoundException("Team not found: " + teamId));
+
+        teams.delete(team);
+        teams.flush();
+        GameState next = appendAndApply(game, state, new GameEventPayload.TeamRemoved(teamId));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot start(Long gameId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.LOBBY) {
+            throw new BadRequestException("Game can only be started from LOBBY");
+        }
+        QuestionSnapshot first = state.quiz().questions().getFirst();
+        GameState next = appendAndApply(game, state, new GameEventPayload.QuestionOpened(0, first.id()));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot lock(Long gameId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.QUESTION_OPEN) {
+            throw new BadRequestException("Question can only be locked from QUESTION_OPEN");
+        }
+        QuestionSnapshot current = currentQuestion(state);
+        GameState next = appendAndApply(
+                game, state, new GameEventPayload.QuestionLocked(state.currentQuestionIndex(), current.id()));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot reveal(Long gameId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.QUESTION_OPEN && state.phase() != GamePhase.LOCKED) {
+            throw new BadRequestException("Question can only be revealed from QUESTION_OPEN or LOCKED");
+        }
+        QuestionSnapshot current = currentQuestion(state);
+        GameState next = appendAndApply(
+                game, state, new GameEventPayload.Revealed(state.currentQuestionIndex(), current.id()));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot next(Long gameId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.REVEAL) {
+            throw new BadRequestException("Can only advance from REVEAL");
+        }
+        int nextIndex = state.currentQuestionIndex() + 1;
+        List<QuestionSnapshot> questions = state.quiz().questions();
+        GameEventPayload payload = nextIndex < questions.size()
+                ? new GameEventPayload.QuestionOpened(nextIndex, questions.get(nextIndex).id())
+                : new GameEventPayload.GameFinished();
+        GameState next = appendAndApply(game, state, payload);
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot adjustScore(Long gameId, Long teamId, int delta, String reason, Long questionId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.status() != GameStatus.RUNNING) {
+            throw new BadRequestException("Scores can only be adjusted while the game is running");
+        }
+        boolean teamExists = state.teams().stream().anyMatch(t -> t.id().equals(teamId));
+        if (!teamExists) {
+            throw new NotFoundException("Team not found: " + teamId);
+        }
+        GameState next = appendAndApply(
+                game, state, new GameEventPayload.ScoreAdjusted(teamId, delta, reason, questionId));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot finish(Long gameId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() == GamePhase.FINISHED) {
+            throw new BadRequestException("Game is already finished");
+        }
+        GameState next = appendAndApply(game, state, new GameEventPayload.GameFinished());
+        return notifyAndReturnMaster(next);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GameSummary> listActiveGames() {
+        return games.findByStatusInOrderByCreatedAtDesc(List.of(GameStatus.LOBBY, GameStatus.RUNNING)).stream()
+                .map(game -> {
+                    GameState state = resumeState(game);
+                    return new GameSummary(
+                            game.getId(),
+                            state.quiz().name(),
+                            state.status(),
+                            state.mode(),
+                            state.teams().size(),
+                            game.getCreatedAt());
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public GameSnapshot getPlayerSnapshot(Long gameId) {
+        return toPlayerSnapshot(resumeState(loadGame(gameId)));
+    }
+
+    @Transactional(readOnly = true)
+    public GameSnapshot getMasterSnapshot(Long gameId) {
+        return toMasterSnapshot(resumeState(loadGame(gameId)));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isMediaVisibleToPlayers(Long gameId, Long mediaId) {
+        GameState state = resumeState(loadGame(gameId));
+        if (state.currentQuestionIndex() == null) {
+            return false;
+        }
+        QuestionSnapshot current = currentQuestion(state);
+        return current.media().stream()
+                .filter(m -> m.id().equals(mediaId))
+                .findFirst()
+                .map(m -> m.role() == MediaRole.QUESTION || state.phase() == GamePhase.REVEAL)
+                .orElse(false);
+    }
+
+    private Game loadGame(Long gameId) {
+        return games.findById(gameId)
+                .orElseThrow(() -> new NotFoundException("Game not found: " + gameId));
+    }
+
+    private GameState resumeState(Game game) {
+        GameState cached = game.getState();
+        List<GameEvent> tail = cached == null
+                ? events.findByGameIdOrderBySeqAsc(game.getId())
+                : events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), cached.lastSeq());
+        return GameStateReducer.replay(cached, tail);
+    }
+
+    private GameState appendAndApply(Game game, GameState current, GameEventPayload payload) {
+        int nextSeq = current == null ? 1 : current.lastSeq() + 1;
+        GameEvent event = events.saveAndFlush(new GameEvent(game.getId(), nextSeq, payload, Instant.now()));
+        GameState next = GameStateReducer.apply(current, event);
+        game.setStatus(next.status());
+        game.setState(next);
+        games.saveAndFlush(game);
+        return next;
+    }
+
+    private GameSnapshot notifyAndReturnMaster(GameState state) {
+        GameSnapshot masterSnapshot = toMasterSnapshot(state);
+        if (!listeners.isEmpty()) {
+            GameSnapshot playerSnapshot = toPlayerSnapshot(state);
+            Long gameId = state.gameId();
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        listeners.forEach(l -> l.onGameUpdated(gameId, playerSnapshot, masterSnapshot));
+                    }
+                });
+            } else {
+                listeners.forEach(l -> l.onGameUpdated(gameId, playerSnapshot, masterSnapshot));
+            }
+        }
+        return masterSnapshot;
+    }
+
+    private GameSnapshot toPlayerSnapshot(GameState state) {
+        QuestionView questionView = null;
+        if (state.currentQuestionIndex() != null) {
+            QuestionSnapshot current = currentQuestion(state);
+            QuestionType plugin = typeRegistry.get(current.type());
+            PlayerViewContext ctx = new PlayerViewContext(state.phase() == GamePhase.REVEAL, state.gameId());
+            questionView = plugin.buildPlayerView(current, ctx);
+        }
+        return toSnapshot(state, questionView);
+    }
+
+    private GameSnapshot toMasterSnapshot(GameState state) {
+        QuestionView questionView = null;
+        if (state.currentQuestionIndex() != null) {
+            QuestionSnapshot current = currentQuestion(state);
+            QuestionType plugin = typeRegistry.get(current.type());
+            questionView = plugin.buildMasterView(current);
+        }
+        return toSnapshot(state, questionView);
+    }
+
+    private static GameSnapshot toSnapshot(GameState state, QuestionView questionView) {
+        return new GameSnapshot(
+                state.gameId(),
+                state.quiz().name(),
+                state.mode(),
+                state.phase(),
+                state.currentQuestionIndex(),
+                state.quiz().questions().size(),
+                state.teams(),
+                questionView,
+                state.lastSeq());
+    }
+
+    private static QuestionSnapshot currentQuestion(GameState state) {
+        return state.quiz().questions().get(state.currentQuestionIndex());
+    }
+}

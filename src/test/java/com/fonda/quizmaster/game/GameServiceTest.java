@@ -1,0 +1,159 @@
+package com.fonda.quizmaster.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fonda.quizmaster.quiz.McOption;
+import com.fonda.quizmaster.quiz.Media;
+import com.fonda.quizmaster.quiz.MediaKind;
+import com.fonda.quizmaster.quiz.MediaRole;
+import com.fonda.quizmaster.quiz.Question;
+import com.fonda.quizmaster.quiz.QuestionKind;
+import com.fonda.quizmaster.quiz.Quiz;
+import com.fonda.quizmaster.quiz.QuizRepository;
+import com.fonda.quizmaster.types.MultipleChoiceType;
+import com.fonda.quizmaster.web.BadRequestException;
+import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.GameSnapshot;
+import jakarta.persistence.EntityManager;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@Transactional
+class GameServiceTest {
+
+    @Autowired GameService gameService;
+    @Autowired QuizRepository quizzes;
+    @Autowired GameRepository games;
+    @Autowired EntityManager em;
+
+    private Quiz saveQuizWithTwoMcQuestions() {
+        Quiz quiz = new Quiz("Trivia", "General knowledge", QuestionKind.MULTIPLE_CHOICE);
+
+        Question q1 = new Question("Capital of France?", null,
+                List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)));
+        q1.setPosition(0);
+        q1.setPoints(2);
+        q1.setExplanation("Paris since 987");
+        q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.QUESTION, "q1.png"));
+        q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.ANSWER, "a1.png"));
+        quiz.addQuestion(q1);
+
+        Question q2 = new Question("2 + 2?", null,
+                List.of(new McOption("a", "4", true), new McOption("b", "5", false)));
+        q2.setPosition(1);
+        quiz.addQuestion(q2);
+
+        return quizzes.saveAndFlush(quiz);
+    }
+
+    @Test
+    void fullGameLifecycleAndPlayerMediaVisibility() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long qMediaId = quiz.getQuestions().get(0).getMedia().get(0).getId();
+        Long aMediaId = quiz.getQuestions().get(0).getMedia().get(1).getId();
+
+        GameSnapshot created = gameService.createGame(quiz.getId(), GameMode.TEAMS);
+        Long gameId = created.id();
+        assertThat(created.phase()).isEqualTo(GamePhase.LOBBY);
+        assertThat(created.currentQuestion()).isNull();
+        assertThat(gameService.listActiveGames()).extracting(g -> g.id()).contains(gameId);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isFalse();
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isFalse();
+
+        GameSnapshot withTeams = gameService.addTeam(gameId, "Alpha");
+        Long alphaId = withTeams.teams().get(0).id();
+        GameSnapshot withTwo = gameService.addTeam(gameId, "Beta");
+        Long betaId = withTwo.teams().get(1).id();
+        gameService.removeTeam(gameId, betaId);
+
+        GameSnapshot opened = gameService.start(gameId);
+        assertThat(opened.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
+        assertThat(opened.questionIndex()).isEqualTo(0);
+
+        // Player view before reveal hides correct/explanation/answer media
+        GameSnapshot playerOpen = gameService.getPlayerSnapshot(gameId);
+        assertThat(playerOpen.currentQuestion().explanation()).isNull();
+        assertThat(playerOpen.currentQuestion().data()).isInstanceOf(MultipleChoiceType.PlayerData.class);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isTrue();
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isFalse();
+
+        // Direct QUESTION_OPEN -> REVEAL (LOCKED optional in v1)
+        gameService.reveal(gameId);
+        GameSnapshot playerRevealed = gameService.getPlayerSnapshot(gameId);
+        assertThat(playerRevealed.currentQuestion().explanation()).isEqualTo("Paris since 987");
+        assertThat(playerRevealed.currentQuestion().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isTrue();
+
+        // Award points and advance through question 2 to FINISHED
+        GameSnapshot scored = gameService.adjustScore(
+                gameId, alphaId, 2, "Correct", quiz.getQuestions().get(0).getId());
+        assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2));
+
+        GameSnapshot q2Open = gameService.next(gameId);
+        assertThat(q2Open.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
+        assertThat(q2Open.questionIndex()).isEqualTo(1);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isFalse();
+
+        gameService.lock(gameId);
+        gameService.reveal(gameId);
+        GameSnapshot finished = gameService.next(gameId);
+        assertThat(finished.phase()).isEqualTo(GamePhase.FINISHED);
+        assertThat(finished.currentQuestion()).isNull();
+        assertThat(gameService.listActiveGames()).extracting(g -> g.id()).doesNotContain(gameId);
+    }
+
+    @Test
+    void resumesFromEventLogWhenCachedStateIsClearedAndIsolatesQuizEdits() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.SOLO).id();
+        GameSnapshot afterTeam = gameService.addTeam(gameId, "Solo");
+        Long teamId = afterTeam.teams().get(0).id();
+        gameService.start(gameId);
+        gameService.adjustScore(gameId, teamId, 5, "Great", null);
+
+        // Mutate the original quiz after game creation
+        quiz.setName("Renamed Quiz");
+        quiz.getQuestions().get(0).setText("Changed question?");
+        quizzes.saveAndFlush(quiz);
+
+        // Wipe cached state_json to simulate crash recovery / full event replay
+        Game game = games.findById(gameId).orElseThrow();
+        game.setState(null);
+        games.saveAndFlush(game);
+        em.clear();
+
+        GameSnapshot resumed = gameService.getMasterSnapshot(gameId);
+        assertThat(resumed.quizName()).isEqualTo("Trivia");
+        assertThat(resumed.currentQuestion().text()).isEqualTo("Capital of France?");
+        assertThat(resumed.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
+        assertThat(resumed.teams()).containsExactly(new TeamState(teamId, "Solo", 5));
+    }
+
+    @Test
+    void rejectsInvalidCommandsAndEmptyQuiz() {
+        Quiz emptyQuiz = quizzes.saveAndFlush(new Quiz("Empty", null, QuestionKind.MULTIPLE_CHOICE));
+        assertThatThrownBy(() -> gameService.createGame(emptyQuiz.getId(), GameMode.TEAMS))
+                .isInstanceOf(BadRequestException.class);
+
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+        gameService.addTeam(gameId, "Alpha");
+        assertThatThrownBy(() -> gameService.addTeam(gameId, "alpha"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> gameService.reveal(gameId))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> gameService.next(gameId))
+                .isInstanceOf(BadRequestException.class);
+
+        gameService.start(gameId);
+        assertThatThrownBy(() -> gameService.start(gameId))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> gameService.adjustScore(gameId, 9999L, 1, null, null))
+                .isInstanceOf(NotFoundException.class);
+    }
+}
