@@ -4,9 +4,10 @@ import {
   adjustScore,
   finishGame,
   lockGame,
-  nextQuestion,
   removeTeam,
+  returnToBoard,
   revealGame,
+  selectQuestion,
   startGame,
 } from '../../shared/api'
 import {
@@ -16,6 +17,7 @@ import {
 import type {
   GameSnapshot,
   ScoreAdjustmentRequest,
+  SelectQuestionRequest,
   TeamRequest,
 } from '../../shared/types'
 import { gameKeys } from './queryKeys'
@@ -83,18 +85,21 @@ export function useRevealGame(gameId: number) {
   })
 }
 
-export function useNextQuestion(gameId: number) {
+export function useSelectQuestion(gameId: number) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => nextQuestion(gameId),
-    onSuccess: (snapshot) =>
-      applyMasterSnapshot(
-        queryClient,
-        gameId,
-        snapshot,
-        snapshot.phase === 'FINISHED',
-      ),
+    mutationFn: (body: SelectQuestionRequest) => selectQuestion(gameId, body),
+    onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
+  })
+}
+
+export function useReturnToBoard(gameId: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => returnToBoard(gameId),
+    onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
   })
 }
 

@@ -1,6 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { ApiClientError } from '../shared/api'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { GameBoard } from '../shared/components/GameBoard'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
 import { useGameState } from '../shared/hooks/useGameState'
 import type { GamePhase, ScoreAdjustmentRequest } from '../shared/types'
@@ -12,9 +13,10 @@ import {
   useAdjustScore,
   useFinishGame,
   useLockGame,
-  useNextQuestion,
   useRemoveTeam,
+  useReturnToBoard,
   useRevealGame,
+  useSelectQuestion,
   useStartGame,
 } from './hooks/useGameMutations'
 
@@ -23,6 +25,7 @@ const BACK_LINK_CLASSES =
 
 const PHASE_LABELS: Record<GamePhase, string> = {
   LOBBY: 'Lobby',
+  BOARD: 'Board',
   QUESTION_OPEN: 'Question Open',
   LOCKED: 'Locked',
   REVEAL: 'Reveal',
@@ -69,9 +72,10 @@ function GameControlContent({ gameId }: { gameId: number }) {
   )
 
   const startMutation = useStartGame(gameId)
+  const selectMutation = useSelectQuestion(gameId)
   const lockMutation = useLockGame(gameId)
   const revealMutation = useRevealGame(gameId)
-  const nextMutation = useNextQuestion(gameId)
+  const returnToBoardMutation = useReturnToBoard(gameId)
   const finishMutation = useFinishGame(gameId)
   const addTeamMutation = useAddTeam(gameId)
   const removeTeamMutation = useRemoveTeam(gameId)
@@ -79,9 +83,10 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
   function resetFlowErrors() {
     startMutation.reset()
+    selectMutation.reset()
     lockMutation.reset()
     revealMutation.reset()
-    nextMutation.reset()
+    returnToBoardMutation.reset()
     finishMutation.reset()
   }
 
@@ -135,16 +140,18 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
   const flowPending =
     startMutation.isPending ||
+    selectMutation.isPending ||
     lockMutation.isPending ||
     revealMutation.isPending ||
-    nextMutation.isPending ||
+    returnToBoardMutation.isPending ||
     finishMutation.isPending
 
   const flowError =
     startMutation.error ??
+    selectMutation.error ??
     lockMutation.error ??
     revealMutation.error ??
-    nextMutation.error ??
+    returnToBoardMutation.error ??
     finishMutation.error
 
   const teamPending =
@@ -186,10 +193,14 @@ function GameControlContent({ gameId }: { gameId: number }) {
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 font-semibold text-text">
                 {PHASE_LABELS[snapshot.phase]}
               </span>
-              {snapshot.questionIndex !== null && (
+              {snapshot.currentCategoryName && (
+                <span className="inline-block rounded bg-accent/10 px-2 py-0.5 font-semibold text-accent">
+                  {snapshot.currentCategoryName}
+                </span>
+              )}
+              {snapshot.phase !== 'LOBBY' && (
                 <span>
-                  Question {snapshot.questionIndex + 1} of{' '}
-                  {snapshot.questionCount}
+                  {snapshot.playedCount} / {snapshot.questionCount} played
                 </span>
               )}
               <span>{snapshot.mode}</span>
@@ -220,9 +231,9 @@ function GameControlContent({ gameId }: { gameId: number }) {
           resetFlowErrors()
           revealMutation.mutate()
         }}
-        onNext={() => {
+        onReturnToBoard={() => {
           resetFlowErrors()
-          nextMutation.mutate()
+          returnToBoardMutation.mutate()
         }}
         onFinish={() => {
           resetFlowErrors()
@@ -230,7 +241,19 @@ function GameControlContent({ gameId }: { gameId: number }) {
         }}
       />
 
-      {snapshot.currentQuestion ? (
+      {snapshot.phase === 'BOARD' ? (
+        <div className="rounded-base border border-border bg-surface p-5">
+          <GameBoard
+            categories={snapshot.board}
+            pointScale={snapshot.pointScale}
+            disabled={flowPending}
+            onSelectTile={(questionId) => {
+              resetFlowErrors()
+              selectMutation.mutate({ questionId })
+            }}
+          />
+        </div>
+      ) : snapshot.currentQuestion ? (
         <QuestionViewHost
           question={snapshot.currentQuestion}
           phase={snapshot.phase}

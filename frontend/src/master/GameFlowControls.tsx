@@ -9,7 +9,7 @@ interface GameFlowControlsProps {
   onStart: () => void
   onLock: () => void
   onReveal: () => void
-  onNext: () => void
+  onReturnToBoard: () => void
   onFinish: () => void
 }
 
@@ -20,13 +20,13 @@ export function GameFlowControls({
   onStart,
   onLock,
   onReveal,
-  onNext,
+  onReturnToBoard,
   onFinish,
 }: GameFlowControlsProps) {
-  const { phase, questionIndex, questionCount } = snapshot
-  const isLastQuestion = (questionIndex ?? 0) + 1 >= questionCount
-  const showEarlyFinish =
-    phase !== 'FINISHED' && !(phase === 'REVEAL' && isLastQuestion)
+  const { phase, playedCount, questionCount } = snapshot
+  const allPlayed = questionCount > 0 && playedCount >= questionCount
+  const showPrimaryFinish = phase === 'BOARD' && allPlayed
+  const showEarlyFinish = phase !== 'FINISHED' && !showPrimaryFinish
 
   function handleEarlyFinish() {
     if (window.confirm('Finish this game now? This cannot be undone.')) {
@@ -45,6 +45,17 @@ export function GameFlowControls({
               Start Game
             </Button>
           )}
+
+          {phase === 'BOARD' &&
+            (allPlayed ? (
+              <Button variant="primary" disabled={isPending} onClick={onFinish}>
+                Finish Game
+              </Button>
+            ) : (
+              <span className="text-sm font-medium text-text-muted">
+                Select a tile on the board below.
+              </span>
+            ))}
 
           {phase === 'QUESTION_OPEN' && (
             <>
@@ -72,8 +83,12 @@ export function GameFlowControls({
           )}
 
           {phase === 'REVEAL' && (
-            <Button variant="primary" disabled={isPending} onClick={onNext}>
-              {isLastQuestion ? 'Finish Game' : 'Next Question'}
+            <Button
+              variant="primary"
+              disabled={isPending}
+              onClick={onReturnToBoard}
+            >
+              Back to Board
             </Button>
           )}
 
