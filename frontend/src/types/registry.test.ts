@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { MultipleChoiceRenderer } from './MULTIPLE_CHOICE/MultipleChoiceRenderer'
+import { registerAllQuestionRenderers } from './registerAll'
 import {
   getQuestionRenderer,
   registerQuestionRenderer,
@@ -17,5 +19,10 @@ describe('question renderer registry', () => {
   it('registers and retrieves a renderer by type id', () => {
     registerQuestionRenderer('TEST_TYPE', DummyRenderer)
     expect(getQuestionRenderer('TEST_TYPE')).toBe(DummyRenderer)
+  })
+
+  it('registers built-in MULTIPLE_CHOICE renderer', () => {
+    registerAllQuestionRenderers()
+    expect(getQuestionRenderer('MULTIPLE_CHOICE')).toBe(MultipleChoiceRenderer)
   })
 })
