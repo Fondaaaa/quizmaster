@@ -1,0 +1,73 @@
+package com.fonda.quizmaster.game;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Pure, deterministic event folder that derives GameState from recorded game_event rows. */
+public final class GameStateReducer {
+
+    private GameStateReducer() {}
+
+    public static GameState replay(GameState base, List<GameEvent> events) {
+        GameState current = base;
+        for (GameEvent event : events) {
+            current = apply(current, event);
+        }
+        return current;
+    }
+
+    public static GameState apply(GameState state, GameEvent event) {
+        return apply(state, event.getGameId(), event.getSeq(), event.getPayload());
+    }
+
+    public static GameState apply(GameState state, Long gameId, int seq, GameEventPayload payload) {
+        if (payload instanceof GameEventPayload.GameCreated created) {
+            if (state != null || seq != 1) {
+                throw new IllegalStateException("GAME_CREATED must be the first event (seq 1)");
+            }
+            return new GameState(gameId, created.quiz(), created.mode(), GamePhase.LOBBY, null, List.of(), seq);
+        }
+
+        if (state == null) {
+            throw new IllegalStateException("Cannot apply " + payload.eventType() + " before GAME_CREATED");
+        }
+        if (seq != state.lastSeq() + 1) {
+            throw new IllegalStateException(
+                    "Expected seq " + (state.lastSeq() + 1) + " but got " + seq + " for game " + gameId);
+        }
+
+        return switch (payload) {
+            case GameEventPayload.GameCreated _ -> throw new AssertionError("Handled above");
+            case GameEventPayload.TeamCreated e -> addTeam(state, seq, e);
+            case GameEventPayload.TeamRemoved e -> removeTeam(state, seq, e);
+            case GameEventPayload.QuestionOpened e -> state.withPhase(GamePhase.QUESTION_OPEN, e.questionIndex(), seq);
+            case GameEventPayload.QuestionLocked _ -> state.withPhase(GamePhase.LOCKED, state.currentQuestionIndex(), seq);
+            case GameEventPayload.Revealed _ -> state.withPhase(GamePhase.REVEAL, state.currentQuestionIndex(), seq);
+            case GameEventPayload.ScoreAdjusted e -> adjustScore(state, seq, e);
+            case GameEventPayload.GameFinished _ -> state.withPhase(GamePhase.FINISHED, null, seq);
+            case GameEventPayload.AnswerSubmitted _, GameEventPayload.AnswerGraded _ -> state.withSeq(seq);
+        };
+    }
+
+    private static GameState addTeam(GameState state, int seq, GameEventPayload.TeamCreated e) {
+        List<TeamState> next = new ArrayList<>(state.teams());
+        next.add(new TeamState(e.teamId(), e.name(), 0));
+        return state.withTeams(next, seq);
+    }
+
+    private static GameState removeTeam(GameState state, int seq, GameEventPayload.TeamRemoved e) {
+        List<TeamState> next = state.teams().stream()
+                .filter(t -> !t.id().equals(e.teamId()))
+                .toList();
+        return state.withTeams(next, seq);
+    }
+
+    private static GameState adjustScore(GameState state, int seq, GameEventPayload.ScoreAdjusted e) {
+        List<TeamState> next = state.teams().stream()
+                .map(t -> t.id().equals(e.teamId())
+                        ? new TeamState(t.id(), t.name(), t.score() + e.delta())
+                        : t)
+                .toList();
+        return state.withTeams(next, seq);
+    }
+}

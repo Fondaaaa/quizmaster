@@ -23,4 +23,16 @@ public record GameState(
             case FINISHED -> GameStatus.FINISHED;
         };
     }
+
+    GameState withPhase(GamePhase nextPhase, Integer nextQuestionIndex, int seq) {
+        return new GameState(gameId, quiz, mode, nextPhase, nextQuestionIndex, teams, seq);
+    }
+
+    GameState withTeams(List<TeamState> nextTeams, int seq) {
+        return new GameState(gameId, quiz, mode, phase, currentQuestionIndex, nextTeams, seq);
+    }
+
+    GameState withSeq(int seq) {
+        return new GameState(gameId, quiz, mode, phase, currentQuestionIndex, teams, seq);
+    }
 }
