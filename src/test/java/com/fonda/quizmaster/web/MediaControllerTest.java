@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fonda.quizmaster.quiz.QuestionKind;
 import com.fonda.quizmaster.quiz.QuizRepository;
 import com.fonda.quizmaster.quiz.QuizService;
+import com.fonda.quizmaster.web.dto.CategoryDetail;
+import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
 import com.fonda.quizmaster.web.dto.QuestionResponse;
 import com.fonda.quizmaster.web.dto.QuizDetail;
@@ -71,7 +73,9 @@ class MediaControllerTest {
     @Test
     void uploadServeAndDeleteMediaLifecycle() throws Exception {
         QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, QuestionKind.MULTIPLE_CHOICE, null));
-        QuestionResponse question = quizService.addQuestion(quiz.id(), new QuestionRequest(
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Flags", null, QuestionKind.MULTIPLE_CHOICE, 1));
+        QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Flag?", null, null, List.of(), null));
 
         byte[] pngBytes = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A};
@@ -99,8 +103,8 @@ class MediaControllerTest {
 
         mvc.perform(get("/api/admin/quizzes/{id}", quiz.id()).with(from("127.0.0.1")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.questions[0].media[0].id").value(mediaId))
-                .andExpect(jsonPath("$.questions[0].media[0].url").value("/media/" + mediaId));
+                .andExpect(jsonPath("$.categories[0].questions[0].media[0].id").value(mediaId))
+                .andExpect(jsonPath("$.categories[0].questions[0].media[0].url").value("/media/" + mediaId));
 
         mvc.perform(delete("/api/admin/media/{id}", mediaId).with(from("127.0.0.1")))
                 .andExpect(status().isNoContent());
@@ -112,7 +116,9 @@ class MediaControllerTest {
     @Test
     void handlesBadRequestsNotFoundAndForbidden() throws Exception {
         QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, QuestionKind.OPEN, null));
-        QuestionResponse question = quizService.addQuestion(quiz.id(), new QuestionRequest(
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("General", null, QuestionKind.OPEN, 1));
+        QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Q?", null, null, List.of(), null));
 
         MockMultipartFile badFile = new MockMultipartFile("file", "script.js", "application/javascript", "alert(1)".getBytes());

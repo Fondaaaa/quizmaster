@@ -47,7 +47,9 @@ public class GameService {
     public GameSnapshot createGame(Long quizId, GameMode mode) {
         Quiz quiz = quizzes.findById(quizId)
                 .orElseThrow(() -> new NotFoundException("Quiz not found: " + quizId));
-        if (quiz.getQuestions().isEmpty()) {
+        boolean hasQuestions = quiz.getCategories().stream()
+                .anyMatch(c -> !c.getQuestions().isEmpty());
+        if (!hasQuestions) {
             throw new BadRequestException("Cannot create a game for a quiz with no questions");
         }
 

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.CategoryDetail;
+import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.MediaResponse;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
 import com.fonda.quizmaster.web.dto.QuestionResponse;
@@ -54,7 +56,9 @@ class MediaServiceTest {
     @Test
     void uploadLoadDeleteAndRepackPositions() throws Exception {
         QuizDetail quiz = quizService.createQuiz(new QuizRequest("Media Quiz", null, QuestionKind.MULTIPLE_CHOICE, null));
-        QuestionResponse question = quizService.addQuestion(quiz.id(), new QuestionRequest(
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Images", null, QuestionKind.MULTIPLE_CHOICE, 1));
+        QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Identify this image", null, null, List.of(), null));
 
         byte[] imgBytes = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47};
@@ -88,7 +92,7 @@ class MediaServiceTest {
         assertThat(Files.exists(Path.of(mediaDir, m0Path))).isFalse();
 
         QuizDetail afterDelete = quizService.getQuiz(quiz.id());
-        List<MediaResponse> remaining = afterDelete.questions().getFirst().media();
+        List<MediaResponse> remaining = afterDelete.categories().getFirst().questions().getFirst().media();
         assertThat(remaining).hasSize(1);
         assertThat(remaining.getFirst().id()).isEqualTo(m1.id());
         assertThat(remaining.getFirst().position()).isEqualTo(0);
@@ -97,8 +101,10 @@ class MediaServiceTest {
     @Test
     void deletingQuestionAndQuizDeletesMediaFilesFromDisk() {
         QuizDetail quiz = quizService.createQuiz(new QuizRequest("Cascade Quiz", null, QuestionKind.OPEN, null));
-        QuestionResponse q1 = quizService.addQuestion(quiz.id(), new QuestionRequest("Q1", null, null, List.of(), null));
-        QuestionResponse q2 = quizService.addQuestion(quiz.id(), new QuestionRequest("Q2", null, null, List.of(), null));
+        CategoryDetail cat1 = quizService.addCategory(quiz.id(), new CategoryRequest("C1", null, QuestionKind.OPEN, 1));
+        CategoryDetail cat2 = quizService.addCategory(quiz.id(), new CategoryRequest("C2", null, QuestionKind.OPEN, 1));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat1.id(), new QuestionRequest("Q1", null, null, List.of(), null));
+        QuestionResponse q2 = quizService.addQuestionToCategory(cat2.id(), new QuestionRequest("Q2", null, null, List.of(), null));
 
         MediaResponse m1 = mediaService.upload(
                 q1.id(), MediaRole.QUESTION, new MockMultipartFile("file", "a.png", "image/png", new byte[] {1}));
@@ -110,7 +116,7 @@ class MediaServiceTest {
         assertThat(Files.exists(Path.of(mediaDir, p1))).isTrue();
         assertThat(Files.exists(Path.of(mediaDir, p2))).isTrue();
 
-        quizService.deleteQuestion(q1.id());
+        quizService.deleteCategory(cat1.id());
         assertThat(Files.exists(Path.of(mediaDir, p1))).isFalse();
         assertThat(Files.exists(Path.of(mediaDir, p2))).isTrue();
 

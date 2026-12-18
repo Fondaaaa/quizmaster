@@ -3,6 +3,7 @@ package com.fonda.quizmaster.game;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fonda.quizmaster.quiz.Category;
 import com.fonda.quizmaster.quiz.McOption;
 import com.fonda.quizmaster.quiz.Media;
 import com.fonda.quizmaster.quiz.MediaKind;
@@ -33,6 +34,8 @@ class GameServiceTest {
 
     private Quiz saveQuizWithTwoMcQuestions() {
         Quiz quiz = new Quiz("Trivia", "General knowledge", QuestionKind.MULTIPLE_CHOICE);
+        Category category = new Category("General", null, QuestionKind.MULTIPLE_CHOICE, 1);
+        category.setPosition(0);
 
         Question q1 = new Question("Capital of France?", null,
                 List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)));
@@ -41,21 +44,22 @@ class GameServiceTest {
         q1.setExplanation("Paris since 987");
         q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.QUESTION, "q1.png"));
         q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.ANSWER, "a1.png"));
-        quiz.addQuestion(q1);
+        category.addQuestion(q1);
 
         Question q2 = new Question("2 + 2?", null,
                 List.of(new McOption("a", "4", true), new McOption("b", "5", false)));
         q2.setPosition(1);
-        quiz.addQuestion(q2);
+        category.addQuestion(q2);
 
+        quiz.addCategory(category);
         return quizzes.saveAndFlush(quiz);
     }
 
     @Test
     void fullGameLifecycleAndPlayerMediaVisibility() {
         Quiz quiz = saveQuizWithTwoMcQuestions();
-        Long qMediaId = quiz.getQuestions().get(0).getMedia().get(0).getId();
-        Long aMediaId = quiz.getQuestions().get(0).getMedia().get(1).getId();
+        Long qMediaId = quiz.getCategories().getFirst().getQuestions().get(0).getMedia().get(0).getId();
+        Long aMediaId = quiz.getCategories().getFirst().getQuestions().get(0).getMedia().get(1).getId();
 
         GameSnapshot created = gameService.createGame(quiz.getId(), GameMode.TEAMS);
         Long gameId = created.id();
@@ -91,7 +95,7 @@ class GameServiceTest {
 
         // Award points and advance through question 2 to FINISHED
         GameSnapshot scored = gameService.adjustScore(
-                gameId, alphaId, 2, "Correct", quiz.getQuestions().get(0).getId());
+                gameId, alphaId, 2, "Correct", quiz.getCategories().getFirst().getQuestions().get(0).getId());
         assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2));
 
         GameSnapshot q2Open = gameService.next(gameId);
@@ -118,7 +122,7 @@ class GameServiceTest {
 
         // Mutate the original quiz after game creation
         quiz.setName("Renamed Quiz");
-        quiz.getQuestions().get(0).setText("Changed question?");
+        quiz.getCategories().getFirst().getQuestions().get(0).setText("Changed question?");
         quizzes.saveAndFlush(quiz);
 
         // Wipe cached state_json to simulate crash recovery / full event replay

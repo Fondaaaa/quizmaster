@@ -3,6 +3,7 @@ package com.fonda.quizmaster.game;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fonda.quizmaster.quiz.Category;
 import com.fonda.quizmaster.quiz.McOption;
 import com.fonda.quizmaster.quiz.Media;
 import com.fonda.quizmaster.quiz.MediaKind;
@@ -34,6 +35,8 @@ class GameModelTest {
     private Quiz saveSampleQuiz() {
         Quiz quiz = new Quiz("Geo", "World capitals", QuestionKind.MULTIPLE_CHOICE);
         quiz.setSettings(new QuizSettings(2));
+        Category category = new Category("Europe", null, QuestionKind.MULTIPLE_CHOICE, 2);
+        category.setPosition(0);
 
         Question q1 = new Question("Capital of France?", null,
                 List.of(new McOption("a", "Paris", true), new McOption("b", "Rome", false)));
@@ -41,14 +44,15 @@ class GameModelTest {
         q1.setPoints(2);
         q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.QUESTION, "q1.png"));
         q1.addMedia(new Media(MediaKind.IMAGE, MediaRole.ANSWER, "a1.png"));
-        quiz.addQuestion(q1);
+        category.addQuestion(q1);
 
         Question q2 = new Question("Capital of Italy?", QuestionKind.OPEN,
                 List.of(new McOption("a", "Rome", true)));
         q2.setPosition(1);
         q2.setExplanation("Since 1871");
-        quiz.addQuestion(q2);
+        category.addQuestion(q2);
 
+        quiz.addCategory(category);
         return quizzes.saveAndFlush(quiz);
     }
 
@@ -93,7 +97,7 @@ class GameModelTest {
     void roundTripsAllEventPayloadsAndQueriesBySeq() {
         Quiz quiz = saveSampleQuiz();
         QuizSnapshot snapshot = QuizSnapshot.from(quiz);
-        Long q1Id = quiz.getQuestions().get(0).getId();
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId();
 
         Game game = games.saveAndFlush(new Game(quiz.getId(), GameMode.SOLO));
         Team team = teams.saveAndFlush(new Team(game.getId(), "Player 1"));

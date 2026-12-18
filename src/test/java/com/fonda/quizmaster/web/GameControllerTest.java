@@ -17,6 +17,8 @@ import com.fonda.quizmaster.quiz.MediaService;
 import com.fonda.quizmaster.quiz.QuestionKind;
 import com.fonda.quizmaster.quiz.QuizRepository;
 import com.fonda.quizmaster.quiz.QuizService;
+import com.fonda.quizmaster.web.dto.CategoryDetail;
+import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.MediaResponse;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
 import com.fonda.quizmaster.web.dto.QuestionResponse;
@@ -81,13 +83,15 @@ class GameControllerTest {
     void fullGameLifecycleAndPlayerMediaGating() throws Exception {
         QuizDetail quiz = quizService.createQuiz(
                 new QuizRequest("Capitals", "World", QuestionKind.MULTIPLE_CHOICE, null));
-        QuestionResponse q1 = quizService.addQuestion(quiz.id(), new QuestionRequest(
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Europe", null, QuestionKind.MULTIPLE_CHOICE, 1));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Capital of France?",
                 QuestionKind.MULTIPLE_CHOICE,
                 "Paris is on the Seine.",
                 List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)),
                 2));
-        quizService.addQuestion(quiz.id(), new QuestionRequest(
+        quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Capital of Italy?",
                 QuestionKind.MULTIPLE_CHOICE,
                 "Rome",

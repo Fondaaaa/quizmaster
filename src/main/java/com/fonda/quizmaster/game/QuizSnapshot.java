@@ -20,8 +20,9 @@ public record QuizSnapshot(
     }
 
     public static QuizSnapshot from(Quiz quiz) {
-        List<QuestionSnapshot> questionSnapshots = quiz.getQuestions().stream()
-                .map(q -> QuestionSnapshot.from(q, quiz.getType()))
+        List<QuestionSnapshot> questionSnapshots = quiz.getCategories().stream()
+                .flatMap(c -> c.getQuestions().stream()
+                        .map(q -> QuestionSnapshot.from(q, c.getType())))
                 .toList();
         return new QuizSnapshot(
                 quiz.getId(),
