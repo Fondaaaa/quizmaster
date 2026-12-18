@@ -216,4 +216,74 @@ class QuizAdminControllerTest {
         mvc.perform(get("/api/admin/quizzes").with(fromIp("192.168.1.99")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void categoryCrudAndReorderLifecycle() throws Exception {
+        long quizId = mapper.readTree(mvc.perform(post("/api/admin/quizzes")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"name":"Board Quiz","type":"MULTIPLE_CHOICE"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        long c1Id = mapper.readTree(mvc.perform(post("/api/admin/quizzes/" + quizId + "/categories")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"name":"Europe","type":"MULTIPLE_CHOICE","defaultPoints":50}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.position").value(0))
+                .andExpect(jsonPath("$.defaultPoints").value(50))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        long c2Id = mapper.readTree(mvc.perform(post("/api/admin/quizzes/" + quizId + "/categories")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"name":"Asia","type":"OPEN"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.position").value(1))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(put("/api/admin/quizzes/" + quizId + "/categories/order")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"categoryIds\":[" + c2Id + "," + c1Id + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].id").value(c2Id))
+                .andExpect(jsonPath("$.categories[1].id").value(c1Id));
+
+        long q1Id = mapper.readTree(mvc.perform(post("/api/admin/categories/" + c1Id + "/questions")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"text":"Capital of France?"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.points").value(50))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        long q2Id = mapper.readTree(mvc.perform(post("/api/admin/categories/" + c1Id + "/questions")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"text":"Capital of Italy?","points":100}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(put("/api/admin/categories/" + c1Id + "/order")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionIds\":[" + q2Id + "," + q1Id + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[0].id").value(q2Id));
+
+        mvc.perform(delete("/api/admin/categories/" + c2Id).with(fromIp("127.0.0.1")))
+                .andExpect(status().isNoContent());
+    }
 }

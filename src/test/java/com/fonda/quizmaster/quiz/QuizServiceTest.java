@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fonda.quizmaster.web.BadRequestException;
 import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.CategoryDetail;
+import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
 import com.fonda.quizmaster.web.dto.QuestionResponse;
 import com.fonda.quizmaster.web.dto.QuizDetail;
@@ -160,5 +162,41 @@ class QuizServiceTest {
 
         service.deleteQuiz(quiz.id());
         assertThat(questions.count()).isZero();
+    }
+
+    @Test
+    void categoryLifecycleReorderAndCategoryQuestions() {
+        QuizDetail quiz = service.createQuiz(
+                new QuizRequest("Pub Quiz", null, QuestionKind.MULTIPLE_CHOICE, null));
+        CategoryDetail c0 = service.addCategory(
+                quiz.id(), new CategoryRequest("Science", null, QuestionKind.MULTIPLE_CHOICE, 2));
+        CategoryDetail c1 = service.addCategory(
+                quiz.id(), new CategoryRequest("History", "Dates", QuestionKind.OPEN, 3));
+
+        assertThat(c0.position()).isEqualTo(0);
+        assertThat(c1.position()).isEqualTo(1);
+
+        CategoryDetail updated = service.updateCategory(
+                c1.id(), new CategoryRequest("World History", "Updated", QuestionKind.MULTIPLE_CHOICE, 5));
+        assertThat(updated.name()).isEqualTo("World History");
+        assertThat(updated.defaultPoints()).isEqualTo(5);
+
+        QuizDetail reordered = service.reorderCategories(quiz.id(), List.of(c1.id(), c0.id()));
+        assertThat(reordered.categories()).extracting(CategoryDetail::id).containsExactly(c1.id(), c0.id());
+
+        QuestionResponse q0 = service.addQuestionToCategory(
+                c0.id(), new QuestionRequest("Q0", null, null, List.of(), null));
+        QuestionResponse q1 = service.addQuestionToCategory(
+                c0.id(), new QuestionRequest("Q1", null, null, List.of(), 10));
+        assertThat(q0.points()).isEqualTo(2);
+        assertThat(q1.points()).isEqualTo(10);
+
+        CategoryDetail reorderedQs = service.reorderCategoryQuestions(c0.id(), List.of(q1.id(), q0.id()));
+        assertThat(reorderedQs.questions()).extracting(QuestionResponse::id).containsExactly(q1.id(), q0.id());
+
+        service.deleteCategory(c0.id());
+        QuizDetail afterDelete = service.getQuiz(quiz.id());
+        assertThat(afterDelete.categories()).extracting(CategoryDetail::id).containsExactly(c1.id());
+        assertThat(afterDelete.categories().getFirst().position()).isEqualTo(0);
     }
 }

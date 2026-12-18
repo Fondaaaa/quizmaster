@@ -13,6 +13,7 @@ public record QuizDetail(
         QuestionKind type,
         QuizSettings settings,
         Instant createdAt,
+        List<CategoryDetail> categories,
         List<QuestionResponse> questions) {
 
     public static QuizDetail from(Quiz quiz) {
@@ -23,6 +24,7 @@ public record QuizDetail(
                 quiz.getType(),
                 quiz.getSettings(),
                 quiz.getCreatedAt(),
+                quiz.getCategories().stream().map(CategoryDetail::from).toList(),
                 quiz.getQuestions().stream().map(QuestionResponse::from).toList());
     }
 }

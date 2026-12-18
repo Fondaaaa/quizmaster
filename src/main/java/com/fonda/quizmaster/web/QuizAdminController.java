@@ -1,6 +1,9 @@
 package com.fonda.quizmaster.web;
 
 import com.fonda.quizmaster.quiz.QuizService;
+import com.fonda.quizmaster.web.dto.CategoryDetail;
+import com.fonda.quizmaster.web.dto.CategoryOrderRequest;
+import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.OrderRequest;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
 import com.fonda.quizmaster.web.dto.QuestionResponse;
@@ -47,6 +50,41 @@ public class QuizAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteQuiz(@PathVariable Long id) {
         quizService.deleteQuiz(id);
+    }
+
+    @PostMapping("/quizzes/{quizId}/categories")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CategoryDetail addCategory(@PathVariable Long quizId, @Valid @RequestBody CategoryRequest body) {
+        return quizService.addCategory(quizId, body);
+    }
+
+    @PutMapping("/categories/{id}")
+    public CategoryDetail updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest body) {
+        return quizService.updateCategory(id, body);
+    }
+
+    @DeleteMapping("/categories/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCategory(@PathVariable Long id) {
+        quizService.deleteCategory(id);
+    }
+
+    @PutMapping("/quizzes/{quizId}/categories/order")
+    public QuizDetail reorderCategories(@PathVariable Long quizId, @Valid @RequestBody CategoryOrderRequest body) {
+        return quizService.reorderCategories(quizId, body.categoryIds());
+    }
+
+    @PostMapping("/categories/{categoryId}/questions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public QuestionResponse addQuestionToCategory(
+            @PathVariable Long categoryId, @Valid @RequestBody QuestionRequest body) {
+        return quizService.addQuestionToCategory(categoryId, body);
+    }
+
+    @PutMapping("/categories/{categoryId}/order")
+    public CategoryDetail reorderCategoryQuestions(
+            @PathVariable Long categoryId, @Valid @RequestBody OrderRequest body) {
+        return quizService.reorderCategoryQuestions(categoryId, body.questionIds());
     }
 
     @PostMapping("/quizzes/{id}/questions")
