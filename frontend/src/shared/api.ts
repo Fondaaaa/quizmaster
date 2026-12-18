@@ -1,5 +1,8 @@
 import type {
   ApiError,
+  CategoryDetail,
+  CategoryOrderRequest,
+  CategoryRequest,
   CreateGameRequest,
   GameSnapshot,
   GameSummary,
@@ -12,6 +15,7 @@ import type {
   QuizRequest,
   QuizSummary,
   ScoreAdjustmentRequest,
+  SelectQuestionRequest,
   TeamRequest,
 } from './types'
 
@@ -116,14 +120,53 @@ export function deleteQuiz(id: number): Promise<void> {
   })
 }
 
-export function createQuestion(
+export function createCategory(
   quizId: number,
-  body: QuestionRequest,
-): Promise<QuestionResponse> {
-  return request<QuestionResponse>(`/api/admin/quizzes/${quizId}/questions`, {
+  body: CategoryRequest,
+): Promise<CategoryDetail> {
+  return request<CategoryDetail>(`/api/admin/quizzes/${quizId}/categories`, {
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+export function updateCategory(
+  id: number,
+  body: CategoryRequest,
+): Promise<CategoryDetail> {
+  return request<CategoryDetail>(`/api/admin/categories/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteCategory(id: number): Promise<void> {
+  return request<void>(`/api/admin/categories/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function reorderCategories(
+  quizId: number,
+  body: CategoryOrderRequest,
+): Promise<QuizDetail> {
+  return request<QuizDetail>(`/api/admin/quizzes/${quizId}/categories/order`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function createQuestion(
+  categoryId: number,
+  body: QuestionRequest,
+): Promise<QuestionResponse> {
+  return request<QuestionResponse>(
+    `/api/admin/categories/${categoryId}/questions`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  )
 }
 
 export function updateQuestion(
@@ -143,10 +186,10 @@ export function deleteQuestion(id: number): Promise<void> {
 }
 
 export function reorderQuestions(
-  quizId: number,
+  categoryId: number,
   body: OrderRequest,
-): Promise<QuizDetail> {
-  return request<QuizDetail>(`/api/admin/quizzes/${quizId}/order`, {
+): Promise<CategoryDetail> {
+  return request<CategoryDetail>(`/api/admin/categories/${categoryId}/order`, {
     method: 'PUT',
     body: JSON.stringify(body),
   })
@@ -219,6 +262,16 @@ export function startGame(gameId: number): Promise<GameSnapshot> {
   })
 }
 
+export function selectQuestion(
+  gameId: number,
+  body: SelectQuestionRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/select`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
 export function lockGame(gameId: number): Promise<GameSnapshot> {
   return request<GameSnapshot>(`/api/admin/games/${gameId}/lock`, {
     method: 'POST',
@@ -231,8 +284,8 @@ export function revealGame(gameId: number): Promise<GameSnapshot> {
   })
 }
 
-export function nextQuestion(gameId: number): Promise<GameSnapshot> {
-  return request<GameSnapshot>(`/api/admin/games/${gameId}/next`, {
+export function returnToBoard(gameId: number): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/board`, {
     method: 'POST',
   })
 }

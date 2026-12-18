@@ -3,8 +3,11 @@ import {
   ApiClientError,
   addTeam,
   adjustScore,
+  createCategory,
   createGame,
+  createQuestion,
   createQuiz,
+  deleteCategory,
   deleteQuiz,
   finishGame,
   getMasterGame,
@@ -12,10 +15,14 @@ import {
   listActiveGames,
   listQuizzes,
   lockGame,
-  nextQuestion,
   removeTeam,
+  reorderCategories,
+  reorderQuestions,
+  returnToBoard,
   revealGame,
+  selectQuestion,
   startGame,
+  updateCategory,
   uploadMedia,
 } from './api'
 
@@ -38,9 +45,9 @@ describe('shared api client', () => {
           id: 1,
           name: 'Geography',
           description: null,
-          type: 'MULTIPLE_CHOICE',
-          settings: { defaultPoints: 1 },
+          settings: { pointScale: [], strictShape: false },
           createdAt: '2026-12-17T15:00:00Z',
+          categoryCount: 1,
           questionCount: 3,
         },
       ]),
@@ -62,10 +69,9 @@ describe('shared api client', () => {
           id: 2,
           name: 'History',
           description: 'World history',
-          type: 'OPEN',
-          settings: { defaultPoints: 2 },
+          settings: { pointScale: [100, 200], strictShape: true },
           createdAt: '2026-12-17T15:00:00Z',
-          questions: [],
+          categories: [],
         },
         201,
       ),
@@ -74,8 +80,7 @@ describe('shared api client', () => {
     const created = await createQuiz({
       name: 'History',
       description: 'World history',
-      type: 'OPEN',
-      settings: { defaultPoints: 2 },
+      settings: { pointScale: [100, 200], strictShape: true },
     })
 
     expect(created.id).toBe(2)
@@ -133,9 +138,7 @@ describe('shared api client', () => {
       ),
     )
 
-    await expect(
-      createQuiz({ name: '', type: 'MULTIPLE_CHOICE' }),
-    ).rejects.toMatchObject({
+    await expect(createQuiz({ name: '' })).rejects.toMatchObject({
       name: 'ApiClientError',
       status: 400,
       error: 'validation_failed',
@@ -164,6 +167,68 @@ describe('shared api client', () => {
     }
   })
 
+  it('calls category CRUD and category-scoped question endpoints', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((_url, init) =>
+        Promise.resolve(
+          init?.method === 'DELETE'
+            ? new Response(null, { status: 204 })
+            : jsonResponse({}),
+        ),
+      )
+
+    await createCategory(2, {
+      name: 'Europe',
+      type: 'MULTIPLE_CHOICE',
+      defaultPoints: 100,
+    })
+    await updateCategory(5, {
+      name: 'World',
+      type: 'OPEN',
+      defaultPoints: 200,
+    })
+    await reorderCategories(2, { categoryIds: [5, 6] })
+    await createQuestion(5, { text: 'Capital?' })
+    await reorderQuestions(5, { questionIds: [10, 11] })
+    await deleteCategory(5)
+
+    const calls = fetchMock.mock.calls.map(([url, init]) => ({
+      url,
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    }))
+
+    expect(calls).toEqual([
+      {
+        url: '/api/admin/quizzes/2/categories',
+        method: 'POST',
+        body: { name: 'Europe', type: 'MULTIPLE_CHOICE', defaultPoints: 100 },
+      },
+      {
+        url: '/api/admin/categories/5',
+        method: 'PUT',
+        body: { name: 'World', type: 'OPEN', defaultPoints: 200 },
+      },
+      {
+        url: '/api/admin/quizzes/2/categories/order',
+        method: 'PUT',
+        body: { categoryIds: [5, 6] },
+      },
+      {
+        url: '/api/admin/categories/5/questions',
+        method: 'POST',
+        body: { text: 'Capital?' },
+      },
+      {
+        url: '/api/admin/categories/5/order',
+        method: 'PUT',
+        body: { questionIds: [10, 11] },
+      },
+      { url: '/api/admin/categories/5', method: 'DELETE', body: undefined },
+    ])
+  })
+
   it('fetches public active games and player snapshot', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
@@ -185,8 +250,13 @@ describe('shared api client', () => {
           quizName: 'Pub Quiz',
           mode: 'TEAMS',
           phase: 'LOBBY',
-          questionIndex: null,
+          currentQuestionId: null,
+          playedCount: 0,
           questionCount: 4,
+          currentCategoryName: null,
+          pointScale: [],
+          strictShape: false,
+          board: [],
           teams: [{ id: 1, name: 'Red', score: 0 }],
           currentQuestion: null,
           seq: 2,
@@ -218,8 +288,13 @@ describe('shared api client', () => {
       quizName: 'Science',
       mode: 'TEAMS',
       phase: 'LOBBY',
-      questionIndex: null,
+      currentQuestionId: null,
+      playedCount: 0,
       questionCount: 3,
+      currentCategoryName: null,
+      pointScale: [],
+      strictShape: false,
+      board: [],
       teams: [],
       currentQuestion: null,
       seq: 1,
@@ -233,10 +308,11 @@ describe('shared api client', () => {
     await addTeam(9, { name: 'Alpha' })
     await removeTeam(9, 11)
     await startGame(9)
+    await selectQuestion(9, { questionId: 42 })
     await lockGame(9)
     await revealGame(9)
     await adjustScore(9, { teamId: 11, delta: 2, reason: 'Correct' })
-    await nextQuestion(9)
+    await returnToBoard(9)
     await finishGame(9)
 
     const calls = fetchMock.mock.calls.map(([url, init]) => ({
@@ -251,6 +327,7 @@ describe('shared api client', () => {
       { url: '/api/admin/games/9/teams', method: 'POST', body: { name: 'Alpha' } },
       { url: '/api/admin/games/9/teams/11', method: 'DELETE', body: undefined },
       { url: '/api/admin/games/9/start', method: 'POST', body: undefined },
+      { url: '/api/admin/games/9/select', method: 'POST', body: { questionId: 42 } },
       { url: '/api/admin/games/9/lock', method: 'POST', body: undefined },
       { url: '/api/admin/games/9/reveal', method: 'POST', body: undefined },
       {
@@ -258,7 +335,7 @@ describe('shared api client', () => {
         method: 'POST',
         body: { teamId: 11, delta: 2, reason: 'Correct' },
       },
-      { url: '/api/admin/games/9/next', method: 'POST', body: undefined },
+      { url: '/api/admin/games/9/board', method: 'POST', body: undefined },
       { url: '/api/admin/games/9/finish', method: 'POST', body: undefined },
     ])
   })

@@ -3,7 +3,8 @@ export type MediaKind = 'IMAGE' | 'AUDIO' | 'VIDEO'
 export type MediaRole = 'QUESTION' | 'ANSWER'
 
 export interface QuizSettings {
-  defaultPoints: number
+  pointScale: number[]
+  strictShape: boolean
 }
 
 export interface McOption {
@@ -31,13 +32,34 @@ export interface QuestionResponse {
   media: MediaResponse[]
 }
 
+export interface CategoryDetail {
+  id: number
+  position: number
+  name: string
+  description: string | null
+  type: QuestionKind
+  defaultPoints: number
+  questions: QuestionResponse[]
+}
+
+export interface CategoryRequest {
+  name: string
+  description?: string | null
+  type: QuestionKind
+  defaultPoints?: number | null
+}
+
+export interface CategoryOrderRequest {
+  categoryIds: number[]
+}
+
 export interface QuizSummary {
   id: number
   name: string
   description: string | null
-  type: QuestionKind
   settings: QuizSettings
   createdAt: string
+  categoryCount: number
   questionCount: number
 }
 
@@ -45,16 +67,14 @@ export interface QuizDetail {
   id: number
   name: string
   description: string | null
-  type: QuestionKind
   settings: QuizSettings
   createdAt: string
-  questions: QuestionResponse[]
+  categories: CategoryDetail[]
 }
 
 export interface QuizRequest {
   name: string
   description?: string | null
-  type: QuestionKind
   settings?: QuizSettings | null
 }
 
@@ -79,6 +99,7 @@ export type GameMode = 'TEAMS' | 'SOLO'
 export type GameStatus = 'LOBBY' | 'RUNNING' | 'FINISHED'
 export type GamePhase =
   | 'LOBBY'
+  | 'BOARD'
   | 'QUESTION_OPEN'
   | 'LOCKED'
   | 'REVEAL'
@@ -117,16 +138,39 @@ export interface QuestionView<TData = unknown> {
   data: TData
 }
 
+export interface BoardTileView {
+  questionId: number
+  position: number
+  points: number
+  played: boolean
+}
+
+export interface BoardCategoryView {
+  id: number
+  name: string
+  description: string | null
+  tiles: BoardTileView[]
+}
+
 export interface GameSnapshot {
   id: number
   quizName: string
   mode: GameMode
   phase: GamePhase
-  questionIndex: number | null
+  currentQuestionId: number | null
+  playedCount: number
   questionCount: number
+  currentCategoryName: string | null
+  pointScale: number[]
+  strictShape: boolean
+  board: BoardCategoryView[]
   teams: TeamState[]
   currentQuestion: QuestionView | null
   seq: number
+}
+
+export interface SelectQuestionRequest {
+  questionId: number
 }
 
 export interface CreateGameRequest {
