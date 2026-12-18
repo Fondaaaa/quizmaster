@@ -47,7 +47,7 @@ Scoring (v1): fully master-controlled. The master awards or adjusts points per t
 1. Schema and entities, plus quiz/question CRUD and media upload (done). Split: 1.1 model (done), 1.2 `RoleResolver` + admin guard + quiz/question CRUD (`docs/step1.2-plan.md`, done), 1.3 media (done). `/media/{id}` is master-only; in step 2 players fetch allowed media via `/api/games/{gameId}/media/{mediaId}` (question media once open, answer media only after reveal).
 2. Core engine: game lifecycle, WebSocket, state snapshots, plus backend `MultipleChoiceType` and `OpenType` (`docs/step2-plan.md`, done).
 3. Shared frontend game layer: game DTO types, public + admin game REST APIs, STOMP WebSocket client (`@stomp/stompjs`), and `useGameState` hook (`docs/step3-plan.md`, done).
-4. Master game control UI + `QuestionViewHost` and the `MULTIPLE_CHOICE` and `OPEN` frontend renderers (quiz editor already built).
+4. Master game control UI + `QuestionViewHost` and the `MULTIPLE_CHOICE` and `OPEN` frontend renderers (`docs/step4-plan.md`, done; quiz editor already built).
 5. Player UI: active game list and live game view reusing `QuestionViewHost` and both renderers, wire Spring static serving for the built frontend, plus full end-to-end check.
 
 ## Open questions
