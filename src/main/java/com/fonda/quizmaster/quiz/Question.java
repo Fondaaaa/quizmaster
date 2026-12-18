@@ -16,6 +16,10 @@ public class Question {
     @JoinColumn(name = "quiz_id")
     private Quiz quiz;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
     private int position;
 
     /** Null = use the quiz's default type. */
@@ -54,6 +58,8 @@ public class Question {
     public Long getId() { return id; }
     public Quiz getQuiz() { return quiz; }
     void setQuiz(Quiz quiz) { this.quiz = quiz; }
+    public Category getCategory() { return category; }
+    void setCategory(Category category) { this.category = category; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
     public QuestionKind getType() { return type; }

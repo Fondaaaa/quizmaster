@@ -63,4 +63,31 @@ class QuizModelTest {
         assertThat(em.createQuery("select count(q) from Question q", Long.class).getSingleResult()).isZero();
         assertThat(em.createQuery("select count(m) from Media m", Long.class).getSingleResult()).isZero();
     }
+
+    @Test
+    void roundTripsCategoriesAndCascadesDelete() {
+        Quiz quiz = new Quiz("Trivia", "By category", QuestionKind.MULTIPLE_CHOICE);
+        Category science = new Category("Science", "Physics & Chem", QuestionKind.OPEN, 3);
+        science.setPosition(0);
+        Question q = new Question("H2O?", null, List.of(new McOption("a", "Water", true)));
+        q.setPosition(0);
+        science.addQuestion(q);
+        quiz.addCategory(science);
+
+        Long id = quizzes.saveAndFlush(quiz).getId();
+        em.clear();
+
+        Quiz loaded = quizzes.findById(id).orElseThrow();
+        assertThat(loaded.getCategories()).hasSize(1);
+        Category loadedCat = loaded.getCategories().getFirst();
+        assertThat(loadedCat.getName()).isEqualTo("Science");
+        assertThat(loadedCat.getType()).isEqualTo(QuestionKind.OPEN);
+        assertThat(loadedCat.getDefaultPoints()).isEqualTo(3);
+        assertThat(loadedCat.getQuestions()).extracting(Question::getText).containsExactly("H2O?");
+
+        quizzes.deleteById(id);
+        quizzes.flush();
+        assertThat(em.createQuery("select count(c) from Category c", Long.class).getSingleResult()).isZero();
+        assertThat(em.createQuery("select count(q) from Question q", Long.class).getSingleResult()).isZero();
+    }
 }
