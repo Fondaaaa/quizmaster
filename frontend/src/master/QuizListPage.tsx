@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { isForbiddenError } from '../shared/error.util'
 import type { QuizRequest, QuizSummary } from '../shared/types'
 import { QuizForm } from './QuizForm'
 import { useCreateQuiz, useDeleteQuiz, useQuizzes } from './hooks/useQuizzes'
@@ -45,10 +45,7 @@ export function QuizListPage() {
   }
 
   if (quizzesQuery.error) {
-    if (
-      quizzesQuery.error instanceof ApiClientError &&
-      quizzesQuery.error.isForbidden
-    ) {
+    if (isForbiddenError(quizzesQuery.error)) {
       return (
         <ErrorAlert>
           <strong>Master access restricted.</strong> The master panel is only

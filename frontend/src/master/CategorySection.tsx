@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { getErrorDetails } from '../shared/error.util'
 import type {
   CategoryDetail,
   CategoryRequest,
@@ -10,7 +10,8 @@ import type {
   QuestionResponse,
 } from '../shared/types'
 import { QuestionCard } from './QuestionCard'
-import { QuestionEditor, type PendingMediaItem } from './QuestionEditor'
+import { QuestionEditor } from './QuestionEditor'
+import type { PendingMediaItem } from './media.util'
 
 const INPUT_CLASSES =
   'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
@@ -60,10 +61,7 @@ export function CategoryForm({
     })
   }
 
-  const errorDetails =
-    error instanceof ApiClientError && error.details.length > 0
-      ? error.details
-      : undefined
+  const errorDetails = getErrorDetails(error)
 
   return (
     <form className="flex flex-col gap-3" onSubmit={handleSubmit}>

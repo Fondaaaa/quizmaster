@@ -1,11 +1,11 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
+import { isForbiddenError, isNotFoundError } from '../shared/error.util'
+import { parsePositiveIntId } from '../shared/route.util'
 import type {
-  BoardCategoryView,
   CategoryDetail,
   CategoryRequest,
   QuestionRequest,
@@ -13,7 +13,6 @@ import type {
   QuizRequest,
 } from '../shared/types'
 import { CategoryForm, CategorySection } from './CategorySection'
-import type { PendingMediaItem } from './QuestionEditor'
 import { QuizForm } from './QuizForm'
 import {
   useCreateCategory,
@@ -29,16 +28,21 @@ import {
   useUpdateQuestion,
 } from './hooks/useQuestionMutations'
 import { useQuizDetail, useUpdateQuiz } from './hooks/useQuizDetail'
+import type { PendingMediaItem } from './media.util'
+import {
+  buildPreviewBoard,
+  countQuizQuestions,
+  swapAdjacentIds,
+} from './quizEditorPage.util'
 
 const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
 
 export function QuizEditorPage() {
   const { quizId } = useParams({ from: '/master/quizzes/$quizId' })
-  const numericId = Number.parseInt(quizId, 10)
-  const isValidId = Number.isInteger(numericId) && numericId > 0
+  const numericId = parsePositiveIntId(quizId)
 
-  if (!isValidId) {
+  if (numericId === null) {
     return (
       <section>
         <Link to="/master" className={BACK_LINK_CLASSES}>
@@ -88,11 +92,8 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
   }
 
   if (quizQuery.error) {
-    const isForbidden =
-      quizQuery.error instanceof ApiClientError && quizQuery.error.isForbidden
-    const isNotFound =
-      quizQuery.error instanceof ApiClientError &&
-      quizQuery.error.status === 404
+    const isForbidden = isForbiddenError(quizQuery.error)
+    const isNotFound = isNotFoundError(quizQuery.error)
 
     return (
       <section>
@@ -120,22 +121,8 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     return null
   }
 
-  const totalQuestions = quiz.categories.reduce(
-    (sum, cat) => sum + cat.questions.length,
-    0,
-  )
-
-  const previewBoard: BoardCategoryView[] = quiz.categories.map((cat) => ({
-    id: cat.id,
-    name: cat.name,
-    description: cat.description,
-    tiles: cat.questions.map((q) => ({
-      questionId: q.id,
-      position: q.position,
-      points: q.points,
-      played: false,
-    })),
-  }))
+  const totalQuestions = countQuizQuestions(quiz.categories)
+  const previewBoard = buildPreviewBoard(quiz.categories)
 
   function handleUpdateQuiz(request: QuizRequest) {
     setQuizSaved(false)
@@ -179,19 +166,15 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     if (!quiz) {
       return
     }
-    const targetIndex = index + delta
-    if (targetIndex < 0 || targetIndex >= quiz.categories.length) {
+    const nextIds = swapAdjacentIds(
+      quiz.categories.map((c) => c.id),
+      index,
+      delta,
+    )
+    if (!nextIds) {
       return
     }
-    const ids = quiz.categories.map((c) => c.id)
-    const currentId = ids[index]
-    const swapId = ids[targetIndex]
-    if (currentId === undefined || swapId === undefined) {
-      return
-    }
-    ids[index] = swapId
-    ids[targetIndex] = currentId
-    reorderCategoriesMutation.mutate({ categoryIds: ids })
+    reorderCategoriesMutation.mutate({ categoryIds: nextIds })
   }
 
   async function handleCreateQuestion(
@@ -264,21 +247,17 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     index: number,
     delta: -1 | 1,
   ) {
-    const targetIndex = index + delta
-    if (targetIndex < 0 || targetIndex >= category.questions.length) {
+    const nextIds = swapAdjacentIds(
+      category.questions.map((q) => q.id),
+      index,
+      delta,
+    )
+    if (!nextIds) {
       return
     }
-    const ids = category.questions.map((q) => q.id)
-    const currentId = ids[index]
-    const swapId = ids[targetIndex]
-    if (currentId === undefined || swapId === undefined) {
-      return
-    }
-    ids[index] = swapId
-    ids[targetIndex] = currentId
     reorderQuestionsMutation.mutate({
       categoryId: category.id,
-      body: { questionIds: ids },
+      body: { questionIds: nextIds },
     })
   }
 

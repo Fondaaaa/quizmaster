@@ -1,37 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { MediaPreview } from '../shared/components/MediaPreview'
+import { formatUploadError } from '../shared/error.util'
 import type { MediaResponse, MediaRole } from '../shared/types'
 import { useDeleteMedia, useUploadMedia } from './hooks/useMediaMutations'
-
-const ACCEPTED_EXTENSIONS =
-  '.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.m4a,.mp4,.webm'
+import { ACCEPTED_MEDIA_EXTENSIONS } from './media.util'
 
 interface QuestionMediaPanelProps {
   quizId: number
   questionId: number
   media: MediaResponse[]
-}
-
-function formatUploadError(error: Error): {
-  summary: string
-  details: string[]
-} {
-  if (error instanceof ApiClientError) {
-    if (error.status === 413) {
-      return {
-        summary: 'File is too large (exceeds the server upload limit).',
-        details: error.details,
-      }
-    }
-    return {
-      summary: error.message,
-      details: error.details,
-    }
-  }
-  return { summary: error.message, details: [] }
 }
 
 export function QuestionMediaPanel({
@@ -142,7 +121,7 @@ export function QuestionMediaPanel({
           type="file"
           aria-label="Upload media file"
           className="min-w-[180px] flex-1 text-sm text-text-muted"
-          accept={ACCEPTED_EXTENSIONS}
+          accept={ACCEPTED_MEDIA_EXTENSIONS}
           onChange={(e) => {
             uploadMutation.reset()
             setSelectedFile(e.target.files?.[0] ?? null)

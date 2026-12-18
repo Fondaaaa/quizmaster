@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { isForbiddenError } from '../shared/error.util'
 import type { CreateGameRequest } from '../shared/types'
 import { CreateGameForm } from './CreateGameForm'
 import { useActiveGames, useCreateGame } from './hooks/useActiveGames'
@@ -37,7 +37,7 @@ export function GamesPage() {
 
   const loadError = quizzesQuery.error ?? gamesQuery.error
   if (loadError) {
-    if (loadError instanceof ApiClientError && loadError.isForbidden) {
+    if (isForbiddenError(loadError)) {
       return (
         <ErrorAlert>
           <strong>Master access restricted.</strong> The master panel is only

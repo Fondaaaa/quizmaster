@@ -8,6 +8,7 @@ import type {
   ScoreAdjustmentRequest,
   TeamState,
 } from '../shared/types'
+import { orderTeamsForPhase, parseScoreDelta } from './teamScorePanel.util'
 
 interface TeamScorePanelProps {
   teams: TeamState[]
@@ -32,18 +33,6 @@ interface TeamScoreRowProps {
   onAdjustScore: (request: ScoreAdjustmentRequest) => void
 }
 
-function parseDelta(raw: string): number | null {
-  const trimmed = raw.trim()
-  if (!trimmed) {
-    return null
-  }
-  const value = Number(trimmed)
-  if (!Number.isInteger(value) || value === 0) {
-    return null
-  }
-  return value
-}
-
 function TeamScoreRow({
   team,
   canRemove,
@@ -58,7 +47,7 @@ function TeamScoreRow({
 
   function handleCustomSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const delta = parseDelta(customDelta)
+    const delta = parseScoreDelta(customDelta)
     if (delta === null) {
       return
     }
@@ -119,7 +108,7 @@ function TeamScoreRow({
                 type="submit"
                 variant="secondary"
                 size="xs"
-                disabled={isPending || parseDelta(customDelta) === null}
+                disabled={isPending || parseScoreDelta(customDelta) === null}
               >
                 Apply
               </Button>
@@ -162,10 +151,7 @@ export function TeamScorePanel({
   const questionId = currentQuestion?.id ?? null
   const label = mode === 'SOLO' ? 'Player' : 'Team'
 
-  const orderedTeams =
-    phase === 'LOBBY'
-      ? teams
-      : [...teams].sort((a, b) => b.score - a.score || a.id - b.id)
+  const orderedTeams = orderTeamsForPhase(teams, phase)
 
   function handleAddSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

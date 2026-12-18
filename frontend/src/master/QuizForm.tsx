@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
-import type { QuizRequest, QuizSettings } from '../shared/types'
-
-export interface QuizFormInitialValues {
-  name: string
-  description: string | null
-  settings: QuizSettings
-}
+import { getErrorDetails } from '../shared/error.util'
+import type { QuizRequest } from '../shared/types'
+import {
+  DEFAULT_QUIZ_FORM_VALUES,
+  PRESET_SCALES,
+  detectPreset,
+  parseCustomScale,
+  type QuizFormInitialValues,
+  type ShapePreset,
+} from './quizForm.util'
 
 interface QuizFormProps {
   initialValues?: QuizFormInitialValues
@@ -19,64 +21,11 @@ interface QuizFormProps {
   onCancel?: () => void
 }
 
-type ShapePreset = 'freeform' | '1-5' | '100-500' | '100-1000' | 'custom'
-
-const PRESET_SCALES: Record<Exclude<ShapePreset, 'custom'>, number[]> = {
-  freeform: [],
-  '1-5': [1, 2, 3, 4, 5],
-  '100-500': [100, 200, 300, 400, 500],
-  '100-1000': [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
-}
-
-const DEFAULT_VALUES: QuizFormInitialValues = {
-  name: '',
-  description: '',
-  settings: { pointScale: [], strictShape: false },
-}
-
 const INPUT_CLASSES =
   'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
 
-function sameScale(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((v, i) => v === b[i])
-}
-
-function detectPreset(scale: number[]): ShapePreset {
-  for (const [key, presetScale] of Object.entries(PRESET_SCALES) as [
-    Exclude<ShapePreset, 'custom'>,
-    number[],
-  ][]) {
-    if (sameScale(scale, presetScale)) {
-      return key
-    }
-  }
-  return 'custom'
-}
-
-function parseCustomScale(input: string): number[] | null {
-  const parts = input
-    .split(',')
-    .map((p) => p.trim())
-    .filter((p) => p.length > 0)
-  if (parts.length === 0) {
-    return null
-  }
-  const values: number[] = []
-  for (const part of parts) {
-    if (!/^\d+$/.test(part)) {
-      return null
-    }
-    const num = Number.parseInt(part, 10)
-    if (num < 1) {
-      return null
-    }
-    values.push(num)
-  }
-  return values
-}
-
 export function QuizForm({
-  initialValues = DEFAULT_VALUES,
+  initialValues = DEFAULT_QUIZ_FORM_VALUES,
   submitLabel,
   isSubmitting,
   error,
@@ -135,10 +84,7 @@ export function QuizForm({
     })
   }
 
-  const errorDetails =
-    error instanceof ApiClientError && error.details.length > 0
-      ? error.details
-      : undefined
+  const errorDetails = getErrorDetails(error)
 
   return (
     <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>

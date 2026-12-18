@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ApiClientError } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { getErrorDetails } from '../shared/error.util'
 import type {
   McOption,
   MediaRole,
@@ -9,18 +9,14 @@ import type {
   QuestionRequest,
   QuestionResponse,
 } from '../shared/types'
-
-const ACCEPTED_MEDIA_EXTENSIONS =
-  '.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.m4a,.mp4,.webm'
+import {
+  ACCEPTED_MEDIA_EXTENSIONS,
+  type PendingMediaItem,
+} from './media.util'
+import { suggestNextOptionId } from './questionEditor.util'
 
 const INPUT_CLASSES =
   'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
-
-export interface PendingMediaItem {
-  id: string
-  file: File
-  role: MediaRole
-}
 
 interface QuestionEditorProps {
   quizDefaultType: QuestionKind
@@ -34,21 +30,6 @@ interface QuestionEditorProps {
     pendingMedia: PendingMediaItem[],
   ) => void
   onCancel: () => void
-}
-
-function suggestNextOptionId(existing: McOption[]): string {
-  const used = new Set(existing.map((opt) => opt.id.trim().toLowerCase()))
-  for (let code = 97; code <= 122; code += 1) {
-    const letter = String.fromCharCode(code)
-    if (!used.has(letter)) {
-      return letter
-    }
-  }
-  let counter = existing.length + 1
-  while (used.has(`opt${counter}`)) {
-    counter += 1
-  }
-  return `opt${counter}`
 }
 
 export function QuestionEditor({
@@ -143,10 +124,7 @@ export function QuestionEditor({
     onSubmit(request, pendingMedia)
   }
 
-  const errorDetails =
-    error instanceof ApiClientError && error.details.length > 0
-      ? error.details
-      : undefined
+  const errorDetails = getErrorDetails(error)
 
   const idPrefix = initialValues ? `q-${initialValues.id}` : 'q-new'
 

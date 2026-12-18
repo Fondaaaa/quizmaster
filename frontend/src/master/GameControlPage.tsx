@@ -1,10 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { ApiClientError } from '../shared/api'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
+import { isForbiddenError } from '../shared/error.util'
+import { CONNECTION_LABELS, PHASE_LABELS } from '../shared/gameDisplay.util'
 import { useGameState } from '../shared/hooks/useGameState'
-import type { GamePhase, ScoreAdjustmentRequest } from '../shared/types'
+import { parsePositiveIntId } from '../shared/route.util'
+import type { ScoreAdjustmentRequest } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { GameFlowControls } from './GameFlowControls'
 import { TeamScorePanel } from './TeamScorePanel'
@@ -23,22 +25,6 @@ import {
 const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
 
-const PHASE_LABELS: Record<GamePhase, string> = {
-  LOBBY: 'Lobby',
-  BOARD: 'Board',
-  QUESTION_OPEN: 'Question Open',
-  LOCKED: 'Locked',
-  REVEAL: 'Reveal',
-  FINISHED: 'Finished',
-}
-
-const CONNECTION_LABELS: Record<ConnectionStatus, string> = {
-  connecting: 'Connecting',
-  connected: 'Live',
-  reconnecting: 'Reconnecting',
-  disconnected: 'Disconnected',
-}
-
 const CONNECTION_BADGE_CLASSES: Record<ConnectionStatus, string> = {
   connecting: 'bg-surface-subtle text-text-muted',
   connected: 'bg-success-bg text-success',
@@ -48,10 +34,9 @@ const CONNECTION_BADGE_CLASSES: Record<ConnectionStatus, string> = {
 
 export function GameControlPage() {
   const { gameId } = useParams({ from: '/master/games/$gameId' })
-  const numericId = Number.parseInt(gameId, 10)
-  const isValidId = Number.isInteger(numericId) && numericId > 0
+  const numericId = parsePositiveIntId(gameId)
 
-  if (!isValidId) {
+  if (numericId === null) {
     return (
       <section>
         <Link to="/master/games" className={BACK_LINK_CLASSES}>
@@ -110,7 +95,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
   }
 
   if (error) {
-    if (error instanceof ApiClientError && error.isForbidden) {
+    if (isForbiddenError(error)) {
       return (
         <section>
           <Link to="/master/games" className={BACK_LINK_CLASSES}>
