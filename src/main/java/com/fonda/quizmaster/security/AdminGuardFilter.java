@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class AdminGuardFilter extends OncePerRequestFilter {
 
     private static final String ADMIN_PREFIX = "/api/admin";
-    // Master-only in step 1; step 2 will serve allowed media to players through the player view.
+    private static final String MASTER_PREFIX = "/master";
     private static final String MEDIA_PREFIX = "/media";
 
     private final RoleResolver roleResolver;
@@ -24,7 +24,9 @@ public class AdminGuardFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !(matchesPrefix(path, ADMIN_PREFIX) || matchesPrefix(path, MEDIA_PREFIX));
+        return !(matchesPrefix(path, ADMIN_PREFIX)
+                || matchesPrefix(path, MASTER_PREFIX)
+                || matchesPrefix(path, MEDIA_PREFIX));
     }
 
     private static boolean matchesPrefix(String path, String prefix) {

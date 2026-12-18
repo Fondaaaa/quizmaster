@@ -2,6 +2,7 @@ package com.fonda.quizmaster.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -48,15 +49,51 @@ class AdminGuardTest {
     }
 
     @Test
-    void nonAdminPathIsNotGuarded() throws Exception {
-        int status = mvc.perform(get("/play").with(req -> {
+    void lanAddressIsForbiddenOnMasterRoutes() throws Exception {
+        mvc.perform(get("/master").with(req -> {
                     req.setRemoteAddr("192.168.1.50");
                     return req;
                 }))
-                .andReturn()
-                .getResponse()
-                .getStatus();
+                .andExpect(status().isForbidden());
 
-        assertThat(status).isNotEqualTo(403);
+        mvc.perform(get("/master/games/1").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loopbackReachesMasterRoutesAndForwardsToSpa() throws Exception {
+        mvc.perform(get("/master").with(req -> {
+                    req.setRemoteAddr("127.0.0.1");
+                    return req;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+
+        mvc.perform(get("/master/games/1").with(req -> {
+                    req.setRemoteAddr("127.0.0.1");
+                    return req;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+    }
+
+    @Test
+    void nonAdminPlayRoutesForwardToSpa() throws Exception {
+        mvc.perform(get("/play").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+
+        mvc.perform(get("/play/1").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 }
