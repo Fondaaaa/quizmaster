@@ -21,7 +21,7 @@ game_event(id, game_id, seq, type, payload_json, ts)   -- append-only log
 - **Game log = event sourcing.** Every master command and player action is appended to `game_event`, with a per-game `seq`. `game.state_json` is only a cached snapshot.
   - Resume: load the snapshot and replay the events after it.
   - Replay and stats: fold over the events (answer times, accuracy per team or question).
-  - Event types: `GAME_CREATED, TEAM_CREATED, QUESTION_OPENED, ANSWER_SUBMITTED, QUESTION_LOCKED, ANSWER_GRADED, REVEALED, SCORE_ADJUSTED, GAME_FINISHED`.
+  - Event types: `GAME_CREATED, TEAM_CREATED, TEAM_REMOVED, QUESTION_OPENED, ANSWER_SUBMITTED, QUESTION_LOCKED, ANSWER_GRADED, REVEALED, SCORE_ADJUSTED, GAME_FINISHED`. `GAME_CREATED` embeds an immutable snapshot of the quiz (questions, options, media refs) so active games and replay are isolated from later quiz edits. `SCORE_ADJUSTED` includes an optional `questionId`.
 - **Reconnect:** players are anonymous viewers, so a reconnect just receives the current snapshot. Only the master's connection matters.
 - `question.type`: `MULTIPLE_CHOICE`, `OPEN` (the master judges, or players type later). It is per question, as you chose. `quiz.type` is the default and picks the engine. `question.type` is optional: null = use the quiz default, so one quiz can mix types.
 - `options_json`: `[{"id":"a","text":"...","correct":true}]`, used by every type. There is no `answer` column: the answer is the option(s) marked `correct`. For `OPEN` the options are hidden from players until reveal (the type plugin decides), and later become accepted answer variants for typed input. `explanation` is optional text shown on reveal.
@@ -31,22 +31,22 @@ game_event(id, game_id, seq, type, payload_json, ts)   -- append-only log
 Core engine is fixed. It owns the lobby, teams, scoring, the state machine and broadcast.
 ```
 QuestionType (plugin interface)
-  id()                       // "MULTIPLE_CHOICE"
-  buildPlayerView(question)  // what players see (no answer leaked)
+  id()                                // QuestionKind (e.g. MULTIPLE_CHOICE)
+  buildPlayerView(question, ctx)      // what players see; ctx carries revealed flag + gameId (no answer leaked before reveal)
   buildMasterView(question)
-  accept(answer, ctx)        // players' input -> Submission
+  accept(answer, ctx)                 // players' input -> Submission
   grade(question, submission) -> Result{correct, points}   // auto, or PENDING_MASTER
 ```
 A new type means one backend class (a Spring bean, auto-registered), one frontend renderer registered by `type` id, and one constant in the `QuestionKind` enum (type safety, chosen over free strings). The engine itself never branches on the type.
 
-State machine per game: `LOBBY -> QUESTION_OPEN -> LOCKED -> REVEAL -> (next) -> FINISHED`. The master sends commands (`start`, `next`, `lock`, `reveal`, `adjustScore`). The server broadcasts a `GameState` snapshot to everyone, and players only get the player view.
+State machine per game: `LOBBY -> QUESTION_OPEN -> LOCKED -> REVEAL -> (next) -> FINISHED` (in v1, `QUESTION_OPEN -> REVEAL` is also allowed directly so locking is optional). The master sends commands (`start`, `next`, `lock`, `reveal`, `adjustScore`, `finish`). The server broadcasts a `GameState` snapshot to everyone after commit, and players only get the player view.
 
 Scoring (v1): fully master-controlled. The master awards or adjusts points per team (solo = team of one) after each question, logged as `SCORE_ADJUSTED`. Players are view-only. `accept()` and auto-grade stay in the interface but are unused until player input is added.
 
 ## Steps
-1. Schema and entities, plus quiz/question CRUD and media upload. Split: 1.1 model (done), 1.2 `RoleResolver` + admin guard + quiz/question CRUD (`docs/step1.2-plan.md`), 1.3 media. `/media/{id}` is master-only in step 1; in step 2 players get media only through the player view (question media once open, answer media only after reveal).
-2. Core engine: game lifecycle, WebSocket, state snapshots.
-3. `MULTIPLE_CHOICE` type end to end (backend and renderer).
+1. Schema and entities, plus quiz/question CRUD and media upload (done). Split: 1.1 model (done), 1.2 `RoleResolver` + admin guard + quiz/question CRUD (`docs/step1.2-plan.md`, done), 1.3 media (done). `/media/{id}` is master-only; in step 2 players fetch allowed media via `/api/games/{gameId}/media/{mediaId}` (question media once open, answer media only after reveal).
+2. Core engine: game lifecycle, WebSocket, state snapshots, plus backend `MultipleChoiceType` (`docs/step2-plan.md`).
+3. `MULTIPLE_CHOICE` frontend renderer and end-to-end check.
 4. `OPEN` type, judged by the master.
 5. Player UI: game list, join, team pick. Then the master UI: quiz editor and game control.
 
