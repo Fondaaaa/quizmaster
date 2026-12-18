@@ -1,0 +1,94 @@
+package com.fonda.quizmaster.game;
+
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
+@JsonSubTypes({
+    @JsonSubTypes.Type(value = GameEventPayload.GameCreated.class, name = "GAME_CREATED"),
+    @JsonSubTypes.Type(value = GameEventPayload.TeamCreated.class, name = "TEAM_CREATED"),
+    @JsonSubTypes.Type(value = GameEventPayload.TeamRemoved.class, name = "TEAM_REMOVED"),
+    @JsonSubTypes.Type(value = GameEventPayload.QuestionOpened.class, name = "QUESTION_OPENED"),
+    @JsonSubTypes.Type(value = GameEventPayload.AnswerSubmitted.class, name = "ANSWER_SUBMITTED"),
+    @JsonSubTypes.Type(value = GameEventPayload.QuestionLocked.class, name = "QUESTION_LOCKED"),
+    @JsonSubTypes.Type(value = GameEventPayload.AnswerGraded.class, name = "ANSWER_GRADED"),
+    @JsonSubTypes.Type(value = GameEventPayload.Revealed.class, name = "REVEALED"),
+    @JsonSubTypes.Type(value = GameEventPayload.ScoreAdjusted.class, name = "SCORE_ADJUSTED"),
+    @JsonSubTypes.Type(value = GameEventPayload.GameFinished.class, name = "GAME_FINISHED")
+})
+public sealed interface GameEventPayload {
+
+    GameEventType eventType();
+
+    record GameCreated(QuizSnapshot quiz, GameMode mode) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.GAME_CREATED;
+        }
+    }
+
+    record TeamCreated(Long teamId, String name) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.TEAM_CREATED;
+        }
+    }
+
+    record TeamRemoved(Long teamId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.TEAM_REMOVED;
+        }
+    }
+
+    record QuestionOpened(int questionIndex, Long questionId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.QUESTION_OPENED;
+        }
+    }
+
+    /** Reserved for v2 player input. */
+    record AnswerSubmitted(Long teamId, Long questionId, String payloadJson) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.ANSWER_SUBMITTED;
+        }
+    }
+
+    record QuestionLocked(int questionIndex, Long questionId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.QUESTION_LOCKED;
+        }
+    }
+
+    /** Reserved for v2 auto/master answer grading. */
+    record AnswerGraded(Long teamId, Long questionId, boolean correct, int points) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.ANSWER_GRADED;
+        }
+    }
+
+    record Revealed(int questionIndex, Long questionId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.REVEALED;
+        }
+    }
+
+    record ScoreAdjusted(Long teamId, int delta, String reason, Long questionId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.SCORE_ADJUSTED;
+        }
+    }
+
+    record GameFinished() implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.GAME_FINISHED;
+        }
+    }
+}
