@@ -126,14 +126,24 @@ export function QuizListPage() {
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-text-muted">
-                  <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                    {quiz.type}
+                  <span>
+                    {quiz.categoryCount}{' '}
+                    {quiz.categoryCount === 1 ? 'category' : 'categories'}
                   </span>
                   <span>
                     {quiz.questionCount}{' '}
                     {quiz.questionCount === 1 ? 'question' : 'questions'}
                   </span>
-                  <span>Default: {quiz.settings.defaultPoints} pts</span>
+                  {quiz.settings.pointScale.length > 0 && (
+                    <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+                      Scale: {quiz.settings.pointScale[0]}–
+                      {quiz.settings.pointScale[
+                        quiz.settings.pointScale.length - 1
+                      ]}{' '}
+                      ({quiz.settings.pointScale.length}
+                      {quiz.settings.strictShape ? ', strict' : ''})
+                    </span>
+                  )}
                   <span>
                     Created {new Date(quiz.createdAt).toLocaleDateString()}
                   </span>
