@@ -62,7 +62,19 @@ public class QuizService {
         quiz.setName(req.name());
         quiz.setDescription(req.description());
         if (req.settings() != null) {
-            quiz.setSettings(req.settings());
+            QuizSettings next = req.settings();
+            if (next.strictShape() && !next.pointScale().isEmpty()) {
+                int maxSlots = next.pointScale().size();
+                for (Category category : quiz.getCategories()) {
+                    if (category.getQuestions().size() > maxSlots) {
+                        throw new BadRequestException(
+                                "Category '" + category.getName() + "' has "
+                                        + category.getQuestions().size()
+                                        + " questions, exceeding strict point scale size of " + maxSlots);
+                    }
+                }
+            }
+            quiz.setSettings(next);
         }
         return QuizDetail.from(quizzes.saveAndFlush(quiz));
     }
@@ -152,15 +164,25 @@ public class QuizService {
 
     public QuestionResponse addQuestionToCategory(Long categoryId, QuestionRequest req) {
         Category category = findCategory(categoryId);
-        List<McOption> options = validateOptions(req.options());
+        QuizSettings settings = category.getQuiz().getSettings();
+        int nextSlotIndex = category.getQuestions().size();
 
+        if (settings.strictShape()
+                && !settings.pointScale().isEmpty()
+                && nextSlotIndex >= settings.pointScale().size()) {
+            throw new BadRequestException(
+                    "Category '" + category.getName()
+                            + "' already has the maximum number of questions (" + settings.pointScale().size() + ")");
+        }
+
+        List<McOption> options = validateOptions(req.options());
         Question question = new Question(req.text(), req.type(), options);
         question.setExplanation(req.explanation());
         int nextPosition = category.getQuestions().isEmpty()
                 ? 0
                 : category.getQuestions().getLast().getPosition() + 1;
         question.setPosition(nextPosition);
-        int points = req.points() != null ? req.points() : category.getDefaultPoints();
+        int points = req.points() != null ? req.points() : defaultPointsForSlot(category, nextSlotIndex);
         question.setPoints(points);
 
         category.addQuestion(question);
@@ -178,7 +200,7 @@ public class QuizService {
         question.setOptions(options);
         int points = req.points() != null
                 ? req.points()
-                : question.getCategory().getDefaultPoints();
+                : defaultPointsForSlot(question.getCategory(), question.getPosition());
         question.setPoints(points);
 
         return QuestionResponse.from(questions.saveAndFlush(question));
@@ -227,6 +249,14 @@ public class QuizService {
         category.getQuestions().sort(Comparator.comparingInt(Question::getPosition));
         categories.saveAndFlush(category);
         return CategoryDetail.from(category);
+    }
+
+    private int defaultPointsForSlot(Category category, int slotIndex) {
+        List<Integer> scale = category.getQuiz().getSettings().pointScale();
+        if (slotIndex >= 0 && slotIndex < scale.size()) {
+            return scale.get(slotIndex);
+        }
+        return category.getDefaultPoints();
     }
 
     private Quiz findQuiz(Long id) {

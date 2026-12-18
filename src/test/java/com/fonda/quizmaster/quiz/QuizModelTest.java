@@ -18,6 +18,7 @@ class QuizModelTest {
 
     private Quiz sample() {
         Quiz quiz = new Quiz("Geo", "Capitals");
+        quiz.setSettings(new QuizSettings(List.of(100, 200, 300), true));
         Category europe = new Category("Europe", "European capitals", QuestionKind.MULTIPLE_CHOICE, 2);
         europe.setPosition(0);
 
@@ -42,6 +43,8 @@ class QuizModelTest {
         em.clear();
 
         Quiz loaded = quizzes.findById(id).orElseThrow();
+        assertThat(loaded.getSettings().pointScale()).containsExactly(100, 200, 300);
+        assertThat(loaded.getSettings().strictShape()).isTrue();
         assertThat(loaded.getCreatedAt()).isNotNull();
         assertThat(loaded.getCategories()).hasSize(1);
 

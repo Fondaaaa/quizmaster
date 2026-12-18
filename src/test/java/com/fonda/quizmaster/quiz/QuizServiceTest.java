@@ -139,4 +139,35 @@ class QuizServiceTest {
         assertThat(categories.count()).isZero();
         assertThat(questions.count()).isZero();
     }
+
+    @Test
+    void pointScaleSoftFallbackAndStrictEnforcement() {
+        QuizDetail quiz = service.createQuiz(
+                new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), false)));
+        CategoryDetail cat = service.addCategory(
+                quiz.id(), new CategoryRequest("Movies", null, QuestionKind.OPEN, 50));
+
+        QuestionResponse q0 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q1", null, null, List.of(), null));
+        QuestionResponse q1 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q2", null, null, List.of(), null));
+        QuestionResponse q2 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q3", null, null, List.of(), null));
+
+        assertThat(q0.points()).isEqualTo(100);
+        assertThat(q1.points()).isEqualTo(200);
+        assertThat(q2.points()).isEqualTo(50);
+
+        // Cannot turn on strictShape while category has 3 > 2 questions
+        assertThatThrownBy(() -> service.updateQuiz(
+                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), true))))
+                .isInstanceOf(BadRequestException.class);
+
+        // Remove extra question, turn on strictShape, then adding a 3rd question is rejected
+        service.deleteQuestion(q2.id());
+        QuizDetail strict = service.updateQuiz(
+                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), true)));
+        assertThat(strict.settings().strictShape()).isTrue();
+
+        assertThatThrownBy(() -> service.addQuestionToCategory(
+                cat.id(), new QuestionRequest("Q3", null, null, List.of(), null)))
+                .isInstanceOf(BadRequestException.class);
+    }
 }

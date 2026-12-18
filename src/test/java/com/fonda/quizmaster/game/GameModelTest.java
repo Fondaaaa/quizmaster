@@ -34,7 +34,7 @@ class GameModelTest {
 
     private Quiz saveSampleQuiz() {
         Quiz quiz = new Quiz("Geo", "World capitals");
-        quiz.setSettings(new QuizSettings(2));
+        quiz.setSettings(new QuizSettings(List.of(100, 200), false));
         Category category = new Category("Europe", null, QuestionKind.MULTIPLE_CHOICE, 2);
         category.setPosition(0);
 
