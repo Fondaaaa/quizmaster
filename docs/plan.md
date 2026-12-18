@@ -50,7 +50,7 @@ Scoring (v1): fully master-controlled. The master awards or adjusts points per t
 3. Shared frontend game layer: game DTO types, public + admin game REST APIs, STOMP WebSocket client (`@stomp/stompjs`), and `useGameState` hook (`docs/step3-plan.md`, done).
 4. Master game control UI + `QuestionViewHost` and the `MULTIPLE_CHOICE` and `OPEN` frontend renderers (`docs/step4-plan.md`, done; quiz editor already built).
 4b. Quiz categories (`quiz -> category -> question`), category shape (`pointScale` board lock vs freeform), and Jeopardy-style `BOARD` phase with reusable `<GameBoard>` (`docs/categories-board-plan.md`, done).
-5. Player UI: active game list and live game view reusing `<GameBoard>`, `QuestionViewHost`, and both renderers, wire Spring static serving for the built frontend, plus full end-to-end check.
+5. Player UI: active game list and live game view reusing `<GameBoard>`, `QuestionViewHost`, and both renderers, wire Spring static serving for the built frontend, plus full end-to-end check (done).
 
 ## Open questions
 All resolved for v1:
