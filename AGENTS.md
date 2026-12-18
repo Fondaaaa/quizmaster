@@ -4,7 +4,7 @@ Local quiz game. The master PC runs the app, and players on the LAN watch on the
 
 ## Stack
 - Backend: Spring Boot 4.2, Java 25, Maven, H2 file mode (Flyway migrations), WebSocket/STOMP. Package `com.fonda.quizmaster`.
-- Frontend: React + Vite + TypeScript, in `frontend/`. The build output is served by Spring.
+- Frontend: React + Vite + TypeScript + Tailwind CSS, in `frontend/`. The build output is served by Spring.
 - Data: `data/quizmaster.mv.db` and `data/media/` (both gitignored).
 
 ## Layout
@@ -23,7 +23,7 @@ Routes: `/master` (localhost only), `/play` (players: game list, then game view)
 
 ## Commands
 - Backend: `.\mvnw.cmd spring-boot:run`, `.\mvnw.cmd test`
-- Frontend: `cd frontend; pnpm dev`, `pnpm build`, `pnpm test`
+- Frontend: `cd frontend; npm run dev`, `npm run build`, `npm test`, `npm run lint`
 
 ## Invariants
 - The core engine never branches on a question type. Types are plugins: one backend `QuestionType` bean, one frontend renderer, and one `QuestionKind` constant.
