@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiClientError } from '../shared/api'
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { MediaPreview } from '../shared/components/MediaPreview'
 import type { MediaResponse, MediaRole } from '../shared/types'
 import { useDeleteMedia, useUploadMedia } from './hooks/useMediaMutations'
-import styles from './QuestionMediaPanel.module.css'
 
 const ACCEPTED_EXTENSIONS =
   '.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.m4a,.mp4,.webm'
@@ -78,34 +79,43 @@ export function QuestionMediaPanel({
     : null
 
   return (
-    <div className={styles.section}>
-      <div className={styles.header}>
-        <h4 className={styles.title}>Media ({media.length})</h4>
+    <div className="mt-3.5 border-t border-border pt-3.5">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+          Media ({media.length})
+        </h4>
       </div>
 
       {media.length > 0 && (
-        <ul className={styles.grid}>
+        <ul className="mb-3 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 p-0">
           {media.map((item) => (
-            <li key={item.id} className={styles.card}>
-              <div className={styles.cardMeta}>
-                <div className={styles.badges}>
+            <li
+              key={item.id}
+              className="flex flex-col gap-2 rounded-base border border-border bg-surface-subtle p-2.5"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <span
-                    className={`${styles.badge} ${
-                      item.role === 'ANSWER' ? styles.answerBadge : ''
-                    }`}
+                    className={
+                      item.role === 'ANSWER'
+                        ? 'inline-block rounded border border-success bg-success-bg px-1.5 py-0.5 text-[0.72rem] font-semibold text-success'
+                        : 'inline-block rounded border border-border bg-surface px-1.5 py-0.5 text-[0.72rem] font-semibold text-text'
+                    }
                   >
                     {item.role}
                   </span>
-                  <span className={styles.badge}>{item.kind}</span>
+                  <span className="inline-block rounded border border-border bg-surface px-1.5 py-0.5 text-[0.72rem] font-semibold text-text">
+                    {item.kind}
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  className={styles.deleteBtn}
+                <Button
+                  variant="danger"
+                  size="xs"
                   disabled={deleteMutation.isPending}
                   onClick={() => handleDelete(item)}
                 >
                   Delete
-                </button>
+                </Button>
               </div>
               <MediaPreview media={item} />
             </li>
@@ -113,10 +123,13 @@ export function QuestionMediaPanel({
         </ul>
       )}
 
-      <form className={styles.uploadForm} onSubmit={handleUpload}>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={handleUpload}
+      >
         <select
           aria-label="Media role"
-          className={styles.select}
+          className="rounded-base border border-border bg-surface px-2.5 py-1.5 text-sm text-text"
           value={role}
           onChange={(e) => setRole(e.target.value as MediaRole)}
         >
@@ -128,7 +141,7 @@ export function QuestionMediaPanel({
           ref={fileInputRef}
           type="file"
           aria-label="Upload media file"
-          className={styles.fileInput}
+          className="min-w-[180px] flex-1 text-sm text-text-muted"
           accept={ACCEPTED_EXTENSIONS}
           onChange={(e) => {
             uploadMutation.reset()
@@ -136,32 +149,26 @@ export function QuestionMediaPanel({
           }}
         />
 
-        <button
+        <Button
           type="submit"
-          className={styles.uploadBtn}
+          variant="primary"
+          size="sm"
           disabled={!selectedFile || uploadMutation.isPending}
         >
           {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
-        </button>
+        </Button>
       </form>
 
       {uploadError && (
-        <div className={styles.errorBox} role="alert">
-          <div>{uploadError.summary}</div>
-          {uploadError.details.length > 0 && (
-            <ul className={styles.errorList}>
-              {uploadError.details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <ErrorAlert details={uploadError.details} className="mt-2">
+          {uploadError.summary}
+        </ErrorAlert>
       )}
 
       {deleteMutation.error && (
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert className="mt-2">
           Failed to delete media: {deleteMutation.error.message}
-        </div>
+        </ErrorAlert>
       )}
     </div>
   )

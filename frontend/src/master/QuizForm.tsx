@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { ApiClientError } from '../shared/api'
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type { QuestionKind, QuizRequest } from '../shared/types'
-import styles from './QuizForm.module.css'
 
 export interface QuizFormInitialValues {
   name: string
@@ -25,6 +26,9 @@ const DEFAULT_VALUES: QuizFormInitialValues = {
   type: 'MULTIPLE_CHOICE',
   defaultPoints: 1,
 }
+
+const INPUT_CLASSES =
+  'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
 
 export function QuizForm({
   initialValues = DEFAULT_VALUES,
@@ -58,17 +62,17 @@ export function QuizForm({
   const errorDetails =
     error instanceof ApiClientError && error.details.length > 0
       ? error.details
-      : null
+      : undefined
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="quiz-name">
+    <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-semibold text-text" htmlFor="quiz-name">
           Quiz Name
         </label>
         <input
           id="quiz-name"
-          className={styles.input}
+          className={INPUT_CLASSES}
           type="text"
           required
           value={name}
@@ -77,27 +81,33 @@ export function QuizForm({
         />
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="quiz-description">
+      <div className="flex flex-col gap-1">
+        <label
+          className="text-sm font-semibold text-text"
+          htmlFor="quiz-description"
+        >
           Description
         </label>
         <textarea
           id="quiz-description"
-          className={styles.textarea}
+          className={`${INPUT_CLASSES} min-h-16 resize-y`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Optional description"
         />
       </div>
 
-      <div className={styles.row}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="quiz-type">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label
+            className="text-sm font-semibold text-text"
+            htmlFor="quiz-type"
+          >
             Default Question Type
           </label>
           <select
             id="quiz-type"
-            className={styles.select}
+            className={INPUT_CLASSES}
             value={type}
             onChange={(e) => setType(e.target.value as QuestionKind)}
           >
@@ -106,13 +116,16 @@ export function QuizForm({
           </select>
         </div>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="quiz-default-points">
+        <div className="flex flex-col gap-1">
+          <label
+            className="text-sm font-semibold text-text"
+            htmlFor="quiz-default-points"
+          >
             Default Points
           </label>
           <input
             id="quiz-default-points"
-            className={styles.input}
+            className={INPUT_CLASSES}
             type="number"
             min={0}
             step={1}
@@ -123,37 +136,21 @@ export function QuizForm({
         </div>
       </div>
 
-      {error && (
-        <div className={styles.errorBox} role="alert">
-          <div>{error.message}</div>
-          {errorDetails && (
-            <ul className={styles.errorList}>
-              {errorDetails.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {error && <ErrorAlert details={errorDetails}>{error.message}</ErrorAlert>}
 
-      <div className={styles.actions}>
+      <div className="flex justify-end gap-2">
         {onCancel && (
-          <button
-            type="button"
-            className={styles.secondaryBtn}
+          <Button
+            variant="secondary"
             onClick={onCancel}
             disabled={isSubmitting}
           >
             Cancel
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          className={styles.primaryBtn}
-          disabled={isSubmitting}
-        >
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
           {isSubmitting ? 'Saving...' : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   )

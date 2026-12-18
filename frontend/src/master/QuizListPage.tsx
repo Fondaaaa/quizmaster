@@ -1,9 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiClientError } from '../shared/api'
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type { QuizRequest, QuizSummary } from '../shared/types'
 import { QuizForm } from './QuizForm'
-import styles from './QuizListPage.module.css'
 import { useCreateQuiz, useDeleteQuiz, useQuizzes } from './hooks/useQuizzes'
 
 export function QuizListPage() {
@@ -36,7 +37,11 @@ export function QuizListPage() {
   }
 
   if (quizzesQuery.isLoading) {
-    return <div className={styles.status}>Loading quizzes...</div>
+    return (
+      <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
+        Loading quizzes...
+      </div>
+    )
   }
 
   if (quizzesQuery.error) {
@@ -45,17 +50,17 @@ export function QuizListPage() {
       quizzesQuery.error.isForbidden
     ) {
       return (
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert>
           <strong>Master access restricted.</strong> The master panel is only
           accessible from localhost on the host PC.
-        </div>
+        </ErrorAlert>
       )
     }
 
     return (
-      <div className={styles.errorBox} role="alert">
+      <ErrorAlert>
         Failed to load quizzes: {quizzesQuery.error.message}
-      </div>
+      </ErrorAlert>
     )
   }
 
@@ -63,23 +68,22 @@ export function QuizListPage() {
 
   return (
     <section>
-      <div className={styles.topBar}>
-        <h1 className={styles.title}>Quizzes</h1>
-        <button
-          type="button"
-          className={styles.primaryBtn}
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Quizzes</h1>
+        <Button
+          variant="primary"
           onClick={() => {
             createQuizMutation.reset()
             setShowCreate((prev) => !prev)
           }}
         >
           {showCreate ? 'Close' : 'New Quiz'}
-        </button>
+        </Button>
       </div>
 
       {showCreate && (
-        <div className={styles.panel}>
-          <h2 className={styles.panelTitle}>Create Quiz</h2>
+        <div className="mb-5 rounded-base border border-border bg-surface p-5">
+          <h2 className="mb-4 text-lg font-semibold">Create Quiz</h2>
           <QuizForm
             submitLabel="Create Quiz"
             isSubmitting={createQuizMutation.isPending}
@@ -91,33 +95,40 @@ export function QuizListPage() {
       )}
 
       {deleteQuizMutation.error && (
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert className="mb-4">
           Failed to delete quiz: {deleteQuizMutation.error.message}
-        </div>
+        </ErrorAlert>
       )}
 
       {quizzes.length === 0 ? (
-        <div className={styles.empty}>
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
           No quizzes yet. Click <strong>New Quiz</strong> to create your first
           one.
         </div>
       ) : (
-        <ul className={styles.list}>
+        <ul className="flex list-none flex-col gap-3 p-0">
           {quizzes.map((quiz) => (
-            <li key={quiz.id} className={styles.card}>
-              <div className={styles.cardMain}>
+            <li
+              key={quiz.id}
+              className="flex items-center justify-between gap-4 rounded-base border border-border bg-surface px-5 py-4"
+            >
+              <div className="min-w-0 flex-1">
                 <Link
                   to="/master/quizzes/$quizId"
                   params={{ quizId: String(quiz.id) }}
-                  className={styles.cardTitle}
+                  className="text-base font-semibold text-text no-underline hover:text-accent hover:underline"
                 >
                   {quiz.name}
                 </Link>
                 {quiz.description && (
-                  <p className={styles.description}>{quiz.description}</p>
+                  <p className="mt-1 text-sm text-text-muted">
+                    {quiz.description}
+                  </p>
                 )}
-                <div className={styles.meta}>
-                  <span className={styles.badge}>{quiz.type}</span>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-text-muted">
+                  <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+                    {quiz.type}
+                  </span>
                   <span>
                     {quiz.questionCount}{' '}
                     {quiz.questionCount === 1 ? 'question' : 'questions'}
@@ -128,22 +139,22 @@ export function QuizListPage() {
                   </span>
                 </div>
               </div>
-              <div className={styles.cardActions}>
+              <div className="flex shrink-0 items-center gap-2">
                 <Link
                   to="/master/quizzes/$quizId"
                   params={{ quizId: String(quiz.id) }}
-                  className={styles.editLink}
+                  className="rounded-base border border-border px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
                 >
                   Edit
                 </Link>
-                <button
-                  type="button"
-                  className={styles.dangerBtn}
+                <Button
+                  variant="danger"
+                  size="sm"
                   disabled={deleteQuizMutation.isPending}
                   onClick={() => handleDelete(quiz)}
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             </li>
           ))}

@@ -17,24 +17,6 @@
   --radius-base: 8px;
 }
 
-/* Temporary aliases for legacy CSS Modules; removed once all modules are migrated. */
-:root {
-  --bg: var(--color-bg);
-  --surface: var(--color-surface);
-  --surface-subtle: var(--color-surface-subtle);
-  --border: var(--color-border);
-  --text: var(--color-text);
-  --text-muted: var(--color-text-muted);
-  --accent: var(--color-accent);
-  --accent-hover: var(--color-accent-hover);
-  --danger: var(--color-danger);
-  --danger-hover: var(--color-danger-hover);
-  --danger-bg: var(--color-danger-bg);
-  --success: var(--color-success);
-  --success-bg: var(--color-success-bg);
-  --radius: var(--radius-base);
-}
-
 @layer base {
   body {
     background-color: var(--color-bg);

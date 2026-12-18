@@ -1,5 +1,4 @@
 import type { MediaResponse } from '../types'
-import styles from './MediaPreview.module.css'
 
 interface MediaPreviewProps {
   media: MediaResponse
@@ -12,13 +11,21 @@ export function MediaPreview({ media }: MediaPreviewProps) {
         <img
           src={media.url}
           alt={`${media.role.toLowerCase()} media`}
-          className={styles.image}
+          className="block max-h-[220px] max-w-full rounded-md bg-surface-subtle object-contain"
           loading="lazy"
         />
       )
     case 'AUDIO':
-      return <audio controls src={media.url} className={styles.audio} />
+      return (
+        <audio controls src={media.url} className="w-full max-w-[360px]" />
+      )
     case 'VIDEO':
-      return <video controls src={media.url} className={styles.video} />
+      return (
+        <video
+          controls
+          src={media.url}
+          className="block max-h-[240px] max-w-full rounded-md bg-black"
+        />
+      )
   }
 }

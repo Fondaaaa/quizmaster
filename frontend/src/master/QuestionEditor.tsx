@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiClientError } from '../shared/api'
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type {
   McOption,
   MediaRole,
@@ -7,10 +9,12 @@ import type {
   QuestionRequest,
   QuestionResponse,
 } from '../shared/types'
-import styles from './QuestionEditor.module.css'
 
 const ACCEPTED_MEDIA_EXTENSIONS =
   '.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.m4a,.mp4,.webm'
+
+const INPUT_CLASSES =
+  'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
 
 export interface PendingMediaItem {
   id: string
@@ -104,10 +108,7 @@ export function QuestionEditor({
     ])
   }
 
-  function handleOptionChange(
-    index: number,
-    patch: Partial<McOption>,
-  ) {
+  function handleOptionChange(index: number, patch: Partial<McOption>) {
     setOptions((prev) =>
       prev.map((opt, idx) => (idx === index ? { ...opt, ...patch } : opt)),
     )
@@ -145,19 +146,22 @@ export function QuestionEditor({
   const errorDetails =
     error instanceof ApiClientError && error.details.length > 0
       ? error.details
-      : null
+      : undefined
 
   const idPrefix = initialValues ? `q-${initialValues.id}` : 'q-new'
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={`${idPrefix}-text`}>
+    <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
+      <div className="flex flex-col gap-1">
+        <label
+          className="text-sm font-semibold text-text"
+          htmlFor={`${idPrefix}-text`}
+        >
           Question Text
         </label>
         <textarea
           id={`${idPrefix}-text`}
-          className={styles.textarea}
+          className={`${INPUT_CLASSES} min-h-16 resize-y`}
           required
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -165,14 +169,17 @@ export function QuestionEditor({
         />
       </div>
 
-      <div className={styles.row}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${idPrefix}-type`}>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label
+            className="text-sm font-semibold text-text"
+            htmlFor={`${idPrefix}-type`}
+          >
             Question Type
           </label>
           <select
             id={`${idPrefix}-type`}
-            className={styles.select}
+            className={INPUT_CLASSES}
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
@@ -182,13 +189,16 @@ export function QuestionEditor({
           </select>
         </div>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${idPrefix}-points`}>
+        <div className="flex flex-col gap-1">
+          <label
+            className="text-sm font-semibold text-text"
+            htmlFor={`${idPrefix}-points`}
+          >
             Points
           </label>
           <input
             id={`${idPrefix}-points`}
-            className={styles.input}
+            className={INPUT_CLASSES}
             type="number"
             min={0}
             step={1}
@@ -196,49 +206,53 @@ export function QuestionEditor({
             onChange={(e) => setPoints(e.target.value)}
             placeholder={`Default (${quizDefaultPoints})`}
           />
-          <span className={styles.hint}>
+          <span className="text-xs text-text-muted">
             Leave blank to use quiz default ({quizDefaultPoints} pts).
           </span>
         </div>
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={`${idPrefix}-explanation`}>
+      <div className="flex flex-col gap-1">
+        <label
+          className="text-sm font-semibold text-text"
+          htmlFor={`${idPrefix}-explanation`}
+        >
           Explanation
         </label>
         <textarea
           id={`${idPrefix}-explanation`}
-          className={styles.textarea}
+          className={`${INPUT_CLASSES} min-h-16 resize-y`}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
           placeholder="Optional explanation shown on reveal"
         />
       </div>
 
-      <div className={styles.field}>
-        <div className={styles.optionsHeader}>
-          <span className={styles.label}>Options / Accepted Answers</span>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={handleAddOption}
-          >
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-text">
+            Options / Accepted Answers
+          </span>
+          <Button variant="secondary" size="sm" onClick={handleAddOption}>
             + Add Option
-          </button>
+          </Button>
         </div>
 
         {options.length === 0 ? (
-          <div className={styles.emptyOptions}>
+          <div className="rounded-base border border-dashed border-border px-3.5 py-2.5 text-sm text-text-muted">
             No options yet. Click <strong>+ Add Option</strong> to add choices
             or accepted answers.
           </div>
         ) : (
-          <div className={styles.optionsList}>
+          <div className="flex flex-col gap-2">
             {options.map((opt, index) => (
-              <div key={index} className={styles.optionRow}>
+              <div
+                key={index}
+                className="grid grid-cols-[4rem_1fr] items-center gap-2 sm:grid-cols-[4.5rem_1fr_auto_auto]"
+              >
                 <input
                   type="text"
-                  className={styles.optionId}
+                  className="w-full rounded-base border border-border bg-surface px-2 py-2 font-mono text-sm text-text"
                   required
                   aria-label={`Option ${index + 1} ID`}
                   value={opt.id}
@@ -249,7 +263,7 @@ export function QuestionEditor({
                 />
                 <input
                   type="text"
-                  className={styles.input}
+                  className={INPUT_CLASSES}
                   required
                   aria-label={`Option ${index + 1} text`}
                   value={opt.text}
@@ -258,7 +272,7 @@ export function QuestionEditor({
                   }
                   placeholder="Option text"
                 />
-                <label className={styles.correctLabel}>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm text-text">
                   <input
                     type="checkbox"
                     checked={opt.correct}
@@ -268,13 +282,13 @@ export function QuestionEditor({
                   />
                   Correct
                 </label>
-                <button
-                  type="button"
-                  className={styles.removeBtn}
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => handleRemoveOption(index)}
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -282,12 +296,14 @@ export function QuestionEditor({
       </div>
 
       {!initialValues && (
-        <div className={styles.field}>
-          <span className={styles.label}>Media (optional)</span>
-          <div className={styles.mediaPickerRow}>
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-text">
+            Media (optional)
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="New media role"
-              className={styles.select}
+              className={INPUT_CLASSES}
               value={mediaRole}
               onChange={(e) => setMediaRole(e.target.value as MediaRole)}
             >
@@ -299,26 +315,29 @@ export function QuestionEditor({
               type="file"
               multiple
               aria-label="Attach media files"
-              className={styles.fileInput}
+              className="min-w-[180px] flex-1 text-sm text-text-muted"
               accept={ACCEPTED_MEDIA_EXTENSIONS}
               onChange={(e) => handleQueueMedia(e.target.files)}
             />
           </div>
-          <span className={styles.hint}>
+          <span className="text-xs text-text-muted">
             Selected files will be uploaded automatically when you save the
             question.
           </span>
           {pendingMedia.length > 0 && (
-            <ul className={styles.pendingMediaList}>
+            <ul className="mt-1 flex list-none flex-col gap-2 p-0">
               {pendingMedia.map((item) => (
-                <li key={item.id} className={styles.pendingMediaItem}>
-                  <span className={styles.pendingMediaName}>
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-base border border-border bg-surface-subtle px-2.5 py-2 text-sm"
+                >
+                  <span className="min-w-[120px] flex-1 truncate">
                     {item.file.name}
                   </span>
-                  <div className={styles.pendingMediaControls}>
+                  <div className="flex items-center gap-2">
                     <select
                       aria-label={`Role for ${item.file.name}`}
-                      className={styles.select}
+                      className="rounded-base border border-border bg-surface px-2 py-1 text-sm text-text"
                       value={item.role}
                       onChange={(e) =>
                         handlePendingMediaRoleChange(
@@ -330,13 +349,13 @@ export function QuestionEditor({
                       <option value="QUESTION">QUESTION</option>
                       <option value="ANSWER">ANSWER</option>
                     </select>
-                    <button
-                      type="button"
-                      className={styles.removeBtn}
+                    <Button
+                      variant="danger"
+                      size="xs"
                       onClick={() => handleRemovePendingMedia(item.id)}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </div>
                 </li>
               ))}
@@ -345,35 +364,15 @@ export function QuestionEditor({
         </div>
       )}
 
-      {error && (
-        <div className={styles.errorBox} role="alert">
-          <div>{error.message}</div>
-          {errorDetails && (
-            <ul className={styles.errorList}>
-              {errorDetails.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {error && <ErrorAlert details={errorDetails}>{error.message}</ErrorAlert>}
 
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.secondaryBtn}
-          onClick={onCancel}
-          disabled={isSubmitting}
-        >
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          className={styles.primaryBtn}
-          disabled={isSubmitting}
-        >
+        </Button>
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
           {isSubmitting ? 'Saving...' : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   )

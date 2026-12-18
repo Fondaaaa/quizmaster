@@ -1,23 +1,31 @@
 import { Link, Outlet } from '@tanstack/react-router'
-import styles from './MasterLayout.module.css'
 
 export function MasterLayout() {
   return (
-    <div className={styles.shell}>
-      <header className={styles.header}>
-        <Link to="/master" className={styles.brand}>
+    <div className="flex min-h-screen flex-col">
+      <header className="flex items-center justify-between gap-4 border-b border-border bg-surface px-6 py-3">
+        <Link
+          to="/master"
+          className="text-lg font-bold text-text no-underline"
+        >
           Quizmaster · Master
         </Link>
-        <nav className={styles.nav}>
-          <Link to="/master" className={styles.navLink}>
+        <nav className="flex items-center gap-4 text-sm">
+          <Link
+            to="/master"
+            className="font-medium text-text-muted no-underline hover:text-accent"
+          >
             Quizzes
           </Link>
-          <Link to="/play" className={styles.navLink}>
+          <Link
+            to="/play"
+            className="font-medium text-text-muted no-underline hover:text-accent"
+          >
             Player View
           </Link>
         </nav>
       </header>
-      <main className={styles.content}>
+      <main className="mx-auto w-full max-w-[960px] flex-1 p-6">
         <Outlet />
       </main>
     </div>

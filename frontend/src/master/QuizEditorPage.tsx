@@ -1,15 +1,16 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiClientError } from '../shared/api'
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type {
   QuestionRequest,
   QuestionResponse,
   QuizRequest,
 } from '../shared/types'
+import { QuestionCard } from './QuestionCard'
 import { QuestionEditor, type PendingMediaItem } from './QuestionEditor'
-import { QuestionMediaPanel } from './QuestionMediaPanel'
 import { QuizForm } from './QuizForm'
-import styles from './QuizEditorPage.module.css'
 import { useUploadMedia } from './hooks/useMediaMutations'
 import {
   useCreateQuestion,
@@ -22,6 +23,9 @@ import {
   useUpdateQuiz,
 } from './hooks/useQuizDetail'
 
+const BACK_LINK_CLASSES =
+  'mb-3 inline-block text-sm no-underline hover:underline'
+
 export function QuizEditorPage() {
   const { quizId } = useParams({ from: '/master/quizzes/$quizId' })
   const numericId = Number.parseInt(quizId, 10)
@@ -30,12 +34,10 @@ export function QuizEditorPage() {
   if (!isValidId) {
     return (
       <section>
-        <Link to="/master" className={styles.backLink}>
+        <Link to="/master" className={BACK_LINK_CLASSES}>
           ← Back to Quizzes
         </Link>
-        <div className={styles.errorBox} role="alert">
-          Invalid quiz ID: {quizId}
-        </div>
+        <ErrorAlert>Invalid quiz ID: {quizId}</ErrorAlert>
       </section>
     )
   }
@@ -63,10 +65,12 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
   if (quizQuery.isLoading) {
     return (
       <section>
-        <Link to="/master" className={styles.backLink}>
+        <Link to="/master" className={BACK_LINK_CLASSES}>
           ← Back to Quizzes
         </Link>
-        <div className={styles.status}>Loading quiz...</div>
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
+          Loading quiz...
+        </div>
       </section>
     )
   }
@@ -80,10 +84,10 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
     return (
       <section>
-        <Link to="/master" className={styles.backLink}>
+        <Link to="/master" className={BACK_LINK_CLASSES}>
           ← Back to Quizzes
         </Link>
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert>
           {isForbidden ? (
             <>
               <strong>Master access restricted.</strong> The master panel is
@@ -94,7 +98,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           ) : (
             <>Failed to load quiz: {quizQuery.error.message}</>
           )}
-        </div>
+        </ErrorAlert>
       </section>
     )
   }
@@ -194,15 +198,17 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
   return (
     <section>
-      <Link to="/master" className={styles.backLink}>
+      <Link to="/master" className={BACK_LINK_CLASSES}>
         ← Back to Quizzes
       </Link>
 
-      <div className={styles.header}>
+      <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <h1 className={styles.title}>{quiz.name}</h1>
-          <div className={styles.headerMeta}>
-            <span className={styles.badge}>{quiz.type}</span>
+          <h1 className="text-2xl font-bold">{quiz.name}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm text-text-muted">
+            <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+              {quiz.type}
+            </span>
             <span>
               {quiz.questions.length}{' '}
               {quiz.questions.length === 1 ? 'question' : 'questions'}
@@ -212,10 +218,14 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         </div>
       </div>
 
-      <div className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <h2 className={styles.panelTitle}>Quiz Details</h2>
-          {quizSaved && <span className={styles.savedNotice}>Saved</span>}
+      <div className="mb-6 rounded-base border border-border bg-surface p-5">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">Quiz Details</h2>
+          {quizSaved && (
+            <span className="rounded bg-success-bg px-2.5 py-0.5 text-sm font-semibold text-success">
+              Saved
+            </span>
+          )}
         </div>
         <QuizForm
           key={quiz.id}
@@ -232,26 +242,25 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         />
       </div>
 
-      <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>
+      <div className="mb-3.5 flex items-center justify-between gap-4">
+        <h2 className="text-xl font-bold">
           Questions ({quiz.questions.length})
         </h2>
-        <button
-          type="button"
-          className={styles.primaryBtn}
+        <Button
+          variant="primary"
           onClick={() => {
             createQuestionMutation.reset()
             setShowCreateQuestion((prev) => !prev)
           }}
         >
           {showCreateQuestion ? 'Close' : 'Add Question'}
-        </button>
+        </Button>
       </div>
 
       {showCreateQuestion && (
-        <div className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <h3 className={styles.panelTitle}>New Question</h3>
+        <div className="mb-6 rounded-base border border-border bg-surface p-5">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h3 className="text-lg font-semibold">New Question</h3>
           </div>
           <QuestionEditor
             quizDefaultType={quiz.type}
@@ -270,158 +279,55 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
       )}
 
       {createMediaError && (
-        <div className={styles.errorBox} role="alert">
-          {createMediaError}
-        </div>
+        <ErrorAlert className="mb-4">{createMediaError}</ErrorAlert>
       )}
 
       {reorderMutation.error && (
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert className="mb-4">
           Failed to reorder questions: {reorderMutation.error.message}
-        </div>
+        </ErrorAlert>
       )}
 
       {deleteQuestionMutation.error && (
-        <div className={styles.errorBox} role="alert">
+        <ErrorAlert className="mb-4">
           Failed to delete question: {deleteQuestionMutation.error.message}
-        </div>
+        </ErrorAlert>
       )}
 
       {quiz.questions.length === 0 ? (
-        <div className={styles.empty}>
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
           No questions yet. Click <strong>Add Question</strong> to add the first
           one.
         </div>
       ) : (
-        <ol className={styles.questionList}>
-          {quiz.questions.map((question, index) => {
-            const isEditing = editingQuestionId === question.id
-
-            return (
-              <li key={question.id} className={styles.questionCard}>
-                {isEditing ? (
-                  <>
-                    <QuestionEditor
-                      key={question.id}
-                      quizDefaultType={quiz.type}
-                      quizDefaultPoints={quiz.settings.defaultPoints}
-                      initialValues={question}
-                      submitLabel="Save Question"
-                      isSubmitting={updateQuestionMutation.isPending}
-                      error={updateQuestionMutation.error}
-                      onSubmit={(req) => handleUpdateQuestion(question.id, req)}
-                      onCancel={() => {
-                        updateQuestionMutation.reset()
-                        setEditingQuestionId(null)
-                      }}
-                    />
-                    <QuestionMediaPanel
-                      quizId={quiz.id}
-                      questionId={question.id}
-                      media={question.media}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <div className={styles.questionTop}>
-                      <div className={styles.questionMain}>
-                        <div className={styles.questionHeading}>
-                          <span className={styles.position}>#{index + 1}</span>
-                          <p className={styles.questionText}>{question.text}</p>
-                        </div>
-
-                        <div className={styles.meta}>
-                          <span className={styles.badge}>
-                            {question.type ?? `${quiz.type} (default)`}
-                          </span>
-                          <span>{question.points} pts</span>
-                          {question.media.length > 0 && (
-                            <span>
-                              {question.media.length}{' '}
-                              {question.media.length === 1
-                                ? 'media item'
-                                : 'media items'}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className={styles.cardActions}>
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          aria-label={`Move question ${index + 1} up`}
-                          disabled={index === 0 || reorderMutation.isPending}
-                          onClick={() => handleMoveQuestion(index, -1)}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          aria-label={`Move question ${index + 1} down`}
-                          disabled={
-                            index === quiz.questions.length - 1 ||
-                            reorderMutation.isPending
-                          }
-                          onClick={() => handleMoveQuestion(index, 1)}
-                        >
-                          ↓
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.secondaryBtn}
-                          onClick={() => {
-                            updateQuestionMutation.reset()
-                            setEditingQuestionId(question.id)
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.dangerBtn}
-                          disabled={deleteQuestionMutation.isPending}
-                          onClick={() => handleDeleteQuestion(question)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-
-                    {question.options.length > 0 && (
-                      <ul className={styles.optionsList}>
-                        {question.options.map((opt) => (
-                          <li
-                            key={opt.id}
-                            className={`${styles.optionItem} ${
-                              opt.correct ? styles.optionItemCorrect : ''
-                            }`}
-                          >
-                            <span className={styles.optionCode}>{opt.id}.</span>
-                            <span>{opt.text}</span>
-                            {opt.correct && <span>✓</span>}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {question.explanation && (
-                      <p className={styles.explanation}>
-                        <strong>Explanation:</strong> {question.explanation}
-                      </p>
-                    )}
-
-                    <QuestionMediaPanel
-                      quizId={quiz.id}
-                      questionId={question.id}
-                      media={question.media}
-                    />
-                  </>
-                )}
-              </li>
-            )
-          })}
+        <ol className="flex list-none flex-col gap-3.5 p-0">
+          {quiz.questions.map((question, index) => (
+            <QuestionCard
+              key={question.id}
+              quizId={quiz.id}
+              quizDefaultType={quiz.type}
+              quizDefaultPoints={quiz.settings.defaultPoints}
+              question={question}
+              index={index}
+              totalQuestions={quiz.questions.length}
+              isEditing={editingQuestionId === question.id}
+              isUpdating={updateQuestionMutation.isPending}
+              updateError={updateQuestionMutation.error}
+              isReordering={reorderMutation.isPending}
+              isDeleting={deleteQuestionMutation.isPending}
+              onStartEdit={() => {
+                updateQuestionMutation.reset()
+                setEditingQuestionId(question.id)
+              }}
+              onCancelEdit={() => {
+                updateQuestionMutation.reset()
+                setEditingQuestionId(null)
+              }}
+              onUpdate={(req) => handleUpdateQuestion(question.id, req)}
+              onMove={(delta) => handleMoveQuestion(index, delta)}
+              onDelete={() => handleDeleteQuestion(question)}
+            />
+          ))}
         </ol>
       )}
     </section>
