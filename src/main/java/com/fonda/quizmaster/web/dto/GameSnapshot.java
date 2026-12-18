@@ -14,11 +14,17 @@ public record GameSnapshot(
         GamePhase phase,
         Integer questionIndex,
         int questionCount,
+        String currentCategoryName,
+        List<Integer> pointScale,
+        boolean strictShape,
+        List<BoardCategoryView> board,
         List<TeamState> teams,
         QuestionView currentQuestion,
         int seq) {
 
     public GameSnapshot {
+        pointScale = pointScale == null ? List.of() : List.copyOf(pointScale);
+        board = board == null ? List.of() : List.copyOf(board);
         teams = teams == null ? List.of() : List.copyOf(teams);
     }
 }

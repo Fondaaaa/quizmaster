@@ -1,38 +1,57 @@
 package com.fonda.quizmaster.game;
 
-import com.fonda.quizmaster.quiz.QuestionKind;
 import com.fonda.quizmaster.quiz.Quiz;
 import com.fonda.quizmaster.quiz.QuizSettings;
 import java.util.List;
+import java.util.Optional;
 
 /** Immutable snapshot of a quiz captured in GAME_CREATED so live games and replay never drift. */
 public record QuizSnapshot(
         Long quizId,
         String name,
         String description,
-        QuestionKind type,
         QuizSettings settings,
-        List<QuestionSnapshot> questions) {
+        List<CategorySnapshot> categories) {
 
     public QuizSnapshot {
         settings = settings == null ? QuizSettings.defaults() : settings;
-        questions = questions == null ? List.of() : List.copyOf(questions);
+        categories = categories == null ? List.of() : List.copyOf(categories);
+    }
+
+    public List<QuestionSnapshot> allQuestions() {
+        return categories.stream()
+                .flatMap(c -> c.questions().stream())
+                .toList();
+    }
+
+    public Optional<CategorySnapshot> findCategoryForQuestion(Long questionId) {
+        if (questionId == null) {
+            return Optional.empty();
+        }
+        return categories.stream()
+                .filter(c -> c.questions().stream().anyMatch(q -> q.id().equals(questionId)))
+                .findFirst();
+    }
+
+    public Optional<QuestionSnapshot> findQuestion(Long questionId) {
+        if (questionId == null) {
+            return Optional.empty();
+        }
+        return categories.stream()
+                .flatMap(c -> c.questions().stream())
+                .filter(q -> q.id().equals(questionId))
+                .findFirst();
     }
 
     public static QuizSnapshot from(Quiz quiz) {
-        List<QuestionSnapshot> questionSnapshots = quiz.getCategories().stream()
-                .flatMap(c -> c.getQuestions().stream()
-                        .map(q -> QuestionSnapshot.from(q, c.getType())))
+        List<CategorySnapshot> categorySnapshots = quiz.getCategories().stream()
+                .map(CategorySnapshot::from)
                 .toList();
-        QuestionKind fallbackType = quiz.getCategories().isEmpty()
-                ? QuestionKind.MULTIPLE_CHOICE
-                : quiz.getCategories().getFirst().getType();
         return new QuizSnapshot(
                 quiz.getId(),
                 quiz.getName(),
                 quiz.getDescription(),
-                fallbackType,
                 quiz.getSettings(),
-                questionSnapshots);
+                categorySnapshots);
     }
 }

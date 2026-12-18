@@ -9,6 +9,8 @@ import com.fonda.quizmaster.types.QuestionTypeRegistry;
 import com.fonda.quizmaster.types.QuestionView;
 import com.fonda.quizmaster.web.BadRequestException;
 import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.BoardCategoryView;
+import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.GameSummary;
 import java.time.Instant;
@@ -101,7 +103,7 @@ public class GameService {
         if (state.phase() != GamePhase.LOBBY) {
             throw new BadRequestException("Game can only be started from LOBBY");
         }
-        QuestionSnapshot first = state.quiz().questions().getFirst();
+        QuestionSnapshot first = state.quiz().allQuestions().getFirst();
         GameState next = appendAndApply(game, state, new GameEventPayload.QuestionOpened(0, first.id()));
         return notifyAndReturnMaster(next);
     }
@@ -137,7 +139,7 @@ public class GameService {
             throw new BadRequestException("Can only advance from REVEAL");
         }
         int nextIndex = state.currentQuestionIndex() + 1;
-        List<QuestionSnapshot> questions = state.quiz().questions();
+        List<QuestionSnapshot> questions = state.quiz().allQuestions();
         GameEventPayload payload = nextIndex < questions.size()
                 ? new GameEventPayload.QuestionOpened(nextIndex, questions.get(nextIndex).id())
                 : new GameEventPayload.GameFinished();
@@ -274,19 +276,40 @@ public class GameService {
     }
 
     private static GameSnapshot toSnapshot(GameState state, QuestionView questionView) {
+        List<QuestionSnapshot> allQuestions = state.quiz().allQuestions();
+        String currentCategoryName = state.currentQuestionIndex() == null
+                ? null
+                : state.quiz().findCategoryForQuestion(allQuestions.get(state.currentQuestionIndex()).id())
+                        .map(CategorySnapshot::name)
+                        .orElse(null);
+
+        List<BoardCategoryView> board = state.quiz().categories().stream()
+                .map(c -> new BoardCategoryView(
+                        c.id(),
+                        c.name(),
+                        c.description(),
+                        c.questions().stream()
+                                .map(q -> new BoardTileView(q.id(), q.position(), q.points(), false))
+                                .toList()))
+                .toList();
+
         return new GameSnapshot(
                 state.gameId(),
                 state.quiz().name(),
                 state.mode(),
                 state.phase(),
                 state.currentQuestionIndex(),
-                state.quiz().questions().size(),
+                allQuestions.size(),
+                currentCategoryName,
+                state.quiz().settings().pointScale(),
+                state.quiz().settings().strictShape(),
+                board,
                 state.teams(),
                 questionView,
                 state.lastSeq());
     }
 
     private static QuestionSnapshot currentQuestion(GameState state) {
-        return state.quiz().questions().get(state.currentQuestionIndex());
+        return state.quiz().allQuestions().get(state.currentQuestionIndex());
     }
 }

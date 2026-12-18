@@ -21,7 +21,8 @@ class GameStateReducerTest {
         QuestionSnapshot q2 = new QuestionSnapshot(
                 20L, 1, QuestionKind.MULTIPLE_CHOICE, "Q2", null,
                 List.of(new McOption("a", "No", true)), 2, List.of());
-        return new QuizSnapshot(99L, "Demo", null, QuestionKind.MULTIPLE_CHOICE, QuizSettings.defaults(), List.of(q1, q2));
+        CategorySnapshot cat = new CategorySnapshot(1L, 0, "General", null, List.of(q1, q2));
+        return new QuizSnapshot(99L, "Demo", null, QuizSettings.defaults(), List.of(cat));
     }
 
     private GameEvent event(int seq, GameEventPayload payload) {

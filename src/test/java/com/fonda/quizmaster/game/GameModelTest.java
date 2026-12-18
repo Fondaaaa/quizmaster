@@ -84,13 +84,15 @@ class GameModelTest {
 
         GameState loadedState = loaded.getState();
         assertThat(loadedState).isEqualTo(state);
-        assertThat(loadedState.quiz().questions()).hasSize(2);
-        // Null question.type resolved to quiz default MULTIPLE_CHOICE
-        assertThat(loadedState.quiz().questions().get(0).type()).isEqualTo(QuestionKind.MULTIPLE_CHOICE);
-        assertThat(loadedState.quiz().questions().get(0).media())
+        assertThat(loadedState.quiz().categories()).hasSize(1);
+        assertThat(loadedState.quiz().categories().getFirst().name()).isEqualTo("Europe");
+        assertThat(loadedState.quiz().allQuestions()).hasSize(2);
+        // Null question.type resolved to category default MULTIPLE_CHOICE
+        assertThat(loadedState.quiz().allQuestions().get(0).type()).isEqualTo(QuestionKind.MULTIPLE_CHOICE);
+        assertThat(loadedState.quiz().allQuestions().get(0).media())
                 .extracting(MediaRef::role)
                 .containsExactly(MediaRole.QUESTION, MediaRole.ANSWER);
-        assertThat(loadedState.quiz().questions().get(1).type()).isEqualTo(QuestionKind.OPEN);
+        assertThat(loadedState.quiz().allQuestions().get(1).type()).isEqualTo(QuestionKind.OPEN);
     }
 
     @Test
