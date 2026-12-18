@@ -137,8 +137,7 @@ export function QuizListPage() {
                       {quiz.settings.pointScale[
                         quiz.settings.pointScale.length - 1
                       ]}{' '}
-                      ({quiz.settings.pointScale.length}
-                      {quiz.settings.strictShape ? ', strict' : ''})
+                      ({quiz.settings.pointScale.length})
                     </span>
                   )}
                   <span>

@@ -4,7 +4,6 @@ export type MediaRole = 'QUESTION' | 'ANSWER'
 
 export interface QuizSettings {
   pointScale: number[]
-  strictShape: boolean
 }
 
 export interface McOption {
@@ -162,7 +161,6 @@ export interface GameSnapshot {
   questionCount: number
   currentCategoryName: string | null
   pointScale: number[]
-  strictShape: boolean
   board: BoardCategoryView[]
   teams: TeamState[]
   currentQuestion: QuestionView | null

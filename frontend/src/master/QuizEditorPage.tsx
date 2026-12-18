@@ -282,7 +282,6 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             {quiz.settings.pointScale.length > 0 && (
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
                 Scale: {quiz.settings.pointScale.join(', ')}
-                {quiz.settings.strictShape ? ' (strict)' : ''}
               </span>
             )}
           </div>
@@ -340,7 +339,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           )}
         </div>
         <QuizForm
-          key={`${quiz.id}-${quiz.settings.pointScale.join(',')}-${String(quiz.settings.strictShape)}`}
+          key={`${quiz.id}-${quiz.settings.pointScale.join(',')}`}
           initialValues={{
             name: quiz.name,
             description: quiz.description,
@@ -372,10 +371,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         <div className="mb-6 rounded-base border border-border bg-surface p-5">
           <h3 className="mb-3 text-lg font-semibold">New Category</h3>
           <CategoryForm
-            pointsLocked={
-              quiz.settings.strictShape && quiz.settings.pointScale.length > 0
-            }
-            hasPointScale={quiz.settings.pointScale.length > 0}
+            pointsLocked={quiz.settings.pointScale.length > 0}
             submitLabel="Add Category"
             isSubmitting={createCategoryMutation.isPending}
             error={createCategoryMutation.error}
@@ -429,7 +425,6 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
               index={index}
               totalCategories={quiz.categories.length}
               pointScale={quiz.settings.pointScale}
-              strictShape={quiz.settings.strictShape}
               isUpdatingCategory={updateCategoryMutation.isPending}
               updateCategoryError={updateCategoryMutation.error}
               isReorderingCategories={reorderCategoriesMutation.isPending}

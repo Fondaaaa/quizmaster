@@ -18,7 +18,7 @@ export const PRESET_SCALES: Record<Exclude<ShapePreset, 'custom'>, number[]> = {
 export const DEFAULT_QUIZ_FORM_VALUES: QuizFormInitialValues = {
   name: '',
   description: '',
-  settings: { pointScale: [], strictShape: false },
+  settings: { pointScale: [] },
 }
 
 export function sameScale(a: number[], b: number[]): boolean {

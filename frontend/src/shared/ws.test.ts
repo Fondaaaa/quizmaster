@@ -58,7 +58,6 @@ const sampleSnapshot: GameSnapshot = {
   questionCount: 3,
   currentCategoryName: 'General',
   pointScale: [],
-  strictShape: false,
   board: [],
   teams: [{ id: 1, name: 'Blue', score: 0 }],
   currentQuestion: null,

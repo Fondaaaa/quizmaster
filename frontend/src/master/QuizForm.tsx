@@ -43,17 +43,11 @@ export function QuizForm({
   const [customScale, setCustomScale] = useState(() =>
     initialScale.length > 0 ? initialScale.join(', ') : '100, 200, 300',
   )
-  const [strictShape, setStrictShape] = useState(
-    initialValues.settings.strictShape,
-  )
   const [validationError, setValidationError] = useState<string | null>(null)
 
   function handlePresetChange(next: ShapePreset) {
     setPreset(next)
     setValidationError(null)
-    if (next === 'freeform') {
-      setStrictShape(false)
-    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -79,7 +73,6 @@ export function QuizForm({
       description: description.trim() === '' ? null : description.trim(),
       settings: {
         pointScale,
-        strictShape: pointScale.length > 0 && strictShape,
       },
     })
   }
@@ -160,24 +153,11 @@ export function QuizForm({
           </div>
         )}
 
-        {preset !== 'freeform' && (
-          <label className="flex items-start gap-2 text-sm text-text">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={strictShape}
-              onChange={(e) => setStrictShape(e.target.checked)}
-            />
-            <span>
-              <span className="font-medium">Strict grid</span>
-              <span className="block text-xs text-text-muted">
-                {strictShape
-                  ? 'Locks category length and question points to the point scale.'
-                  : 'Soft template: auto-fills default points from the scale, extra questions allowed.'}
-              </span>
-            </span>
-          </label>
-        )}
+        <p className="text-xs text-text-muted">
+          {preset === 'freeform'
+            ? 'Freeform: categories can have any number of questions with custom point values.'
+            : 'Fixed board shape: limits each category to this many questions and locks question points to the scale.'}
+        </p>
       </div>
 
       {validationError && <ErrorAlert>{validationError}</ErrorAlert>}

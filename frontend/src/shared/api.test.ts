@@ -45,7 +45,7 @@ describe('shared api client', () => {
           id: 1,
           name: 'Geography',
           description: null,
-          settings: { pointScale: [], strictShape: false },
+          settings: { pointScale: [] },
           createdAt: '2026-12-17T15:00:00Z',
           categoryCount: 1,
           questionCount: 3,
@@ -69,7 +69,7 @@ describe('shared api client', () => {
           id: 2,
           name: 'History',
           description: 'World history',
-          settings: { pointScale: [100, 200], strictShape: true },
+          settings: { pointScale: [100, 200] },
           createdAt: '2026-12-17T15:00:00Z',
           categories: [],
         },
@@ -80,7 +80,7 @@ describe('shared api client', () => {
     const created = await createQuiz({
       name: 'History',
       description: 'World history',
-      settings: { pointScale: [100, 200], strictShape: true },
+      settings: { pointScale: [100, 200] },
     })
 
     expect(created.id).toBe(2)
@@ -255,7 +255,6 @@ describe('shared api client', () => {
           questionCount: 4,
           currentCategoryName: null,
           pointScale: [],
-          strictShape: false,
           board: [],
           teams: [{ id: 1, name: 'Red', score: 0 }],
           currentQuestion: null,
@@ -293,7 +292,6 @@ describe('shared api client', () => {
       questionCount: 3,
       currentCategoryName: null,
       pointScale: [],
-      strictShape: false,
       board: [],
       teams: [],
       currentQuestion: null,

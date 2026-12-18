@@ -16,7 +16,6 @@ function makeSnapshot(
     questionCount: 2,
     currentCategoryName: phase === 'LOBBY' || phase === 'BOARD' ? null : 'General',
     pointScale: [],
-    strictShape: false,
     board: [],
     teams: [],
     currentQuestion: null,
