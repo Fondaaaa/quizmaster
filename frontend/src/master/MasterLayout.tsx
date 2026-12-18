@@ -18,6 +18,12 @@ export function MasterLayout() {
             Quizzes
           </Link>
           <Link
+            to="/master/games"
+            className="font-medium text-text-muted no-underline hover:text-accent"
+          >
+            Games
+          </Link>
+          <Link
             to="/play"
             className="font-medium text-text-muted no-underline hover:text-accent"
           >
