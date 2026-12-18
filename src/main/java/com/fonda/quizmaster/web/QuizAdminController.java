@@ -81,18 +81,6 @@ public class QuizAdminController {
         return quizService.addQuestionToCategory(categoryId, body);
     }
 
-    @PutMapping("/categories/{categoryId}/order")
-    public CategoryDetail reorderCategoryQuestions(
-            @PathVariable Long categoryId, @Valid @RequestBody OrderRequest body) {
-        return quizService.reorderCategoryQuestions(categoryId, body.questionIds());
-    }
-
-    @PostMapping("/quizzes/{id}/questions")
-    @ResponseStatus(HttpStatus.CREATED)
-    public QuestionResponse addQuestion(@PathVariable Long id, @Valid @RequestBody QuestionRequest body) {
-        return quizService.addQuestion(id, body);
-    }
-
     @PutMapping("/questions/{id}")
     public QuestionResponse updateQuestion(@PathVariable Long id, @Valid @RequestBody QuestionRequest body) {
         return quizService.updateQuestion(id, body);
@@ -104,8 +92,9 @@ public class QuizAdminController {
         quizService.deleteQuestion(id);
     }
 
-    @PutMapping("/quizzes/{id}/order")
-    public QuizDetail reorderQuestions(@PathVariable Long id, @Valid @RequestBody OrderRequest body) {
-        return quizService.reorder(id, body.questionIds());
+    @PutMapping("/categories/{categoryId}/order")
+    public CategoryDetail reorderCategoryQuestions(
+            @PathVariable Long categoryId, @Valid @RequestBody OrderRequest body) {
+        return quizService.reorderCategoryQuestions(categoryId, body.questionIds());
     }
 }

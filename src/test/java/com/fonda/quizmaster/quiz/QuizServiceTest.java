@@ -23,6 +23,7 @@ class QuizServiceTest {
 
     @Autowired QuizService service;
     @Autowired QuizRepository quizzes;
+    @Autowired CategoryRepository categories;
     @Autowired QuestionRepository questions;
 
     @BeforeEach
@@ -32,20 +33,15 @@ class QuizServiceTest {
 
     @Test
     void createUpdateListAndDeleteQuiz() {
-        QuizDetail created = service.createQuiz(
-                new QuizRequest("Geo", "Capitals", QuestionKind.MULTIPLE_CHOICE, new QuizSettings(3)));
+        QuizDetail created = service.createQuiz(new QuizRequest("Geo", "Capitals", null));
         assertThat(created.id()).isNotNull();
-        assertThat(created.settings().defaultPoints()).isEqualTo(3);
 
-        QuizDetail updated = service.updateQuiz(
-                created.id(),
-                new QuizRequest("World Geo", "Updated", QuestionKind.OPEN, new QuizSettings(5)));
+        QuizDetail updated = service.updateQuiz(created.id(), new QuizRequest("World Geo", "Updated", null));
         assertThat(updated.name()).isEqualTo("World Geo");
-        assertThat(updated.type()).isEqualTo(QuestionKind.OPEN);
-        assertThat(updated.settings().defaultPoints()).isEqualTo(5);
 
         List<QuizSummary> list = service.listQuizzes();
         assertThat(list).hasSize(1);
+        assertThat(list.getFirst().categoryCount()).isZero();
         assertThat(list.getFirst().questionCount()).isZero();
 
         service.deleteQuiz(created.id());
@@ -54,120 +50,8 @@ class QuizServiceTest {
     }
 
     @Test
-    void addQuestionsAppliesDefaultPointsAndSequentialPositions() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Geo", null, QuestionKind.MULTIPLE_CHOICE, new QuizSettings(2)));
-
-        QuestionResponse q0 = service.addQuestion(quiz.id(), new QuestionRequest(
-                "Capital of France?",
-                null,
-                "Paris is the capital.",
-                List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)),
-                null));
-        QuestionResponse q1 = service.addQuestion(quiz.id(), new QuestionRequest(
-                "Capital of Italy?",
-                QuestionKind.OPEN,
-                null,
-                List.of(new McOption("a", "Rome", true)),
-                5));
-
-        assertThat(q0.position()).isEqualTo(0);
-        assertThat(q0.points()).isEqualTo(2);
-        assertThat(q1.position()).isEqualTo(1);
-        assertThat(q1.points()).isEqualTo(5);
-
-        assertThat(service.listQuizzes().getFirst().questionCount()).isEqualTo(2);
-    }
-
-    @Test
-    void deleteMiddleQuestionRepacksPositions() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Math", null, QuestionKind.OPEN, null));
-        QuestionResponse q0 = service.addQuestion(quiz.id(), new QuestionRequest("Q0", null, null, List.of(), null));
-        QuestionResponse q1 = service.addQuestion(quiz.id(), new QuestionRequest("Q1", null, null, List.of(), null));
-        QuestionResponse q2 = service.addQuestion(quiz.id(), new QuestionRequest("Q2", null, null, List.of(), null));
-
-        service.deleteQuestion(q1.id());
-
-        QuizDetail reloaded = service.getQuiz(quiz.id());
-        assertThat(reloaded.questions()).extracting(QuestionResponse::id)
-                .containsExactly(q0.id(), q2.id());
-        assertThat(reloaded.questions()).extracting(QuestionResponse::position)
-                .containsExactly(0, 1);
-    }
-
-    @Test
-    void reorderValidAndInvalid() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("History", null, QuestionKind.OPEN, null));
-        QuestionResponse q0 = service.addQuestion(quiz.id(), new QuestionRequest("Q0", null, null, List.of(), null));
-        QuestionResponse q1 = service.addQuestion(quiz.id(), new QuestionRequest("Q1", null, null, List.of(), null));
-        QuestionResponse q2 = service.addQuestion(quiz.id(), new QuestionRequest("Q2", null, null, List.of(), null));
-
-        QuizDetail reordered = service.reorder(quiz.id(), List.of(q2.id(), q0.id(), q1.id()));
-        assertThat(reordered.questions()).extracting(QuestionResponse::id)
-                .containsExactly(q2.id(), q0.id(), q1.id());
-        assertThat(reordered.questions()).extracting(QuestionResponse::position)
-                .containsExactly(0, 1, 2);
-
-        QuizDetail reloaded = service.getQuiz(quiz.id());
-        assertThat(reloaded.questions()).extracting(QuestionResponse::id)
-                .containsExactly(q2.id(), q0.id(), q1.id());
-
-        // Missing id
-        assertThatThrownBy(() -> service.reorder(quiz.id(), List.of(q0.id(), q1.id())))
-                .isInstanceOf(BadRequestException.class);
-        // Duplicate id
-        assertThatThrownBy(() -> service.reorder(quiz.id(), List.of(q0.id(), q0.id(), q1.id())))
-                .isInstanceOf(BadRequestException.class);
-        // Extra unknown id
-        assertThatThrownBy(() -> service.reorder(quiz.id(), List.of(q0.id(), q1.id(), 99999L)))
-                .isInstanceOf(BadRequestException.class);
-    }
-
-    @Test
-    void updateQuestionAndRejectDuplicateOptionIds() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Science", null, QuestionKind.MULTIPLE_CHOICE, new QuizSettings(2)));
-        QuestionResponse q = service.addQuestion(quiz.id(), new QuestionRequest(
-                "H2O?", null, null, List.of(new McOption("a", "Water", true)), null));
-
-        QuestionResponse updated = service.updateQuestion(q.id(), new QuestionRequest(
-                "What is H2O?",
-                QuestionKind.OPEN,
-                "Chemical formula",
-                List.of(new McOption("a", "Water", true), new McOption("b", "H2O", true)),
-                4));
-        assertThat(updated.text()).isEqualTo("What is H2O?");
-        assertThat(updated.type()).isEqualTo(QuestionKind.OPEN);
-        assertThat(updated.points()).isEqualTo(4);
-        assertThat(updated.options()).hasSize(2);
-
-        assertThatThrownBy(() -> service.addQuestion(quiz.id(), new QuestionRequest(
-                "Dup",
-                null,
-                null,
-                List.of(new McOption("a", "One", true), new McOption("a", "Two", false)),
-                null)))
-                .isInstanceOf(BadRequestException.class);
-    }
-
-    @Test
-    void deleteQuizCascadesToQuestions() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Temp", null, QuestionKind.OPEN, null));
-        service.addQuestion(quiz.id(), new QuestionRequest("Q1", null, null, List.of(), null));
-        service.addQuestion(quiz.id(), new QuestionRequest("Q2", null, null, List.of(), null));
-        assertThat(questions.count()).isEqualTo(2);
-
-        service.deleteQuiz(quiz.id());
-        assertThat(questions.count()).isZero();
-    }
-
-    @Test
     void categoryLifecycleReorderAndCategoryQuestions() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Pub Quiz", null, QuestionKind.MULTIPLE_CHOICE, null));
+        QuizDetail quiz = service.createQuiz(new QuizRequest("Pub Quiz", null, null));
         CategoryDetail c0 = service.addCategory(
                 quiz.id(), new CategoryRequest("Science", null, QuestionKind.MULTIPLE_CHOICE, 2));
         CategoryDetail c1 = service.addCategory(
@@ -198,5 +82,61 @@ class QuizServiceTest {
         QuizDetail afterDelete = service.getQuiz(quiz.id());
         assertThat(afterDelete.categories()).extracting(CategoryDetail::id).containsExactly(c1.id());
         assertThat(afterDelete.categories().getFirst().position()).isEqualTo(0);
+    }
+
+    @Test
+    void deleteMiddleQuestionRepacksPositions() {
+        QuizDetail quiz = service.createQuiz(new QuizRequest("Math", null, null));
+        CategoryDetail cat = service.addCategory(quiz.id(), new CategoryRequest("Algebra", null, QuestionKind.OPEN, 1));
+        QuestionResponse q0 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q0", null, null, List.of(), null));
+        QuestionResponse q1 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q1", null, null, List.of(), null));
+        QuestionResponse q2 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q2", null, null, List.of(), null));
+
+        service.deleteQuestion(q1.id());
+
+        List<QuestionResponse> remaining = service.getQuiz(quiz.id()).categories().getFirst().questions();
+        assertThat(remaining).extracting(QuestionResponse::id).containsExactly(q0.id(), q2.id());
+        assertThat(remaining).extracting(QuestionResponse::position).containsExactly(0, 1);
+    }
+
+    @Test
+    void updateQuestionAndRejectDuplicateOptionIds() {
+        QuizDetail quiz = service.createQuiz(new QuizRequest("Science", null, null));
+        CategoryDetail cat = service.addCategory(quiz.id(), new CategoryRequest("Chem", null, QuestionKind.MULTIPLE_CHOICE, 2));
+        QuestionResponse q = service.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "H2O?", null, null, List.of(new McOption("a", "Water", true)), null));
+
+        QuestionResponse updated = service.updateQuestion(q.id(), new QuestionRequest(
+                "What is H2O?",
+                QuestionKind.OPEN,
+                "Chemical formula",
+                List.of(new McOption("a", "Water", true), new McOption("b", "H2O", true)),
+                4));
+        assertThat(updated.text()).isEqualTo("What is H2O?");
+        assertThat(updated.type()).isEqualTo(QuestionKind.OPEN);
+        assertThat(updated.points()).isEqualTo(4);
+        assertThat(updated.options()).hasSize(2);
+
+        assertThatThrownBy(() -> service.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Dup",
+                null,
+                null,
+                List.of(new McOption("a", "One", true), new McOption("a", "Two", false)),
+                null)))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void deleteQuizCascadesToCategoriesAndQuestions() {
+        QuizDetail quiz = service.createQuiz(new QuizRequest("Temp", null, null));
+        CategoryDetail cat = service.addCategory(quiz.id(), new CategoryRequest("C1", null, QuestionKind.OPEN, 1));
+        service.addQuestionToCategory(cat.id(), new QuestionRequest("Q1", null, null, List.of(), null));
+        service.addQuestionToCategory(cat.id(), new QuestionRequest("Q2", null, null, List.of(), null));
+        assertThat(categories.count()).isEqualTo(1);
+        assertThat(questions.count()).isEqualTo(2);
+
+        service.deleteQuiz(quiz.id());
+        assertThat(categories.count()).isZero();
+        assertThat(questions.count()).isZero();
     }
 }

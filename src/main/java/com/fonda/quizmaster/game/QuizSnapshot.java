@@ -24,11 +24,14 @@ public record QuizSnapshot(
                 .flatMap(c -> c.getQuestions().stream()
                         .map(q -> QuestionSnapshot.from(q, c.getType())))
                 .toList();
+        QuestionKind fallbackType = quiz.getCategories().isEmpty()
+                ? QuestionKind.MULTIPLE_CHOICE
+                : quiz.getCategories().getFirst().getType();
         return new QuizSnapshot(
                 quiz.getId(),
                 quiz.getName(),
                 quiz.getDescription(),
-                quiz.getType(),
+                fallbackType,
                 quiz.getSettings(),
                 questionSnapshots);
     }

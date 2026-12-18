@@ -98,7 +98,7 @@ class GameWebSocketTest {
     @Test
     void broadcastsSeparatePlayerAndMasterSnapshotsOnStompCommands() throws Exception {
         QuizDetail quiz = quizService.createQuiz(
-                new QuizRequest("Capitals", null, QuestionKind.MULTIPLE_CHOICE, null));
+                new QuizRequest("Capitals", null, null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("Europe", null, QuestionKind.MULTIPLE_CHOICE, 1));
         quizService.addQuestionToCategory(cat.id(), new QuestionRequest(

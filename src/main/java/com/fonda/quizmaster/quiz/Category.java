@@ -46,9 +46,6 @@ public class Category {
 
     public void addQuestion(Question question) {
         question.setCategory(this);
-        if (this.quiz != null && question.getQuiz() == null) {
-            question.setQuiz(this.quiz);
-        }
         questions.add(question);
     }
 

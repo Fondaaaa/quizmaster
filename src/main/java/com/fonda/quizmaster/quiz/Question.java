@@ -13,16 +13,12 @@ public class Question {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "quiz_id")
-    private Quiz quiz;
-
-    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
 
     private int position;
 
-    /** Null = use the quiz's default type. */
+    /** Null = use the category's default type. */
     @Enumerated(EnumType.STRING)
     private QuestionKind type;
 
@@ -56,8 +52,6 @@ public class Question {
     }
 
     public Long getId() { return id; }
-    public Quiz getQuiz() { return quiz; }
-    void setQuiz(Quiz quiz) { this.quiz = quiz; }
     public Category getCategory() { return category; }
     void setCategory(Category category) { this.category = category; }
     public int getPosition() { return position; }

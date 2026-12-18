@@ -72,7 +72,7 @@ class MediaControllerTest {
 
     @Test
     void uploadServeAndDeleteMediaLifecycle() throws Exception {
-        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, QuestionKind.MULTIPLE_CHOICE, null));
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("Flags", null, QuestionKind.MULTIPLE_CHOICE, 1));
         QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
@@ -115,7 +115,7 @@ class MediaControllerTest {
 
     @Test
     void handlesBadRequestsNotFoundAndForbidden() throws Exception {
-        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, QuestionKind.OPEN, null));
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Geo", null, null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("General", null, QuestionKind.OPEN, 1));
         QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(

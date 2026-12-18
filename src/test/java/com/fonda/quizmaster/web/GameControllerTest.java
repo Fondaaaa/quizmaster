@@ -82,7 +82,7 @@ class GameControllerTest {
     @Test
     void fullGameLifecycleAndPlayerMediaGating() throws Exception {
         QuizDetail quiz = quizService.createQuiz(
-                new QuizRequest("Capitals", "World", QuestionKind.MULTIPLE_CHOICE, null));
+                new QuizRequest("Capitals", "World", null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("Europe", null, QuestionKind.MULTIPLE_CHOICE, 1));
         QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(

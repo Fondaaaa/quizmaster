@@ -33,7 +33,7 @@ class GameServiceTest {
     @Autowired EntityManager em;
 
     private Quiz saveQuizWithTwoMcQuestions() {
-        Quiz quiz = new Quiz("Trivia", "General knowledge", QuestionKind.MULTIPLE_CHOICE);
+        Quiz quiz = new Quiz("Trivia", "General knowledge");
         Category category = new Category("General", null, QuestionKind.MULTIPLE_CHOICE, 1);
         category.setPosition(0);
 
@@ -140,7 +140,7 @@ class GameServiceTest {
 
     @Test
     void rejectsInvalidCommandsAndEmptyQuiz() {
-        Quiz emptyQuiz = quizzes.saveAndFlush(new Quiz("Empty", null, QuestionKind.MULTIPLE_CHOICE));
+        Quiz emptyQuiz = quizzes.saveAndFlush(new Quiz("Empty", null));
         assertThatThrownBy(() -> gameService.createGame(emptyQuiz.getId(), GameMode.TEAMS))
                 .isInstanceOf(BadRequestException.class);
 

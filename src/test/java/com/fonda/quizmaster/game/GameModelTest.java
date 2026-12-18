@@ -33,7 +33,7 @@ class GameModelTest {
     @Autowired EntityManager em;
 
     private Quiz saveSampleQuiz() {
-        Quiz quiz = new Quiz("Geo", "World capitals", QuestionKind.MULTIPLE_CHOICE);
+        Quiz quiz = new Quiz("Geo", "World capitals");
         quiz.setSettings(new QuizSettings(2));
         Category category = new Category("Europe", null, QuestionKind.MULTIPLE_CHOICE, 2);
         category.setPosition(0);

@@ -52,7 +52,7 @@ public class QuizService {
     }
 
     public QuizDetail createQuiz(QuizRequest req) {
-        Quiz quiz = new Quiz(req.name(), req.description(), req.type());
+        Quiz quiz = new Quiz(req.name(), req.description());
         quiz.setSettings(req.settings() != null ? req.settings() : QuizSettings.defaults());
         return QuizDetail.from(quizzes.saveAndFlush(quiz));
     }
@@ -61,7 +61,6 @@ public class QuizService {
         Quiz quiz = findQuiz(id);
         quiz.setName(req.name());
         quiz.setDescription(req.description());
-        quiz.setType(req.type());
         if (req.settings() != null) {
             quiz.setSettings(req.settings());
         }
@@ -70,7 +69,8 @@ public class QuizService {
 
     public void deleteQuiz(Long id) {
         Quiz quiz = findQuiz(id);
-        List<String> mediaPaths = quiz.getQuestions().stream()
+        List<String> mediaPaths = quiz.getCategories().stream()
+                .flatMap(c -> c.getQuestions().stream())
                 .flatMap(q -> q.getMedia().stream())
                 .map(Media::getPath)
                 .toList();
@@ -111,7 +111,6 @@ public class QuizService {
                 .map(Media::getPath)
                 .toList();
         Quiz quiz = category.getQuiz();
-        quiz.getQuestions().removeAll(category.getQuestions());
         quiz.getCategories().remove(category);
         List<Category> remaining = quiz.getCategories();
         for (int i = 0; i < remaining.size(); i++) {
@@ -169,6 +168,37 @@ public class QuizService {
         return QuestionResponse.from(question);
     }
 
+    public QuestionResponse updateQuestion(Long id, QuestionRequest req) {
+        Question question = findQuestion(id);
+        List<McOption> options = validateOptions(req.options());
+
+        question.setText(req.text());
+        question.setType(req.type());
+        question.setExplanation(req.explanation());
+        question.setOptions(options);
+        int points = req.points() != null
+                ? req.points()
+                : question.getCategory().getDefaultPoints();
+        question.setPoints(points);
+
+        return QuestionResponse.from(questions.saveAndFlush(question));
+    }
+
+    public void deleteQuestion(Long id) {
+        Question question = findQuestion(id);
+        List<String> mediaPaths = question.getMedia().stream()
+                .map(Media::getPath)
+                .toList();
+        Category category = question.getCategory();
+        category.getQuestions().remove(question);
+        List<Question> remaining = category.getQuestions();
+        for (int i = 0; i < remaining.size(); i++) {
+            remaining.get(i).setPosition(i);
+        }
+        categories.saveAndFlush(category);
+        mediaPaths.forEach(mediaStorage::deleteQuietly);
+    }
+
     public CategoryDetail reorderCategoryQuestions(Long categoryId, List<Long> orderedQuestionIds) {
         Category category = findCategory(categoryId);
         if (orderedQuestionIds == null) {
@@ -197,96 +227,6 @@ public class QuizService {
         category.getQuestions().sort(Comparator.comparingInt(Question::getPosition));
         categories.saveAndFlush(category);
         return CategoryDetail.from(category);
-    }
-
-    public QuestionResponse addQuestion(Long quizId, QuestionRequest req) {
-        Quiz quiz = findQuiz(quizId);
-        List<McOption> options = validateOptions(req.options());
-
-        Question question = new Question(req.text(), req.type(), options);
-        question.setExplanation(req.explanation());
-        int nextPosition = quiz.getQuestions().isEmpty()
-                ? 0
-                : quiz.getQuestions().getLast().getPosition() + 1;
-        question.setPosition(nextPosition);
-        int points = req.points() != null ? req.points() : quiz.getSettings().defaultPoints();
-        question.setPoints(points);
-
-        quiz.addQuestion(question);
-        questions.saveAndFlush(question);
-        return QuestionResponse.from(question);
-    }
-
-    public QuestionResponse updateQuestion(Long id, QuestionRequest req) {
-        Question question = findQuestion(id);
-        List<McOption> options = validateOptions(req.options());
-
-        question.setText(req.text());
-        question.setType(req.type());
-        question.setExplanation(req.explanation());
-        question.setOptions(options);
-        int defaultPoints = question.getCategory() != null
-                ? question.getCategory().getDefaultPoints()
-                : question.getQuiz().getSettings().defaultPoints();
-        int points = req.points() != null ? req.points() : defaultPoints;
-        question.setPoints(points);
-
-        return QuestionResponse.from(questions.saveAndFlush(question));
-    }
-
-    public void deleteQuestion(Long id) {
-        Question question = findQuestion(id);
-        List<String> mediaPaths = question.getMedia().stream()
-                .map(Media::getPath)
-                .toList();
-        Category category = question.getCategory();
-        if (category != null) {
-            category.getQuestions().remove(question);
-            List<Question> catRemaining = category.getQuestions();
-            for (int i = 0; i < catRemaining.size(); i++) {
-                catRemaining.get(i).setPosition(i);
-            }
-        }
-        Quiz quiz = question.getQuiz();
-        quiz.getQuestions().remove(question);
-        if (category == null) {
-            List<Question> remaining = quiz.getQuestions();
-            for (int i = 0; i < remaining.size(); i++) {
-                remaining.get(i).setPosition(i);
-            }
-        }
-        quizzes.saveAndFlush(quiz);
-        mediaPaths.forEach(mediaStorage::deleteQuietly);
-    }
-
-    public QuizDetail reorder(Long quizId, List<Long> orderedQuestionIds) {
-        Quiz quiz = findQuiz(quizId);
-        if (orderedQuestionIds == null) {
-            throw new BadRequestException("Question ids are required");
-        }
-
-        Map<Long, Question> byId = new HashMap<>();
-        for (Question q : quiz.getQuestions()) {
-            byId.put(q.getId(), q);
-        }
-
-        if (orderedQuestionIds.size() != byId.size()) {
-            throw new BadRequestException("Question ids must match the quiz's questions exactly");
-        }
-
-        Set<Long> seen = new HashSet<>();
-        for (Long qId : orderedQuestionIds) {
-            if (qId == null || !byId.containsKey(qId) || !seen.add(qId)) {
-                throw new BadRequestException("Question ids must match the quiz's questions exactly");
-            }
-        }
-
-        for (int i = 0; i < orderedQuestionIds.size(); i++) {
-            byId.get(orderedQuestionIds.get(i)).setPosition(i);
-        }
-        quiz.getQuestions().sort(Comparator.comparingInt(Question::getPosition));
-        quizzes.saveAndFlush(quiz);
-        return QuizDetail.from(quiz);
     }
 
     private Quiz findQuiz(Long id) {

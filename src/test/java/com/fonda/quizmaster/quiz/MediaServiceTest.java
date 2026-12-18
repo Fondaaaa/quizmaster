@@ -55,7 +55,7 @@ class MediaServiceTest {
 
     @Test
     void uploadLoadDeleteAndRepackPositions() throws Exception {
-        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Media Quiz", null, QuestionKind.MULTIPLE_CHOICE, null));
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Media Quiz", null, null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("Images", null, QuestionKind.MULTIPLE_CHOICE, 1));
         QuestionResponse question = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
@@ -100,7 +100,7 @@ class MediaServiceTest {
 
     @Test
     void deletingQuestionAndQuizDeletesMediaFilesFromDisk() {
-        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Cascade Quiz", null, QuestionKind.OPEN, null));
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Cascade Quiz", null, null));
         CategoryDetail cat1 = quizService.addCategory(quiz.id(), new CategoryRequest("C1", null, QuestionKind.OPEN, 1));
         CategoryDetail cat2 = quizService.addCategory(quiz.id(), new CategoryRequest("C2", null, QuestionKind.OPEN, 1));
         QuestionResponse q1 = quizService.addQuestionToCategory(cat1.id(), new QuestionRequest("Q1", null, null, List.of(), null));
