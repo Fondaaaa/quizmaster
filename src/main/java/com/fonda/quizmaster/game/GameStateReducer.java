@@ -2,6 +2,7 @@ package com.fonda.quizmaster.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Pure, deterministic event folder that derives GameState from recorded game_event rows. */
 public final class GameStateReducer {
@@ -25,7 +26,7 @@ public final class GameStateReducer {
             if (state != null || seq != 1) {
                 throw new IllegalStateException("GAME_CREATED must be the first event (seq 1)");
             }
-            return new GameState(gameId, created.quiz(), created.mode(), GamePhase.LOBBY, null, List.of(), seq);
+            return new GameState(gameId, created.quiz(), created.mode(), GamePhase.LOBBY, null, Set.of(), List.of(), seq);
         }
 
         if (state == null) {
@@ -40,9 +41,10 @@ public final class GameStateReducer {
             case GameEventPayload.GameCreated _ -> throw new AssertionError("Handled above");
             case GameEventPayload.TeamCreated e -> addTeam(state, seq, e);
             case GameEventPayload.TeamRemoved e -> removeTeam(state, seq, e);
-            case GameEventPayload.QuestionOpened e -> state.withPhase(GamePhase.QUESTION_OPEN, e.questionIndex(), seq);
-            case GameEventPayload.QuestionLocked _ -> state.withPhase(GamePhase.LOCKED, state.currentQuestionIndex(), seq);
-            case GameEventPayload.Revealed _ -> state.withPhase(GamePhase.REVEAL, state.currentQuestionIndex(), seq);
+            case GameEventPayload.BoardShown _ -> state.withPhase(GamePhase.BOARD, null, seq);
+            case GameEventPayload.QuestionOpened e -> state.withOpenedQuestion(e.questionId(), seq);
+            case GameEventPayload.QuestionLocked _ -> state.withPhase(GamePhase.LOCKED, state.currentQuestionId(), seq);
+            case GameEventPayload.Revealed _ -> state.withPhase(GamePhase.REVEAL, state.currentQuestionId(), seq);
             case GameEventPayload.ScoreAdjusted e -> adjustScore(state, seq, e);
             case GameEventPayload.GameFinished _ -> state.withPhase(GamePhase.FINISHED, null, seq);
             case GameEventPayload.AnswerSubmitted _, GameEventPayload.AnswerGraded _ -> state.withSeq(seq);

@@ -36,31 +36,41 @@ class GameStateReducerTest {
                 event(2, new GameEventPayload.TeamCreated(100L, "Alpha")),
                 event(3, new GameEventPayload.TeamCreated(101L, "Beta")),
                 event(4, new GameEventPayload.TeamRemoved(101L)),
-                event(5, new GameEventPayload.QuestionOpened(0, 10L)),
-                event(6, new GameEventPayload.QuestionLocked(0, 10L)),
-                event(7, new GameEventPayload.Revealed(0, 10L)),
-                event(8, new GameEventPayload.ScoreAdjusted(100L, 2, "Correct", 10L)),
-                event(9, new GameEventPayload.TeamCreated(102L, "Latecomers")),
-                event(10, new GameEventPayload.QuestionOpened(1, 20L)),
-                event(11, new GameEventPayload.Revealed(1, 20L)),
-                event(12, new GameEventPayload.ScoreAdjusted(102L, 3, "Bonus", 20L)),
-                event(13, new GameEventPayload.ScoreAdjusted(100L, -1, "Penalty", null)),
-                event(14, new GameEventPayload.GameFinished()));
+                event(5, new GameEventPayload.BoardShown()),
+                event(6, new GameEventPayload.QuestionOpened(10L)),
+                event(7, new GameEventPayload.QuestionLocked(10L)),
+                event(8, new GameEventPayload.Revealed(10L)),
+                event(9, new GameEventPayload.ScoreAdjusted(100L, 2, "Correct", 10L)),
+                event(10, new GameEventPayload.TeamCreated(102L, "Latecomers")),
+                event(11, new GameEventPayload.BoardShown()),
+                event(12, new GameEventPayload.QuestionOpened(20L)),
+                event(13, new GameEventPayload.Revealed(20L)),
+                event(14, new GameEventPayload.ScoreAdjusted(102L, 3, "Bonus", 20L)),
+                event(15, new GameEventPayload.ScoreAdjusted(100L, -1, "Penalty", null)),
+                event(16, new GameEventPayload.GameFinished()));
 
         GameState fullReplay = GameStateReducer.replay(null, log);
 
-        GameState midSnapshot = GameStateReducer.replay(null, log.subList(0, 7));
+        GameState boardSnapshot = GameStateReducer.replay(null, log.subList(0, 5));
+        assertThat(boardSnapshot.phase()).isEqualTo(GamePhase.BOARD);
+        assertThat(boardSnapshot.status()).isEqualTo(GameStatus.RUNNING);
+        assertThat(boardSnapshot.currentQuestionId()).isNull();
+        assertThat(boardSnapshot.playedQuestionIds()).isEmpty();
+
+        GameState midSnapshot = GameStateReducer.replay(null, log.subList(0, 8));
         assertThat(midSnapshot.phase()).isEqualTo(GamePhase.REVEAL);
         assertThat(midSnapshot.status()).isEqualTo(GameStatus.RUNNING);
-        assertThat(midSnapshot.currentQuestionIndex()).isEqualTo(0);
+        assertThat(midSnapshot.currentQuestionId()).isEqualTo(10L);
+        assertThat(midSnapshot.playedQuestionIds()).containsExactly(10L);
 
-        GameState resumed = GameStateReducer.replay(midSnapshot, log.subList(7, log.size()));
+        GameState resumed = GameStateReducer.replay(midSnapshot, log.subList(8, log.size()));
         assertThat(resumed).isEqualTo(fullReplay);
 
         assertThat(fullReplay.phase()).isEqualTo(GamePhase.FINISHED);
         assertThat(fullReplay.status()).isEqualTo(GameStatus.FINISHED);
-        assertThat(fullReplay.currentQuestionIndex()).isNull();
-        assertThat(fullReplay.lastSeq()).isEqualTo(14);
+        assertThat(fullReplay.currentQuestionId()).isNull();
+        assertThat(fullReplay.playedQuestionIds()).containsExactlyInAnyOrder(10L, 20L);
+        assertThat(fullReplay.lastSeq()).isEqualTo(16);
         assertThat(fullReplay.teams()).containsExactly(
                 new TeamState(100L, "Alpha", 1),
                 new TeamState(102L, "Latecomers", 3));

@@ -15,6 +15,7 @@ import com.fonda.quizmaster.web.dto.CategoryDetail;
 import com.fonda.quizmaster.web.dto.CategoryRequest;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.QuestionRequest;
+import com.fonda.quizmaster.web.dto.QuestionResponse;
 import com.fonda.quizmaster.web.dto.QuizDetail;
 import com.fonda.quizmaster.web.dto.QuizRequest;
 import java.lang.reflect.Type;
@@ -40,6 +41,7 @@ import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 import tools.jackson.databind.JsonNode;
@@ -101,7 +103,7 @@ class GameWebSocketTest {
                 new QuizRequest("Capitals", null, null));
         CategoryDetail cat = quizService.addCategory(
                 quiz.id(), new CategoryRequest("Europe", null, QuestionKind.MULTIPLE_CHOICE, 1));
-        quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Capital of France?",
                 QuestionKind.MULTIPLE_CHOICE,
                 "Paris is on the Seine.",
@@ -140,18 +142,33 @@ class GameWebSocketTest {
 
             session.send("/app/master/games/" + gameId + "/start", new byte[0]);
 
+            String playerBoard = playerMessages.poll(5, TimeUnit.SECONDS);
+            String masterBoard = masterMessages.poll(5, TimeUnit.SECONDS);
+
+            assertThat(errors).isEmpty();
+            assertThat(playerBoard).as("phase=" + gameService.getPlayerSnapshot(gameId).phase()).isNotNull();
+            assertThat(masterBoard).isNotNull();
+            assertThat(playerBoard).doesNotContain("correct").doesNotContain("Seine");
+            assertThat(json.readTree(playerBoard).get("phase").asString()).isEqualTo("BOARD");
+            assertThat(json.readTree(playerBoard).get("seq").asInt()).isEqualTo(2);
+
+            StompHeaders selectHeaders = new StompHeaders();
+            selectHeaders.setDestination("/app/master/games/" + gameId + "/select");
+            selectHeaders.setContentType(MimeTypeUtils.APPLICATION_JSON);
+            session.send(selectHeaders, ("{\"questionId\":" + q1.id() + "}").getBytes(StandardCharsets.UTF_8));
+
             String playerOpen = playerMessages.poll(5, TimeUnit.SECONDS);
             String masterOpen = masterMessages.poll(5, TimeUnit.SECONDS);
 
             assertThat(errors).isEmpty();
-            assertThat(playerOpen).as("phase=" + gameService.getPlayerSnapshot(gameId).phase()).isNotNull();
+            assertThat(playerOpen).isNotNull();
             assertThat(masterOpen).isNotNull();
             assertThat(playerOpen).doesNotContain("correct").doesNotContain("Seine");
 
             JsonNode playerOpenJson = json.readTree(playerOpen);
             JsonNode masterOpenJson = json.readTree(masterOpen);
             assertThat(playerOpenJson.get("phase").asString()).isEqualTo("QUESTION_OPEN");
-            assertThat(playerOpenJson.get("seq").asInt()).isEqualTo(2);
+            assertThat(playerOpenJson.get("seq").asInt()).isEqualTo(3);
             assertThat(masterOpenJson.get("phase").asString()).isEqualTo("QUESTION_OPEN");
             assertThat(masterOpenJson.path("currentQuestion").path("explanation").asString())
                     .isEqualTo("Paris is on the Seine.");
@@ -161,14 +178,25 @@ class GameWebSocketTest {
             session.send("/app/master/games/" + gameId + "/reveal", new byte[0]);
 
             String playerReveal = playerMessages.poll(5, TimeUnit.SECONDS);
+            masterMessages.poll(5, TimeUnit.SECONDS);
             assertThat(playerReveal).isNotNull();
             JsonNode playerRevealJson = json.readTree(playerReveal);
             assertThat(playerRevealJson.get("phase").asString()).isEqualTo("REVEAL");
-            assertThat(playerRevealJson.get("seq").asInt()).isEqualTo(3);
+            assertThat(playerRevealJson.get("seq").asInt()).isEqualTo(4);
             assertThat(playerRevealJson.path("currentQuestion").path("explanation").asString())
                     .isEqualTo("Paris is on the Seine.");
             assertThat(playerRevealJson.path("currentQuestion").path("data").path("options").get(0)
                     .get("correct").asBoolean()).isTrue();
+
+            session.send("/app/master/games/" + gameId + "/board", new byte[0]);
+
+            String playerBackToBoard = playerMessages.poll(5, TimeUnit.SECONDS);
+            assertThat(playerBackToBoard).isNotNull();
+            JsonNode playerBackJson = json.readTree(playerBackToBoard);
+            assertThat(playerBackJson.get("phase").asString()).isEqualTo("BOARD");
+            assertThat(playerBackJson.get("seq").asInt()).isEqualTo(5);
+            assertThat(playerBackJson.get("playedCount").asInt()).isEqualTo(1);
+            assertThat(playerBackJson.get("currentQuestion").isNull()).isTrue();
         } finally {
             session.disconnect();
             client.stop();

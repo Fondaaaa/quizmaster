@@ -16,6 +16,7 @@ import com.fonda.quizmaster.quiz.QuizSettings;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,12 +64,14 @@ class GameModelTest {
 
         Game game = games.saveAndFlush(new Game(quiz.getId(), GameMode.TEAMS));
         Team alpha = teams.saveAndFlush(new Team(game.getId(), "Alpha"));
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().getFirst().getId();
         GameState state = new GameState(
                 game.getId(),
                 snapshot,
                 GameMode.TEAMS,
                 GamePhase.QUESTION_OPEN,
-                0,
+                q1Id,
+                Set.of(q1Id),
                 List.of(new TeamState(alpha.getId(), "Alpha", 2)),
                 3);
         game.setStatus(state.status());
@@ -109,11 +112,12 @@ class GameModelTest {
                 new GameEventPayload.GameCreated(snapshot, GameMode.SOLO),
                 new GameEventPayload.TeamCreated(team.getId(), "Player 1"),
                 new GameEventPayload.TeamRemoved(team.getId()),
-                new GameEventPayload.QuestionOpened(0, q1Id),
+                new GameEventPayload.BoardShown(),
+                new GameEventPayload.QuestionOpened(q1Id),
                 new GameEventPayload.AnswerSubmitted(team.getId(), q1Id, "{\"optionId\":\"a\"}"),
-                new GameEventPayload.QuestionLocked(0, q1Id),
+                new GameEventPayload.QuestionLocked(q1Id),
                 new GameEventPayload.AnswerGraded(team.getId(), q1Id, true, 2),
-                new GameEventPayload.Revealed(0, q1Id),
+                new GameEventPayload.Revealed(q1Id),
                 new GameEventPayload.ScoreAdjusted(team.getId(), 2, "Correct", q1Id),
                 new GameEventPayload.GameFinished());
 
@@ -131,7 +135,7 @@ class GameModelTest {
             assertThat(all.get(i).getPayload()).isEqualTo(payloads.get(i));
         }
 
-        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 8);
+        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 9);
         assertThat(tail).extracting(GameEvent::getType)
                 .containsExactly(GameEventType.SCORE_ADJUSTED, GameEventType.GAME_FINISHED);
     }

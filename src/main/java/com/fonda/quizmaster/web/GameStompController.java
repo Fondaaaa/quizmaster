@@ -2,6 +2,7 @@ package com.fonda.quizmaster.web;
 
 import com.fonda.quizmaster.game.GameService;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
+import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -22,6 +23,12 @@ public class GameStompController {
         gameService.start(id);
     }
 
+    @MessageMapping("/master/games/{id}/select")
+    public void selectQuestion(
+            @DestinationVariable Long id, @Valid @Payload SelectQuestionRequest body) {
+        gameService.selectQuestion(id, body.questionId());
+    }
+
     @MessageMapping("/master/games/{id}/lock")
     public void lock(@DestinationVariable Long id) {
         gameService.lock(id);
@@ -32,9 +39,9 @@ public class GameStompController {
         gameService.reveal(id);
     }
 
-    @MessageMapping("/master/games/{id}/next")
-    public void next(@DestinationVariable Long id) {
-        gameService.next(id);
+    @MessageMapping("/master/games/{id}/board")
+    public void returnToBoard(@DestinationVariable Long id) {
+        gameService.returnToBoard(id);
     }
 
     @MessageMapping("/master/games/{id}/finish")

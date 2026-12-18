@@ -4,6 +4,7 @@ public enum GameEventType {
     GAME_CREATED,
     TEAM_CREATED,
     TEAM_REMOVED,
+    BOARD_SHOWN,
     QUESTION_OPENED,
     ANSWER_SUBMITTED,
     QUESTION_LOCKED,

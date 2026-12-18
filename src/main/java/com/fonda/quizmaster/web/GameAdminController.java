@@ -4,6 +4,7 @@ import com.fonda.quizmaster.game.GameService;
 import com.fonda.quizmaster.web.dto.CreateGameRequest;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
+import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import com.fonda.quizmaster.web.dto.TeamRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,12 @@ public class GameAdminController {
         return gameService.start(id);
     }
 
+    @PostMapping("/{id}/select")
+    public GameSnapshot selectQuestion(
+            @PathVariable Long id, @Valid @RequestBody SelectQuestionRequest body) {
+        return gameService.selectQuestion(id, body.questionId());
+    }
+
     @PostMapping("/{id}/lock")
     public GameSnapshot lock(@PathVariable Long id) {
         return gameService.lock(id);
@@ -63,9 +70,9 @@ public class GameAdminController {
         return gameService.reveal(id);
     }
 
-    @PostMapping("/{id}/next")
-    public GameSnapshot next(@PathVariable Long id) {
-        return gameService.next(id);
+    @PostMapping("/{id}/board")
+    public GameSnapshot returnToBoard(@PathVariable Long id) {
+        return gameService.returnToBoard(id);
     }
 
     @PostMapping("/{id}/score")

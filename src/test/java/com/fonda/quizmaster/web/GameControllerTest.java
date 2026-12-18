@@ -91,7 +91,7 @@ class GameControllerTest {
                 "Paris is on the Seine.",
                 List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)),
                 2));
-        quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+        QuestionResponse q2 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
                 "Capital of Italy?",
                 QuestionKind.MULTIPLE_CHOICE,
                 "Rome",
@@ -152,11 +152,28 @@ class GameControllerTest {
         mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, qMedia.id()).with(fromIp(PLAYER_IP)))
                 .andExpect(status().isForbidden());
 
-        // Start game -> QUESTION_OPEN
-        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+        // Start game -> BOARD (no question text or answers leaked)
+        String boardJson = mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("BOARD"))
+                .andExpect(jsonPath("$.playedCount").value(0))
+                .andExpect(jsonPath("$.board.length()").value(1))
+                .andExpect(jsonPath("$.board[0].tiles.length()").value(2))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(false))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(boardJson).doesNotContain("Capital of France").doesNotContain("Seine");
+
+        // Select q1 -> QUESTION_OPEN
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
-                .andExpect(jsonPath("$.questionIndex").value(0))
+                .andExpect(jsonPath("$.currentQuestionId").value(q1.id()))
+                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.currentCategoryName").value("Europe"))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
                 .andExpect(jsonPath("$.currentQuestion.explanation").value("Paris is on the Seine."))
                 .andExpect(jsonPath("$.currentQuestion.media.length()").value(2));
 
@@ -221,11 +238,22 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.teams[0].score").value(2));
 
-        // Next question, then finish
-        mvc.perform(post("/api/admin/games/{id}/next", gameId).with(fromIp(MASTER_IP)))
+        // Return to board, select q2, then finish
+        mvc.perform(post("/api/admin/games/{id}/board", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("BOARD"))
+                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
+                .andExpect(jsonPath("$.board[0].tiles[1].played").value(false));
+
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q2.id() + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
-                .andExpect(jsonPath("$.questionIndex").value(1));
+                .andExpect(jsonPath("$.currentQuestionId").value(q2.id()))
+                .andExpect(jsonPath("$.playedCount").value(2));
 
         mvc.perform(post("/api/admin/games/{id}/finish", gameId).with(fromIp(MASTER_IP)))
                 .andExpect(status().isOk())
@@ -267,6 +295,13 @@ class GameControllerTest {
                         .with(fromIp(MASTER_IP))
                         .contentType(APPLICATION_JSON)
                         .content("{\"teamId\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+
+        mvc.perform(post("/api/admin/games/1/select")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("validation_failed"));
 

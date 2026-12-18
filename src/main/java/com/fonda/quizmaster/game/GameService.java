@@ -103,8 +103,23 @@ public class GameService {
         if (state.phase() != GamePhase.LOBBY) {
             throw new BadRequestException("Game can only be started from LOBBY");
         }
-        QuestionSnapshot first = state.quiz().allQuestions().getFirst();
-        GameState next = appendAndApply(game, state, new GameEventPayload.QuestionOpened(0, first.id()));
+        GameState next = appendAndApply(game, state, new GameEventPayload.BoardShown());
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot selectQuestion(Long gameId, Long questionId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.BOARD) {
+            throw new BadRequestException("Questions can only be selected from BOARD");
+        }
+        if (state.quiz().findQuestion(questionId).isEmpty()) {
+            throw new NotFoundException("Question not found in this game: " + questionId);
+        }
+        if (state.playedQuestionIds().contains(questionId)) {
+            throw new BadRequestException("Question has already been played: " + questionId);
+        }
+        GameState next = appendAndApply(game, state, new GameEventPayload.QuestionOpened(questionId));
         return notifyAndReturnMaster(next);
     }
 
@@ -114,9 +129,7 @@ public class GameService {
         if (state.phase() != GamePhase.QUESTION_OPEN) {
             throw new BadRequestException("Question can only be locked from QUESTION_OPEN");
         }
-        QuestionSnapshot current = currentQuestion(state);
-        GameState next = appendAndApply(
-                game, state, new GameEventPayload.QuestionLocked(state.currentQuestionIndex(), current.id()));
+        GameState next = appendAndApply(game, state, new GameEventPayload.QuestionLocked(state.currentQuestionId()));
         return notifyAndReturnMaster(next);
     }
 
@@ -126,24 +139,17 @@ public class GameService {
         if (state.phase() != GamePhase.QUESTION_OPEN && state.phase() != GamePhase.LOCKED) {
             throw new BadRequestException("Question can only be revealed from QUESTION_OPEN or LOCKED");
         }
-        QuestionSnapshot current = currentQuestion(state);
-        GameState next = appendAndApply(
-                game, state, new GameEventPayload.Revealed(state.currentQuestionIndex(), current.id()));
+        GameState next = appendAndApply(game, state, new GameEventPayload.Revealed(state.currentQuestionId()));
         return notifyAndReturnMaster(next);
     }
 
-    public GameSnapshot next(Long gameId) {
+    public GameSnapshot returnToBoard(Long gameId) {
         Game game = loadGame(gameId);
         GameState state = resumeState(game);
         if (state.phase() != GamePhase.REVEAL) {
-            throw new BadRequestException("Can only advance from REVEAL");
+            throw new BadRequestException("Can only return to board from REVEAL");
         }
-        int nextIndex = state.currentQuestionIndex() + 1;
-        List<QuestionSnapshot> questions = state.quiz().allQuestions();
-        GameEventPayload payload = nextIndex < questions.size()
-                ? new GameEventPayload.QuestionOpened(nextIndex, questions.get(nextIndex).id())
-                : new GameEventPayload.GameFinished();
-        GameState next = appendAndApply(game, state, payload);
+        GameState next = appendAndApply(game, state, new GameEventPayload.BoardShown());
         return notifyAndReturnMaster(next);
     }
 
@@ -201,7 +207,7 @@ public class GameService {
     @Transactional(readOnly = true)
     public boolean isMediaVisibleToPlayers(Long gameId, Long mediaId) {
         GameState state = resumeState(loadGame(gameId));
-        if (state.currentQuestionIndex() == null) {
+        if (state.currentQuestionId() == null) {
             return false;
         }
         QuestionSnapshot current = currentQuestion(state);
@@ -256,7 +262,7 @@ public class GameService {
 
     private GameSnapshot toPlayerSnapshot(GameState state) {
         QuestionView questionView = null;
-        if (state.currentQuestionIndex() != null) {
+        if (state.currentQuestionId() != null) {
             QuestionSnapshot current = currentQuestion(state);
             QuestionType plugin = typeRegistry.get(current.type());
             PlayerViewContext ctx = new PlayerViewContext(state.phase() == GamePhase.REVEAL, state.gameId());
@@ -267,7 +273,7 @@ public class GameService {
 
     private GameSnapshot toMasterSnapshot(GameState state) {
         QuestionView questionView = null;
-        if (state.currentQuestionIndex() != null) {
+        if (state.currentQuestionId() != null) {
             QuestionSnapshot current = currentQuestion(state);
             QuestionType plugin = typeRegistry.get(current.type());
             questionView = plugin.buildMasterView(current);
@@ -277,11 +283,9 @@ public class GameService {
 
     private static GameSnapshot toSnapshot(GameState state, QuestionView questionView) {
         List<QuestionSnapshot> allQuestions = state.quiz().allQuestions();
-        String currentCategoryName = state.currentQuestionIndex() == null
-                ? null
-                : state.quiz().findCategoryForQuestion(allQuestions.get(state.currentQuestionIndex()).id())
-                        .map(CategorySnapshot::name)
-                        .orElse(null);
+        String currentCategoryName = state.quiz().findCategoryForQuestion(state.currentQuestionId())
+                .map(CategorySnapshot::name)
+                .orElse(null);
 
         List<BoardCategoryView> board = state.quiz().categories().stream()
                 .map(c -> new BoardCategoryView(
@@ -289,7 +293,11 @@ public class GameService {
                         c.name(),
                         c.description(),
                         c.questions().stream()
-                                .map(q -> new BoardTileView(q.id(), q.position(), q.points(), false))
+                                .map(q -> new BoardTileView(
+                                        q.id(),
+                                        q.position(),
+                                        q.points(),
+                                        state.playedQuestionIds().contains(q.id())))
                                 .toList()))
                 .toList();
 
@@ -298,7 +306,8 @@ public class GameService {
                 state.quiz().name(),
                 state.mode(),
                 state.phase(),
-                state.currentQuestionIndex(),
+                state.currentQuestionId(),
+                state.playedQuestionIds().size(),
                 allQuestions.size(),
                 currentCategoryName,
                 state.quiz().settings().pointScale(),
@@ -310,6 +319,8 @@ public class GameService {
     }
 
     private static QuestionSnapshot currentQuestion(GameState state) {
-        return state.quiz().allQuestions().get(state.currentQuestionIndex());
+        return state.quiz().findQuestion(state.currentQuestionId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Active question not found in quiz snapshot: " + state.currentQuestionId()));
     }
 }
