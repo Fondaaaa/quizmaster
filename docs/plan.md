@@ -45,9 +45,9 @@ Scoring (v1): fully master-controlled. The master awards or adjusts points per t
 
 ## Steps
 1. Schema and entities, plus quiz/question CRUD and media upload (done). Split: 1.1 model (done), 1.2 `RoleResolver` + admin guard + quiz/question CRUD (`docs/step1.2-plan.md`, done), 1.3 media (done). `/media/{id}` is master-only; in step 2 players fetch allowed media via `/api/games/{gameId}/media/{mediaId}` (question media once open, answer media only after reveal).
-2. Core engine: game lifecycle, WebSocket, state snapshots, plus backend `MultipleChoiceType` (`docs/step2-plan.md`).
+2. Core engine: game lifecycle, WebSocket, state snapshots, plus backend `MultipleChoiceType` and `OpenType` (`docs/step2-plan.md`, done).
 3. `MULTIPLE_CHOICE` frontend renderer and end-to-end check.
-4. `OPEN` type, judged by the master.
+4. `OPEN` frontend renderer (backend `OpenType` done).
 5. Player UI: game list, join, team pick. Then the master UI: quiz editor and game control.
 
 ## Open questions
