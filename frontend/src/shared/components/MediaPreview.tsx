@@ -1,7 +1,7 @@
 import type { MediaResponse } from '../types'
 
 interface MediaPreviewProps {
-  media: MediaResponse
+  media: Pick<MediaResponse, 'kind' | 'role' | 'url'>
 }
 
 export function MediaPreview({ media }: MediaPreviewProps) {
