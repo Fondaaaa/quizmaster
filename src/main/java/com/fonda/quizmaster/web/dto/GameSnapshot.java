@@ -17,7 +17,6 @@ public record GameSnapshot(
         int questionCount,
         String currentCategoryName,
         List<Integer> pointScale,
-        boolean strictShape,
         List<BoardCategoryView> board,
         List<TeamState> teams,
         QuestionView currentQuestion,

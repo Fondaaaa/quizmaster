@@ -189,7 +189,7 @@ class QuizAdminControllerTest {
                         .with(fromIp("127.0.0.1"))
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"name":"Bad Scale","settings":{"pointScale":[0,100],"strictShape":false}}
+                                {"name":"Bad Scale","settings":{"pointScale":[0,100]}}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("validation_failed"));

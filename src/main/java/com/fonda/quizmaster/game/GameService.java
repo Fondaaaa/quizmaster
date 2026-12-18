@@ -311,7 +311,6 @@ public class GameService {
                 allQuestions.size(),
                 currentCategoryName,
                 state.quiz().settings().pointScale(),
-                state.quiz().settings().strictShape(),
                 board,
                 state.teams(),
                 questionView,

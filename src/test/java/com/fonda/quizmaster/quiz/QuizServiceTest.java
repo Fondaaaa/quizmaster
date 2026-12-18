@@ -141,64 +141,37 @@ class QuizServiceTest {
     }
 
     @Test
-    void pointScaleSoftFallbackAndStrictEnforcement() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), false)));
+    void pointScaleEnforcesSlotLimitAndSyncsPoints() {
+        QuizDetail quiz = service.createQuiz(new QuizRequest("Jeopardy", null, QuizSettings.defaults()));
         CategoryDetail cat = service.addCategory(
                 quiz.id(), new CategoryRequest("Movies", null, QuestionKind.OPEN, 50));
 
-        QuestionResponse q0 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q1", null, null, List.of(), null));
+        // Freeform allows any count and custom/default points
+        QuestionResponse q0 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q1", null, null, List.of(), 77));
         QuestionResponse q1 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q2", null, null, List.of(), null));
-        QuestionResponse q2 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q3", null, null, List.of(), null));
-
-        assertThat(q0.points()).isEqualTo(100);
-        assertThat(q1.points()).isEqualTo(200);
-        assertThat(q2.points()).isEqualTo(50);
-
-        // Cannot turn on strictShape while category has 3 > 2 questions
-        assertThatThrownBy(() -> service.updateQuiz(
-                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), true))))
-                .isInstanceOf(BadRequestException.class);
-
-        // Remove extra question, turn on strictShape, then adding a 3rd question is rejected
-        service.deleteQuestion(q2.id());
-        QuizDetail strict = service.updateQuiz(
-                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200), true)));
-        assertThat(strict.settings().strictShape()).isTrue();
-
-        assertThatThrownBy(() -> service.addQuestionToCategory(
-                cat.id(), new QuestionRequest("Q3", null, null, List.of(), null)))
-                .isInstanceOf(BadRequestException.class);
-    }
-
-    @Test
-    void lockedPointScaleSyncsAndEnforcesPointsAcrossOperations() {
-        QuizDetail quiz = service.createQuiz(
-                new QuizRequest("Locked", null, new QuizSettings(List.of(100, 200, 300), false)));
-        CategoryDetail cat = service.addCategory(
-                quiz.id(), new CategoryRequest("Trivia", null, QuestionKind.OPEN, 50));
-
-        // Add with custom points while soft
-        QuestionResponse q0 = service.addQuestionToCategory(
-                cat.id(), new QuestionRequest("Q1", null, null, List.of(), 77));
-        QuestionResponse q1 = service.addQuestionToCategory(
-                cat.id(), new QuestionRequest("Q2", null, null, List.of(), 88));
+        QuestionResponse q2 = service.addQuestionToCategory(cat.id(), new QuestionRequest("Q3", null, null, List.of(), 88));
         assertThat(q0.points()).isEqualTo(77);
-        assertThat(q1.points()).isEqualTo(88);
+        assertThat(q1.points()).isEqualTo(50);
+        assertThat(q2.points()).isEqualTo(88);
 
-        // Enabling strictShape syncs existing questions to the pointScale
-        QuizDetail locked = service.updateQuiz(
-                quiz.id(), new QuizRequest("Locked", null, new QuizSettings(List.of(100, 200, 300), true)));
-        assertThat(locked.categories().getFirst().questions())
+        // Cannot set a 2-slot pointScale while category has 3 questions
+        assertThatThrownBy(() -> service.updateQuiz(
+                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200)))))
+                .isInstanceOf(BadRequestException.class);
+
+        // Setting a 3-slot pointScale syncs all existing questions to the scale
+        QuizDetail scaled = service.updateQuiz(
+                quiz.id(), new QuizRequest("Jeopardy", null, new QuizSettings(List.of(100, 200, 300))));
+        assertThat(scaled.categories().getFirst().questions())
                 .extracting(QuestionResponse::points)
-                .containsExactly(100, 200);
+                .containsExactly(100, 200, 300);
 
-        // Adding with custom points while locked uses the slot value
-        QuestionResponse q2 = service.addQuestionToCategory(
-                cat.id(), new QuestionRequest("Q3", null, null, List.of(), 999));
-        assertThat(q2.points()).isEqualTo(300);
+        // Adding beyond scale size is rejected
+        assertThatThrownBy(() -> service.addQuestionToCategory(
+                cat.id(), new QuestionRequest("Q4", null, null, List.of(), null)))
+                .isInstanceOf(BadRequestException.class);
 
-        // Updating with custom points while locked keeps the slot value
+        // Updating with custom points while scaled keeps the slot value
         QuestionResponse updatedQ1 = service.updateQuestion(
                 q1.id(), new QuestionRequest("Q2 edited", null, null, List.of(), 555));
         assertThat(updatedQ1.points()).isEqualTo(200);
@@ -216,5 +189,10 @@ class QuizServiceTest {
         List<QuestionResponse> remaining = service.getQuiz(quiz.id()).categories().getFirst().questions();
         assertThat(remaining).extracting(QuestionResponse::id).containsExactly(q0.id(), q1.id());
         assertThat(remaining).extracting(QuestionResponse::points).containsExactly(100, 200);
+
+        // Adding a new question with custom points while scaled uses the slot value
+        QuestionResponse added = service.addQuestionToCategory(
+                cat.id(), new QuestionRequest("Q3 new", null, null, List.of(), 999));
+        assertThat(added.points()).isEqualTo(300);
     }
 }
