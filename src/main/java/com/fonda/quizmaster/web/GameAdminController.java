@@ -3,6 +3,7 @@ package com.fonda.quizmaster.web;
 import com.fonda.quizmaster.game.GameService;
 import com.fonda.quizmaster.web.dto.CreateGameRequest;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
+import com.fonda.quizmaster.web.dto.ReturnToBoardRequest;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
 import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import com.fonda.quizmaster.web.dto.TeamRequest;
@@ -71,8 +72,10 @@ public class GameAdminController {
     }
 
     @PostMapping("/{id}/board")
-    public GameSnapshot returnToBoard(@PathVariable Long id) {
-        return gameService.returnToBoard(id);
+    public GameSnapshot returnToBoard(
+            @PathVariable Long id,
+            @RequestBody(required = false) ReturnToBoardRequest body) {
+        return gameService.returnToBoard(id, body != null && body.recordTry());
     }
 
     @PostMapping("/{id}/score")

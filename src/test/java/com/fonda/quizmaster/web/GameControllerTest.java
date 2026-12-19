@@ -171,9 +171,10 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
                 .andExpect(jsonPath("$.currentQuestionId").value(q1.id()))
-                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.playedCount").value(0))
                 .andExpect(jsonPath("$.currentCategoryName").value("Europe"))
-                .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
+                .andExpect(jsonPath("$.board[0].tiles[0].opened").value(true))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(false))
                 .andExpect(jsonPath("$.currentQuestion.explanation").value("Paris is on the Seine."))
                 .andExpect(jsonPath("$.currentQuestion.media.length()").value(2));
 
@@ -217,7 +218,10 @@ class GameControllerTest {
         // Reveal -> player view + ANSWER media now allowed
         mvc.perform(post("/api/admin/games/{id}/reveal", gameId).with(fromIp(MASTER_IP)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phase").value("REVEAL"));
+                .andExpect(jsonPath("$.phase").value("REVEAL"))
+                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
+                .andExpect(jsonPath("$.board[0].tiles[0].revealed").value(true));
 
         mvc.perform(get("/api/games/{id}", gameId).with(fromIp(PLAYER_IP)))
                 .andExpect(status().isOk())
@@ -253,7 +257,8 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("QUESTION_OPEN"))
                 .andExpect(jsonPath("$.currentQuestionId").value(q2.id()))
-                .andExpect(jsonPath("$.playedCount").value(2));
+                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[1].opened").value(true));
 
         mvc.perform(post("/api/admin/games/{id}/finish", gameId).with(fromIp(MASTER_IP)))
                 .andExpect(status().isOk())
@@ -313,5 +318,49 @@ class GameControllerTest {
         mvc.perform(get("/api/games/99999/media/1").with(fromIp(PLAYER_IP)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("not_found"));
+    }
+
+    @Test
+    void returnToBoardRecordsWrongTryAndLocksTileWhenMaxTriesReached() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest(
+                "Limited", null, new com.fonda.quizmaster.quiz.QuizSettings(List.of(100), 1, null)));
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Cat", null, QuestionKind.MULTIPLE_CHOICE, 100));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Hard?", QuestionKind.MULTIPLE_CHOICE, null,
+                List.of(new McOption("a", "Yes", true)), 100));
+
+        long gameId = json.readTree(mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/admin/games/{id}/board", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"recordTry\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("BOARD"))
+                .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[0].tries").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[0].maxTries").value(1))
+                .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
+                .andExpect(jsonPath("$.board[0].tiles[0].revealed").value(false));
+
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isBadRequest());
     }
 }

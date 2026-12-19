@@ -5,4 +5,10 @@ public record BoardTileView(
         Long questionId,
         int position,
         int points,
-        boolean played) {}
+        boolean opened,
+        boolean played,
+        boolean revealed,
+        int tries,
+        Integer maxTries,
+        boolean locked,
+        String unlockHint) {}

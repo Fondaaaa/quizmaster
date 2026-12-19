@@ -113,11 +113,17 @@ public class GameService {
         if (state.phase() != GamePhase.BOARD) {
             throw new BadRequestException("Questions can only be selected from BOARD");
         }
-        if (state.quiz().findQuestion(questionId).isEmpty()) {
-            throw new NotFoundException("Question not found in this game: " + questionId);
+        QuestionSnapshot question = state.quiz().findQuestion(questionId)
+                .orElseThrow(() -> new NotFoundException("Question not found in this game: " + questionId));
+        if (state.isRevealed(questionId)) {
+            throw new BadRequestException("Question has already been revealed: " + questionId);
         }
-        if (state.playedQuestionIds().contains(questionId)) {
-            throw new BadRequestException("Question has already been played: " + questionId);
+        if (state.isExhausted(questionId)) {
+            throw new BadRequestException("Question has no tries remaining: " + questionId);
+        }
+        if (BoardUnlockEvaluator.isLocked(state, question.position())) {
+            String hint = BoardUnlockEvaluator.unlockHint(state, question.position());
+            throw new BadRequestException("Question is locked (" + hint + "): " + questionId);
         }
         GameState next = appendAndApply(game, state, new GameEventPayload.QuestionOpened(questionId));
         return notifyAndReturnMaster(next);
@@ -144,12 +150,25 @@ public class GameService {
     }
 
     public GameSnapshot returnToBoard(Long gameId) {
+        return returnToBoard(gameId, false);
+    }
+
+    public GameSnapshot returnToBoard(Long gameId, boolean recordTry) {
         Game game = loadGame(gameId);
         GameState state = resumeState(game);
-        if (state.phase() != GamePhase.REVEAL) {
-            throw new BadRequestException("Can only return to board from REVEAL");
+        if (state.phase() != GamePhase.QUESTION_OPEN
+                && state.phase() != GamePhase.LOCKED
+                && state.phase() != GamePhase.REVEAL) {
+            throw new BadRequestException("Can only return to board from an active question");
         }
-        GameState next = appendAndApply(game, state, new GameEventPayload.BoardShown());
+        if (recordTry && state.phase() == GamePhase.REVEAL) {
+            throw new BadRequestException("Cannot record a wrong try after the question has been revealed");
+        }
+        GameState current = state;
+        if (recordTry) {
+            current = appendAndApply(game, current, new GameEventPayload.QuestionAttempted(state.currentQuestionId()));
+        }
+        GameState next = appendAndApply(game, current, new GameEventPayload.BoardShown());
         return notifyAndReturnMaster(next);
     }
 
@@ -287,6 +306,7 @@ public class GameService {
                 .map(CategorySnapshot::name)
                 .orElse(null);
 
+        Integer maxTries = state.quiz().settings().maxTries();
         List<BoardCategoryView> board = state.quiz().categories().stream()
                 .map(c -> new BoardCategoryView(
                         c.id(),
@@ -297,7 +317,13 @@ public class GameService {
                                         q.id(),
                                         q.position(),
                                         q.points(),
-                                        state.playedQuestionIds().contains(q.id())))
+                                        state.isOpened(q.id()),
+                                        state.isClosed(q.id()),
+                                        state.isRevealed(q.id()),
+                                        state.triesFor(q.id()),
+                                        maxTries,
+                                        BoardUnlockEvaluator.isLocked(state, q.position()),
+                                        BoardUnlockEvaluator.unlockHint(state, q.position())))
                                 .toList()))
                 .toList();
 
@@ -307,7 +333,7 @@ public class GameService {
                 state.mode(),
                 state.phase(),
                 state.currentQuestionId(),
-                state.playedQuestionIds().size(),
+                state.closedCount(),
                 allQuestions.size(),
                 currentCategoryName,
                 state.quiz().settings().pointScale(),

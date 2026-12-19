@@ -55,13 +55,15 @@ class GameStateReducerTest {
         assertThat(boardSnapshot.phase()).isEqualTo(GamePhase.BOARD);
         assertThat(boardSnapshot.status()).isEqualTo(GameStatus.RUNNING);
         assertThat(boardSnapshot.currentQuestionId()).isNull();
-        assertThat(boardSnapshot.playedQuestionIds()).isEmpty();
+        assertThat(boardSnapshot.openedQuestionIds()).isEmpty();
+        assertThat(boardSnapshot.revealedQuestionIds()).isEmpty();
 
         GameState midSnapshot = GameStateReducer.replay(null, log.subList(0, 8));
         assertThat(midSnapshot.phase()).isEqualTo(GamePhase.REVEAL);
         assertThat(midSnapshot.status()).isEqualTo(GameStatus.RUNNING);
         assertThat(midSnapshot.currentQuestionId()).isEqualTo(10L);
-        assertThat(midSnapshot.playedQuestionIds()).containsExactly(10L);
+        assertThat(midSnapshot.openedQuestionIds()).containsExactly(10L);
+        assertThat(midSnapshot.revealedQuestionIds()).containsExactly(10L);
 
         GameState resumed = GameStateReducer.replay(midSnapshot, log.subList(8, log.size()));
         assertThat(resumed).isEqualTo(fullReplay);
@@ -69,11 +71,36 @@ class GameStateReducerTest {
         assertThat(fullReplay.phase()).isEqualTo(GamePhase.FINISHED);
         assertThat(fullReplay.status()).isEqualTo(GameStatus.FINISHED);
         assertThat(fullReplay.currentQuestionId()).isNull();
-        assertThat(fullReplay.playedQuestionIds()).containsExactlyInAnyOrder(10L, 20L);
+        assertThat(fullReplay.openedQuestionIds()).containsExactlyInAnyOrder(10L, 20L);
+        assertThat(fullReplay.revealedQuestionIds()).containsExactlyInAnyOrder(10L, 20L);
         assertThat(fullReplay.lastSeq()).isEqualTo(16);
         assertThat(fullReplay.teams()).containsExactly(
                 new TeamState(100L, "Alpha", 1),
                 new TeamState(102L, "Latecomers", 3));
+    }
+
+    @Test
+    void replaysQuestionAttemptedAndTracksTriesAcrossRounds() {
+        List<GameEvent> log = List.of(
+                event(1, new GameEventPayload.GameCreated(twoQuestionQuiz(), GameMode.TEAMS)),
+                event(2, new GameEventPayload.BoardShown()),
+                event(3, new GameEventPayload.QuestionOpened(10L)),
+                event(4, new GameEventPayload.QuestionAttempted(10L)),
+                event(5, new GameEventPayload.BoardShown()),
+                event(6, new GameEventPayload.QuestionOpened(10L)),
+                event(7, new GameEventPayload.QuestionAttempted(10L)),
+                event(8, new GameEventPayload.BoardShown()));
+
+        GameState full = GameStateReducer.replay(null, log);
+        GameState mid = GameStateReducer.replay(null, log.subList(0, 5));
+        GameState resumed = GameStateReducer.replay(mid, log.subList(5, log.size()));
+
+        assertThat(resumed).isEqualTo(full);
+        assertThat(mid.openedQuestionIds()).containsExactly(10L);
+        assertThat(mid.revealedQuestionIds()).isEmpty();
+        assertThat(mid.triesFor(10L)).isEqualTo(1);
+        assertThat(full.triesFor(10L)).isEqualTo(2);
+        assertThat(full.revealedQuestionIds()).isEmpty();
     }
 
     @Test

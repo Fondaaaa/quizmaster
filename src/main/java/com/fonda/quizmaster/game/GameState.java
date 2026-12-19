@@ -1,22 +1,30 @@
 package com.fonda.quizmaster.game;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Cached state snapshot of a game, derived exclusively by folding game_event rows. */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record GameState(
         Long gameId,
         QuizSnapshot quiz,
         GameMode mode,
         GamePhase phase,
         Long currentQuestionId,
-        Set<Long> playedQuestionIds,
+        Set<Long> openedQuestionIds,
+        Set<Long> revealedQuestionIds,
+        Map<Long, Integer> questionTries,
         List<TeamState> teams,
         int lastSeq) {
 
     public GameState {
-        playedQuestionIds = playedQuestionIds == null ? Set.of() : Set.copyOf(playedQuestionIds);
+        openedQuestionIds = openedQuestionIds == null ? Set.of() : Set.copyOf(openedQuestionIds);
+        revealedQuestionIds = revealedQuestionIds == null ? Set.of() : Set.copyOf(revealedQuestionIds);
+        questionTries = questionTries == null ? Map.of() : Map.copyOf(questionTries);
         teams = teams == null ? List.of() : List.copyOf(teams);
     }
 
@@ -28,21 +36,72 @@ public record GameState(
         };
     }
 
+    public boolean isOpened(Long questionId) {
+        return questionId != null && openedQuestionIds.contains(questionId);
+    }
+
+    public boolean isRevealed(Long questionId) {
+        return questionId != null && revealedQuestionIds.contains(questionId);
+    }
+
+    public int triesFor(Long questionId) {
+        return questionId == null ? 0 : questionTries.getOrDefault(questionId, 0);
+    }
+
+    public boolean isExhausted(Long questionId) {
+        Integer maxTries = quiz.settings().maxTries();
+        return maxTries != null && triesFor(questionId) >= maxTries;
+    }
+
+    public boolean isClosed(Long questionId) {
+        return isRevealed(questionId) || isExhausted(questionId);
+    }
+
+    public int closedCount() {
+        return (int) quiz.allQuestions().stream()
+                .filter(q -> isClosed(q.id()))
+                .count();
+    }
+
     GameState withPhase(GamePhase nextPhase, Long nextQuestionId, int seq) {
-        return new GameState(gameId, quiz, mode, nextPhase, nextQuestionId, playedQuestionIds, teams, seq);
+        return new GameState(
+                gameId, quiz, mode, nextPhase, nextQuestionId,
+                openedQuestionIds, revealedQuestionIds, questionTries, teams, seq);
     }
 
     GameState withOpenedQuestion(Long questionId, int seq) {
-        Set<Long> nextPlayed = new HashSet<>(playedQuestionIds);
-        nextPlayed.add(questionId);
-        return new GameState(gameId, quiz, mode, GamePhase.QUESTION_OPEN, questionId, nextPlayed, teams, seq);
+        Set<Long> nextOpened = new HashSet<>(openedQuestionIds);
+        nextOpened.add(questionId);
+        return new GameState(
+                gameId, quiz, mode, GamePhase.QUESTION_OPEN, questionId,
+                nextOpened, revealedQuestionIds, questionTries, teams, seq);
+    }
+
+    GameState withAttempted(Long questionId, int seq) {
+        Map<Long, Integer> nextTries = new HashMap<>(questionTries);
+        nextTries.merge(questionId, 1, Integer::sum);
+        return new GameState(
+                gameId, quiz, mode, phase, currentQuestionId,
+                openedQuestionIds, revealedQuestionIds, nextTries, teams, seq);
+    }
+
+    GameState withRevealed(Long questionId, int seq) {
+        Set<Long> nextRevealed = new HashSet<>(revealedQuestionIds);
+        nextRevealed.add(questionId);
+        return new GameState(
+                gameId, quiz, mode, GamePhase.REVEAL, questionId,
+                openedQuestionIds, nextRevealed, questionTries, teams, seq);
     }
 
     GameState withTeams(List<TeamState> nextTeams, int seq) {
-        return new GameState(gameId, quiz, mode, phase, currentQuestionId, playedQuestionIds, nextTeams, seq);
+        return new GameState(
+                gameId, quiz, mode, phase, currentQuestionId,
+                openedQuestionIds, revealedQuestionIds, questionTries, nextTeams, seq);
     }
 
     GameState withSeq(int seq) {
-        return new GameState(gameId, quiz, mode, phase, currentQuestionId, playedQuestionIds, teams, seq);
+        return new GameState(
+                gameId, quiz, mode, phase, currentQuestionId,
+                openedQuestionIds, revealedQuestionIds, questionTries, teams, seq);
     }
 }

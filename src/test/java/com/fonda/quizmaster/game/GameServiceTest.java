@@ -12,9 +12,13 @@ import com.fonda.quizmaster.quiz.Question;
 import com.fonda.quizmaster.quiz.QuestionKind;
 import com.fonda.quizmaster.quiz.Quiz;
 import com.fonda.quizmaster.quiz.QuizRepository;
+import com.fonda.quizmaster.quiz.QuizSettings;
+import com.fonda.quizmaster.quiz.UnlockConditionKind;
+import com.fonda.quizmaster.quiz.UnlockRule;
 import com.fonda.quizmaster.types.MultipleChoiceType;
 import com.fonda.quizmaster.web.BadRequestException;
 import com.fonda.quizmaster.web.NotFoundException;
+import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -91,9 +95,10 @@ class GameServiceTest {
         assertThat(opened.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
         assertThat(opened.currentQuestionId()).isEqualTo(q1Id);
         assertThat(opened.currentCategoryName()).isEqualTo("General");
-        assertThat(opened.playedCount()).isEqualTo(1);
-        assertThat(opened.board().getFirst().tiles().get(0).played()).isTrue();
-        assertThat(opened.board().getFirst().tiles().get(1).played()).isFalse();
+        assertThat(opened.playedCount()).isZero();
+        assertThat(opened.board().getFirst().tiles().get(0).opened()).isTrue();
+        assertThat(opened.board().getFirst().tiles().get(0).played()).isFalse();
+        assertThat(opened.board().getFirst().tiles().get(1).opened()).isFalse();
 
         // Player view before reveal hides correct/explanation/answer media
         GameSnapshot playerOpen = gameService.getPlayerSnapshot(gameId);
@@ -103,7 +108,10 @@ class GameServiceTest {
         assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isFalse();
 
         // Direct QUESTION_OPEN -> REVEAL (LOCKED optional in v1)
-        gameService.reveal(gameId);
+        GameSnapshot revealed = gameService.reveal(gameId);
+        assertThat(revealed.playedCount()).isEqualTo(1);
+        assertThat(revealed.board().getFirst().tiles().get(0).played()).isTrue();
+        assertThat(revealed.board().getFirst().tiles().get(0).revealed()).isTrue();
         GameSnapshot playerRevealed = gameService.getPlayerSnapshot(gameId);
         assertThat(playerRevealed.currentQuestion().explanation()).isEqualTo("Paris since 987");
         assertThat(playerRevealed.currentQuestion().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
@@ -123,10 +131,11 @@ class GameServiceTest {
         GameSnapshot q2Open = gameService.selectQuestion(gameId, q2Id);
         assertThat(q2Open.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
         assertThat(q2Open.currentQuestionId()).isEqualTo(q2Id);
-        assertThat(q2Open.playedCount()).isEqualTo(2);
+        assertThat(q2Open.playedCount()).isEqualTo(1);
 
         gameService.lock(gameId);
-        gameService.reveal(gameId);
+        GameSnapshot q2Revealed = gameService.reveal(gameId);
+        assertThat(q2Revealed.playedCount()).isEqualTo(2);
         gameService.returnToBoard(gameId);
         GameSnapshot finished = gameService.finish(gameId);
         assertThat(finished.phase()).isEqualTo(GamePhase.FINISHED);
@@ -159,7 +168,8 @@ class GameServiceTest {
         GameSnapshot resumed = gameService.getMasterSnapshot(gameId);
         assertThat(resumed.quizName()).isEqualTo("Trivia");
         assertThat(resumed.currentQuestionId()).isEqualTo(q1Id);
-        assertThat(resumed.playedCount()).isEqualTo(1);
+        assertThat(resumed.playedCount()).isZero();
+        assertThat(resumed.board().getFirst().tiles().get(0).opened()).isTrue();
         assertThat(resumed.currentQuestion().text()).isEqualTo("Capital of France?");
         assertThat(resumed.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
         assertThat(resumed.teams()).containsExactly(new TeamState(teamId, "Solo", 5));
@@ -196,8 +206,136 @@ class GameServiceTest {
 
         gameService.selectQuestion(gameId, q1Id);
         gameService.reveal(gameId);
+        assertThatThrownBy(() -> gameService.returnToBoard(gameId, true))
+                .isInstanceOf(BadRequestException.class);
         gameService.returnToBoard(gameId);
         assertThatThrownBy(() -> gameService.selectQuestion(gameId, q1Id))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void allowsReopeningUnrevealedQuestionsUntilMaxTriesExhausted() {
+        Quiz quiz = new Quiz("Retry Quiz", null);
+        quiz.setSettings(new QuizSettings(List.of(100, 200), 2, null));
+        Category category = new Category("General", null, QuestionKind.MULTIPLE_CHOICE, 100);
+        category.setPosition(0);
+        Question q1 = new Question("Q1", null, List.of(new McOption("a", "Yes", true)));
+        q1.setPosition(0);
+        category.addQuestion(q1);
+        quiz.addCategory(category);
+        quiz = quizzes.saveAndFlush(quiz);
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId();
+
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+        gameService.start(gameId);
+
+        // Open and back out without recording a try
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot backNoTry = gameService.returnToBoard(gameId, false);
+        BoardTileView tile0 = backNoTry.board().getFirst().tiles().get(0);
+        assertThat(tile0.opened()).isTrue();
+        assertThat(tile0.played()).isFalse();
+        assertThat(tile0.tries()).isZero();
+        assertThat(tile0.maxTries()).isEqualTo(2);
+
+        // First wrong try -> still re-openable
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterTry1 = gameService.returnToBoard(gameId, true);
+        BoardTileView tile1 = afterTry1.board().getFirst().tiles().get(0);
+        assertThat(tile1.tries()).isEqualTo(1);
+        assertThat(tile1.played()).isFalse();
+        assertThat(afterTry1.playedCount()).isZero();
+
+        // Second wrong try -> exhausted, locked out of re-selection
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterTry2 = gameService.returnToBoard(gameId, true);
+        BoardTileView tile2 = afterTry2.board().getFirst().tiles().get(0);
+        assertThat(tile2.tries()).isEqualTo(2);
+        assertThat(tile2.played()).isTrue();
+        assertThat(tile2.revealed()).isFalse();
+        assertThat(afterTry2.playedCount()).isEqualTo(1);
+
+        assertThatThrownBy(() -> gameService.selectQuestion(gameId, q1Id))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void enforcesUnlockRulesForTotalScoreTeamScoreAndPositionsCleared() {
+        // 1. TOTAL_SCORE unlock rule
+        Quiz totalQuiz = saveThreeTierQuiz(new QuizSettings(
+                List.of(100, 200, 300), null, new UnlockRule(3, UnlockConditionKind.TOTAL_SCORE, 300)));
+        Long tq3Id = totalQuiz.getCategories().getFirst().getQuestions().get(2).getId();
+        Long totalGameId = gameService.createGame(totalQuiz.getId(), GameMode.TEAMS).id();
+        Long t1 = gameService.addTeam(totalGameId, "A").teams().get(0).id();
+        Long t2 = gameService.addTeam(totalGameId, "B").teams().get(1).id();
+        GameSnapshot totalBoard = gameService.start(totalGameId);
+
+        assertThat(totalBoard.board().getFirst().tiles().get(0).locked()).isFalse();
+        assertThat(totalBoard.board().getFirst().tiles().get(1).locked()).isFalse();
+        assertThat(totalBoard.board().getFirst().tiles().get(2).locked()).isTrue();
+        assertThat(totalBoard.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("300 total pts");
+        assertThatThrownBy(() -> gameService.selectQuestion(totalGameId, tq3Id))
+                .isInstanceOf(BadRequestException.class);
+
+        gameService.adjustScore(totalGameId, t1, 150, null, null);
+        GameSnapshot unlockedTotal = gameService.adjustScore(totalGameId, t2, 150, null, null);
+        assertThat(unlockedTotal.board().getFirst().tiles().get(2).locked()).isFalse();
+        assertThat(unlockedTotal.board().getFirst().tiles().get(2).unlockHint()).isNull();
+        assertThat(gameService.selectQuestion(totalGameId, tq3Id).currentQuestionId()).isEqualTo(tq3Id);
+
+        // 2. TEAM_SCORE unlock rule
+        Quiz teamQuiz = saveThreeTierQuiz(new QuizSettings(
+                List.of(100, 200, 300), null, new UnlockRule(3, UnlockConditionKind.TEAM_SCORE, 200)));
+        Long teamGameId = gameService.createGame(teamQuiz.getId(), GameMode.TEAMS).id();
+        Long s1 = gameService.addTeam(teamGameId, "A").teams().get(0).id();
+        Long s2 = gameService.addTeam(teamGameId, "B").teams().get(1).id();
+        gameService.start(teamGameId);
+
+        gameService.adjustScore(teamGameId, s1, 100, null, null);
+        GameSnapshot stillLocked = gameService.adjustScore(teamGameId, s2, 100, null, null);
+        assertThat(stillLocked.board().getFirst().tiles().get(2).locked()).isTrue();
+        assertThat(stillLocked.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("200 team pts");
+
+        GameSnapshot teamUnlocked = gameService.adjustScore(teamGameId, s1, 100, null, null);
+        assertThat(teamUnlocked.board().getFirst().tiles().get(2).locked()).isFalse();
+
+        // 3. POSITIONS_CLEARED unlock rule (works with both reveal and maxTries exhaustion)
+        Quiz posQuiz = saveThreeTierQuiz(new QuizSettings(
+                List.of(100, 200, 300), 1, new UnlockRule(3, UnlockConditionKind.POSITIONS_CLEARED, 2)));
+        Long pq1Id = posQuiz.getCategories().getFirst().getQuestions().get(0).getId();
+        Long pq2Id = posQuiz.getCategories().getFirst().getQuestions().get(1).getId();
+        Long pq3Id = posQuiz.getCategories().getFirst().getQuestions().get(2).getId();
+        Long posGameId = gameService.createGame(posQuiz.getId(), GameMode.TEAMS).id();
+        GameSnapshot posBoard = gameService.start(posGameId);
+
+        assertThat(posBoard.board().getFirst().tiles().get(2).locked()).isTrue();
+        assertThat(posBoard.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("Clear 1-2");
+
+        // Close pos 1 via reveal
+        gameService.selectQuestion(posGameId, pq1Id);
+        gameService.reveal(posGameId);
+        GameSnapshot afterP1 = gameService.returnToBoard(posGameId);
+        assertThat(afterP1.board().getFirst().tiles().get(2).locked()).isTrue();
+
+        // Close pos 2 via maxTries exhaustion -> unlocks pos 3!
+        gameService.selectQuestion(posGameId, pq2Id);
+        GameSnapshot afterP2 = gameService.returnToBoard(posGameId, true);
+        assertThat(afterP2.board().getFirst().tiles().get(2).locked()).isFalse();
+        assertThat(gameService.selectQuestion(posGameId, pq3Id).currentQuestionId()).isEqualTo(pq3Id);
+    }
+
+    private Quiz saveThreeTierQuiz(QuizSettings settings) {
+        Quiz quiz = new Quiz("Tiered", null);
+        quiz.setSettings(settings);
+        Category cat = new Category("Cat", null, QuestionKind.MULTIPLE_CHOICE, 100);
+        cat.setPosition(0);
+        for (int i = 0; i < 3; i++) {
+            Question q = new Question("Q" + (i + 1), null, List.of(new McOption("a", "A", true)));
+            q.setPosition(i);
+            q.setPoints((i + 1) * 100);
+            cat.addQuestion(q);
+        }
+        quiz.addCategory(cat);
+        return quizzes.saveAndFlush(quiz);
     }
 }

@@ -1,6 +1,7 @@
 package com.fonda.quizmaster.web;
 
 import com.fonda.quizmaster.game.GameService;
+import com.fonda.quizmaster.web.dto.ReturnToBoardRequest;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
 import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import jakarta.validation.Valid;
@@ -40,8 +41,10 @@ public class GameStompController {
     }
 
     @MessageMapping("/master/games/{id}/board")
-    public void returnToBoard(@DestinationVariable Long id) {
-        gameService.returnToBoard(id);
+    public void returnToBoard(
+            @DestinationVariable Long id,
+            @Payload(required = false) ReturnToBoardRequest body) {
+        gameService.returnToBoard(id, body != null && body.recordTry());
     }
 
     @MessageMapping("/master/games/{id}/finish")

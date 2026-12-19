@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
     @JsonSubTypes.Type(value = GameEventPayload.TeamRemoved.class, name = "TEAM_REMOVED"),
     @JsonSubTypes.Type(value = GameEventPayload.BoardShown.class, name = "BOARD_SHOWN"),
     @JsonSubTypes.Type(value = GameEventPayload.QuestionOpened.class, name = "QUESTION_OPENED"),
+    @JsonSubTypes.Type(value = GameEventPayload.QuestionAttempted.class, name = "QUESTION_ATTEMPTED"),
     @JsonSubTypes.Type(value = GameEventPayload.AnswerSubmitted.class, name = "ANSWER_SUBMITTED"),
     @JsonSubTypes.Type(value = GameEventPayload.QuestionLocked.class, name = "QUESTION_LOCKED"),
     @JsonSubTypes.Type(value = GameEventPayload.AnswerGraded.class, name = "ANSWER_GRADED"),
@@ -53,6 +54,13 @@ public sealed interface GameEventPayload {
         @Override
         public GameEventType eventType() {
             return GameEventType.QUESTION_OPENED;
+        }
+    }
+
+    record QuestionAttempted(Long questionId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.QUESTION_ATTEMPTED;
         }
     }
 

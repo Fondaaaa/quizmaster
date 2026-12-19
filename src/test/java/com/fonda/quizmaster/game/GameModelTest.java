@@ -16,6 +16,7 @@ import com.fonda.quizmaster.quiz.QuizSettings;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,8 @@ class GameModelTest {
                 GamePhase.QUESTION_OPEN,
                 q1Id,
                 Set.of(q1Id),
+                Set.of(),
+                Map.of(q1Id, 1),
                 List.of(new TeamState(alpha.getId(), "Alpha", 2)),
                 3);
         game.setStatus(state.status());
@@ -114,6 +117,7 @@ class GameModelTest {
                 new GameEventPayload.TeamRemoved(team.getId()),
                 new GameEventPayload.BoardShown(),
                 new GameEventPayload.QuestionOpened(q1Id),
+                new GameEventPayload.QuestionAttempted(q1Id),
                 new GameEventPayload.AnswerSubmitted(team.getId(), q1Id, "{\"optionId\":\"a\"}"),
                 new GameEventPayload.QuestionLocked(q1Id),
                 new GameEventPayload.AnswerGraded(team.getId(), q1Id, true, 2),
@@ -135,7 +139,7 @@ class GameModelTest {
             assertThat(all.get(i).getPayload()).isEqualTo(payloads.get(i));
         }
 
-        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 9);
+        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 10);
         assertThat(tail).extracting(GameEvent::getType)
                 .containsExactly(GameEventType.SCORE_ADJUSTED, GameEventType.GAME_FINISHED);
     }
