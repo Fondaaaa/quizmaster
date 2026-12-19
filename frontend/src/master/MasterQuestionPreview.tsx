@@ -1,0 +1,85 @@
+import { Button } from '../shared/components/Button'
+import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { QuestionViewHost } from '../shared/components/QuestionViewHost'
+import type { BoardTileView, QuestionView } from '../shared/types'
+
+interface MasterQuestionPreviewProps {
+  categoryName: string
+  tile: BoardTileView
+  question: QuestionView | null
+  isLoading: boolean
+  error: Error | null
+  isActivating: boolean
+  onBack: () => void
+  onSetActive: (questionId: number) => void
+}
+
+export function MasterQuestionPreview({
+  categoryName,
+  tile,
+  question,
+  isLoading,
+  error,
+  isActivating,
+  onBack,
+  onSetActive,
+}: MasterQuestionPreviewProps) {
+  const canActivate = !tile.played && !tile.locked
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-base border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={onBack}>
+            ← Back to Board
+          </Button>
+          <span className="inline-block rounded-lg border border-category-border bg-category px-2.5 py-1 font-display text-xs font-extrabold text-category-text">
+            {categoryName}
+          </span>
+          <span className="inline-block rounded-lg bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text">
+            {tile.points} pts
+          </span>
+          {(tile.maxTries !== null || tile.tries > 0) && (
+            <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
+              {tile.maxTries !== null
+                ? `Tries: ${tile.tries}/${tile.maxTries}`
+                : `Tries: ${tile.tries}`}
+            </span>
+          )}
+          {tile.locked && (
+            <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
+              🔒 {tile.unlockHint ?? 'Locked'}
+            </span>
+          )}
+          {tile.played && (
+            <span className="inline-block rounded-lg bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold uppercase text-text-muted">
+              {tile.revealed ? 'Played' : 'Exhausted'}
+            </span>
+          )}
+        </div>
+
+        {canActivate && (
+          <Button
+            variant="primary"
+            disabled={isActivating}
+            onClick={() => onSetActive(tile.questionId)}
+          >
+            {isActivating ? 'Activating...' : 'Set Active'}
+          </Button>
+        )}
+      </div>
+
+      {isLoading ? (
+        <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
+          Loading question preview...
+        </div>
+      ) : error ? (
+        <ErrorAlert>Failed to load question preview: {error.message}</ErrorAlert>
+      ) : question ? (
+        <QuestionViewHost question={question} phase="REVEAL" role="master" />
+      ) : (
+        <ErrorAlert>Question not found in this game.</ErrorAlert>
+      )}
+    </div>
+  )
+}

@@ -5,4 +5,5 @@ export const quizKeys = {
 
 export const gameKeys = {
   active: ['games', 'active'] as const,
+  questions: (gameId: number) => ['games', gameId, 'master-questions'] as const,
 }

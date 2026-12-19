@@ -1,7 +1,9 @@
 import { Link, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
+import { findBoardTileWithCategory } from '../shared/components/gameBoard.util'
 import { isForbiddenError } from '../shared/error.util'
 import { CONNECTION_LABELS, PHASE_LABELS } from '../shared/gameDisplay.util'
 import { useGameState } from '../shared/hooks/useGameState'
@@ -9,6 +11,7 @@ import { parsePositiveIntId } from '../shared/route.util'
 import type { ScoreAdjustmentRequest } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { GameFlowControls } from './GameFlowControls'
+import { MasterQuestionPreview } from './MasterQuestionPreview'
 import { QuestionOutcomeBar } from './QuestionOutcomeBar'
 import { TeamScorePanel } from './TeamScorePanel'
 import {
@@ -22,6 +25,7 @@ import {
   useSelectQuestion,
   useStartGame,
 } from './hooks/useGameMutations'
+import { useMasterGameQuestions } from './hooks/useMasterGameQuestions'
 
 const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
@@ -52,10 +56,14 @@ export function GameControlPage() {
 }
 
 function GameControlContent({ gameId }: { gameId: number }) {
+  const [previewQuestionId, setPreviewQuestionId] = useState<number | null>(
+    null,
+  )
   const { snapshot, isLoading, error, connectionStatus } = useGameState(
     gameId,
     'master',
   )
+  const questionsQuery = useMasterGameQuestions(gameId)
 
   const startMutation = useStartGame(gameId)
   const selectMutation = useSelectQuestion(gameId)
@@ -165,6 +173,11 @@ function GameControlContent({ gameId }: { gameId: number }) {
     adjustScoreMutation.mutate(request)
   }
 
+  const previewMatch =
+    snapshot.phase === 'BOARD'
+      ? findBoardTileWithCategory(snapshot.board, previewQuestionId)
+      : null
+
   return (
     <section className="flex flex-col gap-5">
       <div>
@@ -224,18 +237,36 @@ function GameControlContent({ gameId }: { gameId: number }) {
       />
 
       {snapshot.phase === 'BOARD' ? (
-        <div className="rounded-base border border-border bg-surface p-5">
-          <GameBoard
-            categories={snapshot.board}
-            pointScale={snapshot.pointScale}
-            activeQuestionId={snapshot.currentQuestionId}
-            disabled={flowPending}
-            onSelectTile={(questionId) => {
+        previewMatch ? (
+          <MasterQuestionPreview
+            categoryName={previewMatch.categoryName}
+            tile={previewMatch.tile}
+            question={
+              questionsQuery.data?.get(previewMatch.tile.questionId) ?? null
+            }
+            isLoading={questionsQuery.isLoading}
+            error={questionsQuery.error}
+            isActivating={flowPending}
+            onBack={() => setPreviewQuestionId(null)}
+            onSetActive={(questionId) => {
               resetFlowErrors()
-              selectMutation.mutate({ questionId })
+              selectMutation.mutate(
+                { questionId },
+                { onSuccess: () => setPreviewQuestionId(null) },
+              )
             }}
           />
-        </div>
+        ) : (
+          <div className="rounded-base border border-border bg-surface p-5">
+            <GameBoard
+              categories={snapshot.board}
+              pointScale={snapshot.pointScale}
+              activeQuestionId={snapshot.currentQuestionId}
+              disabled={flowPending}
+              onSelectAnyTile={(questionId) => setPreviewQuestionId(questionId)}
+            />
+          </div>
+        )
       ) : snapshot.currentQuestion ? (
         <QuestionViewHost
           question={snapshot.currentQuestion}

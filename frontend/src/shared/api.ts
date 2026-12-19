@@ -12,6 +12,7 @@ import type {
   PlayerQuestionDetail,
   QuestionRequest,
   QuestionResponse,
+  QuestionView,
   QuizDetail,
   QuizRequest,
   QuizSummary,
@@ -259,6 +260,12 @@ export function createGame(body: CreateGameRequest): Promise<GameSnapshot> {
 
 export function getMasterGame(gameId: number): Promise<GameSnapshot> {
   return request<GameSnapshot>(`/api/admin/games/${gameId}`)
+}
+
+export function getMasterGameQuestions(
+  gameId: number,
+): Promise<QuestionView[]> {
+  return request<QuestionView[]>(`/api/admin/games/${gameId}/questions`)
 }
 
 export function addTeam(

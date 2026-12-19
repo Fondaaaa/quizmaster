@@ -2,20 +2,32 @@ import type { BoardCategoryView, BoardTileView } from '../types'
 
 export type BoardOrientation = 'columns' | 'rows'
 
-export function findBoardTile(
+export interface BoardTileMatch {
+  categoryName: string
+  tile: BoardTileView
+}
+
+export function findBoardTileWithCategory(
   categories: BoardCategoryView[],
   questionId: number | null,
-): BoardTileView | null {
+): BoardTileMatch | null {
   if (questionId === null) {
     return null
   }
   for (const category of categories) {
     const match = category.tiles.find((tile) => tile.questionId === questionId)
     if (match) {
-      return match
+      return { categoryName: category.name, tile: match }
     }
   }
   return null
+}
+
+export function findBoardTile(
+  categories: BoardCategoryView[],
+  questionId: number | null,
+): BoardTileView | null {
+  return findBoardTileWithCategory(categories, questionId)?.tile ?? null
 }
 
 export function getDefaultOrientation(): BoardOrientation {

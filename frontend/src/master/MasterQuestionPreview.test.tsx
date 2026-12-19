@@ -1,0 +1,90 @@
+import '../types/registerAll'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import type { BoardTileView, QuestionView } from '../shared/types'
+import { MasterQuestionPreview } from './MasterQuestionPreview'
+
+function makeTile(overrides: Partial<BoardTileView> = {}): BoardTileView {
+  return {
+    questionId: 10,
+    position: 0,
+    points: 200,
+    opened: false,
+    played: false,
+    revealed: false,
+    tries: 0,
+    maxTries: 2,
+    locked: false,
+    unlockHint: null,
+    ...overrides,
+  }
+}
+
+const sampleQuestion: QuestionView = {
+  id: 10,
+  type: 'OPEN',
+  text: 'Capital of Japan?',
+  points: 200,
+  media: [],
+  explanation: 'Tokyo',
+  data: {},
+}
+
+const noop = () => {}
+
+describe('MasterQuestionPreview', () => {
+  it('shows Back to Board, Set Active, and full master question view for playable tile', () => {
+    const html = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile()}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={false}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(html).toContain('← Back to Board')
+    expect(html).toContain('Set Active')
+    expect(html).toContain('Geography')
+    expect(html).toContain('Capital of Japan?')
+    expect(html).toContain('Tokyo')
+  })
+
+  it('hides Set Active and shows lock hint for locked tile', () => {
+    const html = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile({ locked: true, unlockHint: 'Total ≥ 500' })}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={false}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(html).toContain('← Back to Board')
+    expect(html).toContain('Total ≥ 500')
+    expect(html).not.toContain('Set Active')
+  })
+
+  it('hides Set Active and shows Played badge for played tile', () => {
+    const html = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile({ opened: true, played: true, revealed: true })}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={false}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(html).toContain('Played')
+    expect(html).not.toContain('Set Active')
+  })
+})

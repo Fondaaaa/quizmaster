@@ -5,6 +5,7 @@ export interface TileCellProps {
   slot: BoardSlot
   onSelectTile?: (questionId: number) => void
   onSelectOpenedTile?: (questionId: number) => void
+  onSelectAnyTile?: (questionId: number) => void
   activeQuestionId: number | null
   disabled: boolean
 }
@@ -13,6 +14,7 @@ export function TileCell({
   slot,
   onSelectTile,
   onSelectOpenedTile,
+  onSelectAnyTile,
   activeQuestionId,
   disabled,
 }: TileCellProps) {
@@ -35,11 +37,8 @@ export function TileCell({
     const label = tile.unlockHint
       ? `${tile.points} points (locked: ${tile.unlockHint})`
       : `${tile.points} points (locked)`
-    return (
-      <div
-        aria-label={label}
-        className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-border bg-surface-subtle px-2.5 py-2 text-center text-text-muted opacity-75"
-      >
+    const content = (
+      <>
         <span className="flex items-center gap-1 font-display text-base font-extrabold">
           <span aria-hidden="true">🔒</span>
           <span>{tile.points}</span>
@@ -49,12 +48,35 @@ export function TileCell({
             {tile.unlockHint}
           </span>
         )}
+      </>
+    )
+
+    if (onSelectAnyTile) {
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={label}
+          onClick={() => onSelectAnyTile(tile.questionId)}
+          className="flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-border bg-surface-subtle px-2.5 py-2 text-center text-text-muted opacity-75 transition-all hover:not-disabled:border-accent hover:not-disabled:text-text hover:not-disabled:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {content}
+        </button>
+      )
+    }
+
+    return (
+      <div
+        aria-label={label}
+        className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-border bg-surface-subtle px-2.5 py-2 text-center text-text-muted opacity-75"
+      >
+        {content}
       </div>
     )
   }
 
   if (isLive) {
-    const onClick = onSelectOpenedTile ?? onSelectTile
+    const onClick = onSelectAnyTile ?? onSelectOpenedTile ?? onSelectTile
     const content = (
       <>
         <span className="font-display text-xl font-extrabold leading-none sm:text-2xl">
@@ -93,14 +115,16 @@ export function TileCell({
   if (tile.played) {
     const statusText = tile.revealed ? 'played' : 'exhausted'
     const ariaLabel = `${tile.points} points (${statusText})`
+    const playedClick =
+      onSelectAnyTile ?? (tile.opened ? onSelectOpenedTile : undefined)
 
-    if (onSelectOpenedTile && tile.opened) {
+    if (playedClick) {
       return (
         <button
           type="button"
           disabled={disabled}
           aria-label={ariaLabel}
-          onClick={() => onSelectOpenedTile(tile.questionId)}
+          onClick={() => playedClick(tile.questionId)}
           className="flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-border bg-surface-subtle px-3 py-2 text-text-muted opacity-65 transition-all hover:not-disabled:border-accent hover:not-disabled:text-text hover:not-disabled:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span className="font-display text-lg font-extrabold line-through">
@@ -133,8 +157,10 @@ export function TileCell({
   }
 
   const canClick =
-    Boolean(onSelectTile) || (Boolean(onSelectOpenedTile) && tile.opened)
-  const handleClick = onSelectTile ?? onSelectOpenedTile
+    Boolean(onSelectAnyTile) ||
+    Boolean(onSelectTile) ||
+    (Boolean(onSelectOpenedTile) && tile.opened)
+  const handleClick = onSelectAnyTile ?? onSelectTile ?? onSelectOpenedTile
 
   if (canClick && handleClick) {
     return (

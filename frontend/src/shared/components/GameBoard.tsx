@@ -17,6 +17,7 @@ export interface GameBoardProps {
   showLayoutToggle?: boolean
   onSelectTile?: (questionId: number) => void
   onSelectOpenedTile?: (questionId: number) => void
+  onSelectAnyTile?: (questionId: number) => void
   activeQuestionId?: number | null
   disabled?: boolean
 }
@@ -29,6 +30,7 @@ export function GameBoard({
   showLayoutToggle = true,
   onSelectTile,
   onSelectOpenedTile,
+  onSelectAnyTile,
   activeQuestionId = null,
   disabled = false,
 }: GameBoardProps) {
@@ -123,6 +125,7 @@ export function GameBoard({
                         slot={slot}
                         onSelectTile={onSelectTile}
                         onSelectOpenedTile={onSelectOpenedTile}
+                        onSelectAnyTile={onSelectAnyTile}
                         activeQuestionId={activeQuestionId}
                         disabled={disabled}
                       />
@@ -163,6 +166,7 @@ export function GameBoard({
                       slot={slot}
                       onSelectTile={onSelectTile}
                       onSelectOpenedTile={onSelectOpenedTile}
+                      onSelectAnyTile={onSelectAnyTile}
                       activeQuestionId={activeQuestionId}
                       disabled={disabled}
                     />
