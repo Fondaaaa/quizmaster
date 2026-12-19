@@ -4,6 +4,7 @@ import com.fonda.quizmaster.web.BadRequestException;
 import com.fonda.quizmaster.web.NotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,6 +85,61 @@ public class MediaStorage {
         }
 
         return new StoredMedia(allowed.kind(), generatedName);
+    }
+
+    public StoredMedia store(String filename, InputStream content) {
+        if (content == null) {
+            throw new BadRequestException("File is empty");
+        }
+
+        String ext = extractExtension(filename);
+        AllowedType allowed = ALLOWED_BY_EXT.get(ext);
+        if (allowed == null) {
+            throw new BadRequestException("Unsupported file extension: " + ext);
+        }
+
+        String generatedName = UUID.randomUUID() + "." + ext;
+        Path target = resolveSafe(generatedName);
+        long limit = maxSize.toBytes();
+        long written = 0;
+
+        try {
+            Files.createDirectories(rootDir);
+            byte[] buffer = new byte[8192];
+            try (OutputStream out = Files.newOutputStream(target)) {
+                int read;
+                while ((read = content.read(buffer)) != -1) {
+                    written += read;
+                    if (written > limit) {
+                        out.close();
+                        deleteQuietly(generatedName);
+                        throw new BadRequestException("File is too large (max " + formatSize(maxSize) + ")");
+                    }
+                    out.write(buffer, 0, read);
+                }
+            }
+        } catch (BadRequestException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            deleteQuietly(generatedName);
+            throw new UncheckedIOException("Failed to store media file", ex);
+        }
+
+        if (written == 0) {
+            deleteQuietly(generatedName);
+            throw new BadRequestException("File is empty");
+        }
+
+        return new StoredMedia(allowed.kind(), generatedName);
+    }
+
+    public MediaKind kindForFilename(String filename) {
+        String ext = extractExtension(filename);
+        AllowedType allowed = ALLOWED_BY_EXT.get(ext);
+        if (allowed == null) {
+            throw new BadRequestException("Unsupported file extension: " + ext);
+        }
+        return allowed.kind();
     }
 
     public Resource loadAsResource(String relativePath) {

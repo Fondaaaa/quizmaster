@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fonda.quizmaster.web.BadRequestException;
 import com.fonda.quizmaster.web.NotFoundException;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,51 @@ class MediaStorageTest {
         assertThatThrownBy(() -> storage.loadAsResource("sub/file.png"))
                 .isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> storage.loadAsResource("..\\secret.png"))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void storesValidStreamUnderGeneratedName() throws Exception {
+        MediaStorage storage = new MediaStorage(tempDir.toString(), DataSize.ofMegabytes(25));
+
+        byte[] audioBytes = new byte[] {1, 2, 3, 4};
+        MediaStorage.StoredMedia stored = storage.store("media/clip.MP3", new ByteArrayInputStream(audioBytes));
+
+        assertThat(stored.kind()).isEqualTo(MediaKind.AUDIO);
+        assertThat(stored.relativePath()).endsWith(".mp3").doesNotContain("clip").doesNotContain("/");
+        assertThat(storage.loadAsResource(stored.relativePath()).getContentAsByteArray()).isEqualTo(audioBytes);
+    }
+
+    @Test
+    void rejectsInvalidStreamsAndLeavesNoPartialFiles() throws Exception {
+        MediaStorage storage = new MediaStorage(tempDir.toString(), DataSize.ofBytes(4));
+
+        assertThatThrownBy(() -> storage.store("a.png", null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> storage.store("a.png", new ByteArrayInputStream(new byte[0])))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("empty");
+        assertThatThrownBy(() -> storage.store("a.png", new ByteArrayInputStream(new byte[5])))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("too large");
+        assertThatThrownBy(() -> storage.store("script.svg", new ByteArrayInputStream(new byte[] {1})))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> storage.store("noext", new ByteArrayInputStream(new byte[] {1})))
+                .isInstanceOf(BadRequestException.class);
+
+        try (var files = Files.list(tempDir)) {
+            assertThat(files.toList()).isEmpty();
+        }
+    }
+
+    @Test
+    void kindForFilenameValidatesExtension() {
+        MediaStorage storage = new MediaStorage(tempDir.toString(), DataSize.ofMegabytes(25));
+
+        assertThat(storage.kindForFilename("media/pic.WEBP")).isEqualTo(MediaKind.IMAGE);
+        assertThat(storage.kindForFilename("clip.ogg")).isEqualTo(MediaKind.AUDIO);
+        assertThat(storage.kindForFilename("vid.webm")).isEqualTo(MediaKind.VIDEO);
+        assertThatThrownBy(() -> storage.kindForFilename("bad.exe"))
                 .isInstanceOf(BadRequestException.class);
     }
 }
