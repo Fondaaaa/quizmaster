@@ -7,6 +7,8 @@ import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.ReturnToBoardRequest;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
 import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
+import com.fonda.quizmaster.web.dto.SetTurnRequest;
+import com.fonda.quizmaster.web.dto.TeamOrderRequest;
 import com.fonda.quizmaster.web.dto.TeamRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -55,6 +58,18 @@ public class GameAdminController {
     @DeleteMapping("/{id}/teams/{teamId}")
     public GameSnapshot removeTeam(@PathVariable Long id, @PathVariable Long teamId) {
         return gameService.removeTeam(id, teamId);
+    }
+
+    @PutMapping("/{id}/teams/order")
+    public GameSnapshot reorderTeams(
+            @PathVariable Long id, @Valid @RequestBody TeamOrderRequest body) {
+        return gameService.reorderTeams(id, body.teamIds());
+    }
+
+    @PostMapping("/{id}/turn")
+    public GameSnapshot setCurrentTurn(
+            @PathVariable Long id, @Valid @RequestBody SetTurnRequest body) {
+        return gameService.setCurrentTurn(id, body.teamId());
     }
 
     @PostMapping("/{id}/start")

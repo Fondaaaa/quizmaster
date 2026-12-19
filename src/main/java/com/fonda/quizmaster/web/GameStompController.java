@@ -4,6 +4,7 @@ import com.fonda.quizmaster.game.GameService;
 import com.fonda.quizmaster.web.dto.ReturnToBoardRequest;
 import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
 import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
+import com.fonda.quizmaster.web.dto.SetTurnRequest;
 import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -56,5 +57,11 @@ public class GameStompController {
     public void adjustScore(
             @DestinationVariable Long id, @Valid @Payload ScoreAdjustmentRequest body) {
         gameService.adjustScore(id, body.teamId(), body.delta(), body.reason(), body.questionId());
+    }
+
+    @MessageMapping("/master/games/{id}/turn")
+    public void setCurrentTurn(
+            @DestinationVariable Long id, @Valid @Payload SetTurnRequest body) {
+        gameService.setCurrentTurn(id, body.teamId());
     }
 }

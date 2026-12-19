@@ -471,4 +471,84 @@ class GameControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("not_found"));
     }
+
+    @Test
+    void reorderTeamsAndSetTurnEndpointsRespectRoleGuardAndState() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Turn Quiz", null, null));
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("General", null, QuestionKind.MULTIPLE_CHOICE, 10));
+        quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Q1?", QuestionKind.MULTIPLE_CHOICE, null,
+                List.of(new McOption("a", "Yes", true)), 10));
+
+        long gameId = json.readTree(mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        long t1 = json.readTree(mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Alpha\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("teams").get(0).get("id").asLong();
+
+        long t2 = json.readTree(mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Beta\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("teams").get(1).get("id").asLong();
+
+        // Players blocked on both endpoints
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/admin/games/{id}/teams/order", gameId)
+                        .with(fromIp(PLAYER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamIds\":[" + t2 + "," + t1 + "]}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/games/{id}/turn", gameId)
+                        .with(fromIp(PLAYER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamId\":" + t1 + "}"))
+                .andExpect(status().isForbidden());
+
+        // Master reorders teams in LOBBY
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/admin/games/{id}/teams/order", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamIds\":[" + t2 + "," + t1 + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teams[0].id").value(t2))
+                .andExpect(jsonPath("$.teams[1].id").value(t1));
+
+        // Start game -> Beta (first in reordered list) is active
+        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentTeamId").value(t2));
+
+        // Player snapshot also exposes currentTeamId
+        mvc.perform(get("/api/games/{id}", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentTeamId").value(t2));
+
+        // Master overrides active turn to Alpha
+        mvc.perform(post("/api/admin/games/{id}/turn", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamId\":" + t1 + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentTeamId").value(t1));
+
+        // Invalid reorder after start -> 400
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/admin/games/{id}/teams/order", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"teamIds\":[" + t1 + "," + t2 + "]}"))
+                .andExpect(status().isBadRequest());
+    }
 }

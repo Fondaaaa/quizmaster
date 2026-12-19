@@ -191,12 +191,38 @@ class GameWebSocketTest {
             session.send("/app/master/games/" + gameId + "/board", new byte[0]);
 
             String playerBackToBoard = playerMessages.poll(5, TimeUnit.SECONDS);
+            masterMessages.poll(5, TimeUnit.SECONDS);
             assertThat(playerBackToBoard).isNotNull();
             JsonNode playerBackJson = json.readTree(playerBackToBoard);
             assertThat(playerBackJson.get("phase").asString()).isEqualTo("BOARD");
             assertThat(playerBackJson.get("seq").asInt()).isEqualTo(5);
             assertThat(playerBackJson.get("playedCount").asInt()).isEqualTo(1);
             assertThat(playerBackJson.get("currentQuestion").isNull()).isTrue();
+
+            // Add two teams and override active turn over STOMP
+            GameSnapshot withAlpha = gameService.addTeam(gameId, "Alpha");
+            long alphaId = withAlpha.teams().get(0).id();
+            playerMessages.poll(5, TimeUnit.SECONDS);
+            masterMessages.poll(5, TimeUnit.SECONDS);
+
+            GameSnapshot withBeta = gameService.addTeam(gameId, "Beta");
+            long betaId = withBeta.teams().get(1).id();
+            playerMessages.poll(5, TimeUnit.SECONDS);
+            masterMessages.poll(5, TimeUnit.SECONDS);
+
+            StompHeaders turnHeaders = new StompHeaders();
+            turnHeaders.setDestination("/app/master/games/" + gameId + "/turn");
+            turnHeaders.setContentType(MimeTypeUtils.APPLICATION_JSON);
+            session.send(turnHeaders, ("{\"teamId\":" + betaId + "}").getBytes(StandardCharsets.UTF_8));
+
+            String playerTurn = playerMessages.poll(5, TimeUnit.SECONDS);
+            String masterTurn = masterMessages.poll(5, TimeUnit.SECONDS);
+            assertThat(errors).isEmpty();
+            assertThat(playerTurn).isNotNull();
+            assertThat(masterTurn).isNotNull();
+            assertThat(json.readTree(playerTurn).get("currentTeamId").asLong()).isEqualTo(betaId);
+            assertThat(json.readTree(masterTurn).get("currentTeamId").asLong()).isEqualTo(betaId);
+            assertThat(alphaId).isNotEqualTo(betaId);
         } finally {
             session.disconnect();
             client.stop();
