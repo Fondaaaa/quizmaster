@@ -16,10 +16,10 @@ export function OpenRenderer({ question }: QuestionRendererProps) {
       <MediaList items={questionMedia} />
 
       {hasAnswerBlock && (
-        <div className="flex flex-col gap-3 rounded-base border border-success/40 bg-success-bg p-4">
+        <div className="flex flex-col gap-3 rounded-xl border-l-4 border-success bg-success-bg p-4">
           {answers !== null && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide text-success">
+              <div className="font-mono text-xs font-bold uppercase tracking-wide text-success">
                 {answers.length === 1 ? 'Answer' : 'Accepted answers'}
               </div>
               {answers.length === 0 ? (
@@ -27,11 +27,11 @@ export function OpenRenderer({ question }: QuestionRendererProps) {
                   No preset answer (master judges).
                 </p>
               ) : (
-                <ul className="mt-1.5 flex list-none flex-wrap gap-2 p-0">
+                <ul className="mt-2 flex list-none flex-wrap gap-2 p-0">
                   {answers.map((answer, index) => (
                     <li
                       key={`${answer}-${index}`}
-                      className="rounded-base border border-success/30 bg-surface px-3 py-1.5 text-sm font-semibold text-text"
+                      className="rounded-xl border-2 border-success/40 bg-surface px-3 py-1.5 text-sm font-bold text-text"
                     >
                       {answer}
                     </li>
@@ -42,7 +42,9 @@ export function OpenRenderer({ question }: QuestionRendererProps) {
           )}
 
           {question.explanation && (
-            <p className="text-sm text-text">{question.explanation}</p>
+            <p className="text-sm font-semibold text-text">
+              {question.explanation}
+            </p>
           )}
           <MediaList items={answerMedia} />
         </div>

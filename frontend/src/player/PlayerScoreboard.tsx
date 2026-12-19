@@ -24,41 +24,50 @@ export function PlayerScoreboard({
         : 'Scoreboard'
 
   const topScore =
-    phase === 'FINISHED' && ordered.length > 0 ? ordered[0].score : null
+    phase !== 'LOBBY' && ordered.length > 0 && ordered[0].score > 0
+      ? ordered[0].score
+      : phase === 'FINISHED' && ordered.length > 0
+        ? ordered[0].score
+        : null
 
   return (
-    <div className="rounded-base border border-border bg-surface p-4 sm:p-5">
+    <div className="rounded-2xl border-2 border-border bg-surface p-4 shadow-[0_5px_0_var(--color-border-lip)] sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold sm:text-lg">{heading}</h2>
-        <span className="text-xs text-text-muted">
-          {teams.length} {teams.length === 1 ? entityPlural.slice(0, -1) : entityPlural}
+        <h2 className="font-display text-lg font-extrabold tracking-tight sm:text-xl">
+          {heading}
+        </h2>
+        <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-text-muted">
+          {teams.length}{' '}
+          {teams.length === 1 ? entityPlural.slice(0, -1) : entityPlural}
         </span>
       </div>
 
       {ordered.length === 0 ? (
         <p className="text-sm text-text-muted">No {entityPlural} yet.</p>
       ) : (
-        <ul className="flex list-none flex-col gap-2 p-0">
+        <ul className="flex list-none flex-col gap-2.5 p-0">
           {ordered.map((team, index) => {
             const isLeader = topScore !== null && team.score === topScore
             const rowClasses = isLeader
-              ? 'flex items-center justify-between gap-3 rounded-base border border-success/40 bg-success-bg px-3.5 py-2.5'
-              : 'flex items-center justify-between gap-3 rounded-base border border-border bg-surface-subtle/50 px-3.5 py-2.5'
+              ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-leader-border bg-leader-bg px-3.5 py-3 shadow-[0_3px_0_var(--color-category-lip)]'
+              : 'flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface-elevated px-3.5 py-3 shadow-[0_3px_0_var(--color-border-lip)]'
+
+            const rankClasses = isLeader
+              ? 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-category font-mono text-xs font-bold text-category-text'
+              : 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-subtle font-mono text-xs font-bold text-text-muted'
 
             return (
               <li key={team.id} className={rowClasses}>
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-3">
                   {phase !== 'LOBBY' && (
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-surface text-xs font-bold text-text-muted">
-                      {index + 1}
-                    </span>
+                    <span className={rankClasses}>{index + 1}</span>
                   )}
-                  <span className="truncate text-sm font-semibold text-text sm:text-base">
+                  <span className="truncate text-sm font-bold text-text sm:text-base">
                     {team.name}
                   </span>
                 </div>
-                <span className="shrink-0 text-sm font-bold text-text sm:text-base">
-                  {team.score} pts
+                <span className="shrink-0 font-mono text-base font-bold tabular-nums text-text sm:text-lg">
+                  {team.score} <span className="text-xs text-text-muted">pts</span>
                 </span>
               </li>
             )

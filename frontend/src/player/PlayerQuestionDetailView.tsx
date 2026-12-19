@@ -1,0 +1,59 @@
+import { Button } from '../shared/components/Button'
+import { QuestionViewHost } from '../shared/components/QuestionViewHost'
+import type { GamePhase, QuestionView } from '../shared/types'
+import { formatTriesLabel } from './playerGame.util'
+
+export interface PlayerQuestionDetailViewProps {
+  categoryName: string | null
+  question: QuestionView
+  phase: GamePhase
+  tries: number
+  maxTries: number | null
+  isLocked: boolean
+  onBack: () => void
+}
+
+export function PlayerQuestionDetailView({
+  categoryName,
+  question,
+  phase,
+  tries,
+  maxTries,
+  isLocked,
+  onBack,
+}: PlayerQuestionDetailViewProps) {
+  const triesLabel = formatTriesLabel(tries, maxTries)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="secondary" size="sm" onClick={onBack}>
+          ← Board
+        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {categoryName && (
+            <span className="rounded-full border-2 border-category-border bg-category px-3 py-0.5 font-display text-xs font-extrabold text-category-text">
+              {categoryName}
+            </span>
+          )}
+          {triesLabel && (
+            <span className="rounded-full border-2 border-border bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-text-muted">
+              {triesLabel}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {isLocked && (
+        <div className="rounded-xl border-2 border-border bg-surface-subtle px-4 py-2.5 text-center text-sm font-bold text-text-muted">
+          Answers locked. Waiting for reveal...
+        </div>
+      )}
+
+      <div className="rounded-2xl border-2 border-border bg-surface-elevated p-4 shadow-[0_5px_0_var(--color-border-lip)] sm:p-6">
+        <QuestionViewHost question={question} phase={phase} role="player" />
+      </div>
+    </div>
+  )
+}

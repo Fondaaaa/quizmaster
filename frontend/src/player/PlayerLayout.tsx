@@ -1,18 +1,24 @@
 import { Link, Outlet } from '@tanstack/react-router'
+import { ThemeToggle } from '../shared/components/ThemeToggle'
 
 export function PlayerLayout() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 sm:px-6">
+      <header className="flex items-center justify-between border-b-4 border-topbar-lip bg-topbar px-4 py-2.5 text-white sm:px-6">
         <Link
           to="/play"
-          className="text-lg font-bold text-text no-underline"
+          className="font-display text-lg font-extrabold tracking-tight text-white no-underline hover:text-category"
         >
           Quizmaster
         </Link>
-        <span className="text-xs font-medium text-text-muted">Player View</span>
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white/90">
+            Player
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-[760px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-[840px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
         <Outlet />
       </main>
     </div>

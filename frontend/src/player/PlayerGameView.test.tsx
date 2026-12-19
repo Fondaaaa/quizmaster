@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { GameSnapshot } from '../shared/types'
 import '../types/registerAll'
-import { PlayerGameView } from './PlayerGamePage'
+import { PlayerGameView } from './PlayerGameView'
 
 function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
   return {
@@ -73,7 +73,7 @@ describe('PlayerGameView', () => {
     expect(html.indexOf('Alpha')).toBeLessThan(html.indexOf('Beta'))
   })
 
-  it('renders read-only board in BOARD phase without interactive tile buttons', () => {
+  it('renders board tab with clickable opened tiles and non-clickable unopened tiles in BOARD phase', () => {
     const html = renderToStaticMarkup(
       <PlayerGameView
         snapshot={makeSnapshot({ phase: 'BOARD', playedCount: 1 })}
@@ -81,14 +81,17 @@ describe('PlayerGameView', () => {
       />,
     )
 
+    expect(html).toContain('Board')
+    expect(html).toContain('Scores')
+    expect(html).toContain('1/2')
     expect(html).toContain('History')
-    expect(html).toContain('1 / 2 played')
     expect(html).toContain('200 points (played)')
-    expect(html).not.toContain('>100</button>')
-    expect(html.indexOf('Beta')).toBeLessThan(html.indexOf('Alpha'))
+    // Unopened 100-point tile is not a button; opened 200-point tile is a button
+    expect(html).not.toContain('>100</span></button>')
+    expect(html).toContain('aria-label="200 points (played)"')
   })
 
-  it('renders question via QuestionViewHost in QUESTION_OPEN and LOCKED phases', () => {
+  it('auto-focuses unified question detail in QUESTION_OPEN and LOCKED phases', () => {
     const html = renderToStaticMarkup(
       <PlayerGameView
         snapshot={makeSnapshot({
@@ -115,13 +118,15 @@ describe('PlayerGameView', () => {
     )
 
     expect(html).toContain('Reconnecting')
+    expect(html).toContain('← Board')
+    expect(html).toContain('History')
     expect(html).toContain('Answers locked')
     expect(html).toContain('Which year?')
     expect(html).toContain('1969')
     expect(html).not.toContain('Correct')
   })
 
-  it('renders final standings sorted by score in FINISHED phase', () => {
+  it('auto-switches to final standings sorted by score in FINISHED phase', () => {
     const html = renderToStaticMarkup(
       <PlayerGameView
         snapshot={makeSnapshot({ phase: 'FINISHED', playedCount: 2 })}

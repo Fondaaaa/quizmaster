@@ -16,27 +16,30 @@ export function MultipleChoiceRenderer({ question }: QuestionRendererProps) {
       <MediaList items={questionMedia} />
 
       {options.length > 0 && (
-        <ul className="grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2">
+        <ul className="grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
           {options.map((option) => {
             const cardClasses =
               option.correct === true
-                ? 'flex items-center justify-between gap-3 rounded-base border border-success bg-success-bg px-4 py-3 text-text'
+                ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-success bg-success-bg px-4 py-3 text-text shadow-[0_3px_0_var(--color-success)]'
                 : option.correct === false
-                  ? 'flex items-center justify-between gap-3 rounded-base border border-border bg-surface px-4 py-3 text-text-muted opacity-75'
-                  : 'flex items-center justify-between gap-3 rounded-base border border-border bg-surface px-4 py-3 text-text'
+                  ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface px-4 py-3 text-text-muted opacity-40'
+                  : 'flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface px-4 py-3 text-text shadow-[0_3px_0_var(--color-border-lip)]'
+
+            const badgeClasses =
+              option.correct === true
+                ? 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success font-mono text-xs font-bold uppercase text-white'
+                : 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-subtle font-mono text-xs font-bold uppercase text-text'
 
             return (
               <li key={option.id} className={cardClasses}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-surface-subtle text-xs font-bold uppercase text-text">
-                    {option.id}
-                  </span>
-                  <span className="text-sm font-medium sm:text-base">
+                  <span className={badgeClasses}>{option.id}</span>
+                  <span className="text-sm font-bold sm:text-base">
                     {option.text}
                   </span>
                 </div>
                 {option.correct === true && (
-                  <span className="shrink-0 text-xs font-semibold text-success">
+                  <span className="shrink-0 rounded-full bg-success px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-white">
                     Correct
                   </span>
                 )}
@@ -47,9 +50,11 @@ export function MultipleChoiceRenderer({ question }: QuestionRendererProps) {
       )}
 
       {hasRevealExtras && (
-        <div className="flex flex-col gap-3 rounded-base border border-border bg-surface-subtle p-4">
+        <div className="flex flex-col gap-3 rounded-xl border-l-4 border-success bg-success-bg p-4">
           {question.explanation && (
-            <p className="text-sm text-text">{question.explanation}</p>
+            <p className="text-sm font-semibold text-text">
+              {question.explanation}
+            </p>
           )}
           <MediaList items={answerMedia} />
         </div>
