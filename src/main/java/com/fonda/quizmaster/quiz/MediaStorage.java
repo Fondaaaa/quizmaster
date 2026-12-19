@@ -119,6 +119,7 @@ public class MediaStorage {
                 }
             }
         } catch (BadRequestException ex) {
+            deleteQuietly(generatedName);
             throw ex;
         } catch (IOException ex) {
             deleteQuietly(generatedName);
