@@ -1,0 +1,111 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import type { GameSnapshot } from '../shared/types'
+import { GameFlowControls } from './GameFlowControls'
+import { QuestionOutcomeBar } from './QuestionOutcomeBar'
+
+function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
+  return {
+    id: 1,
+    quizName: 'Trivia Night',
+    mode: 'TEAMS',
+    phase: 'QUESTION_OPEN',
+    currentQuestionId: 10,
+    playedCount: 0,
+    questionCount: 2,
+    currentCategoryName: 'History',
+    pointScale: [100, 200],
+    board: [
+      {
+        id: 1,
+        name: 'History',
+        description: null,
+        tiles: [
+          {
+            questionId: 10,
+            position: 0,
+            points: 100,
+            opened: true,
+            played: false,
+            revealed: false,
+            tries: 1,
+            maxTries: 3,
+            locked: false,
+            unlockHint: null,
+          },
+        ],
+      },
+    ],
+    teams: [],
+    currentQuestion: null,
+    seq: 1,
+    ...overrides,
+  }
+}
+
+const noop = () => {}
+
+describe('GameFlowControls', () => {
+  it('shows Lock, Undo, and tries badge in QUESTION_OPEN', () => {
+    const html = renderToStaticMarkup(
+      <GameFlowControls
+        snapshot={makeSnapshot({ phase: 'QUESTION_OPEN' })}
+        isPending={false}
+        error={null}
+        onStart={noop}
+        onLock={noop}
+        onReturnToBoard={noop}
+        onFinish={noop}
+      />,
+    )
+    expect(html).toContain('Lock')
+    expect(html).toContain('Undo')
+    expect(html).toContain('Tries: 1/3')
+    expect(html).not.toContain('Correct Answer')
+    expect(html).not.toContain('Wrong Answer')
+  })
+
+  it('shows Undo in LOCKED', () => {
+    const html = renderToStaticMarkup(
+      <GameFlowControls
+        snapshot={makeSnapshot({ phase: 'LOCKED' })}
+        isPending={false}
+        error={null}
+        onStart={noop}
+        onLock={noop}
+        onReturnToBoard={noop}
+        onFinish={noop}
+      />,
+    )
+    expect(html).not.toContain('>Lock<')
+    expect(html).toContain('Undo')
+  })
+
+  it('shows Next Question in REVEAL', () => {
+    const html = renderToStaticMarkup(
+      <GameFlowControls
+        snapshot={makeSnapshot({ phase: 'REVEAL' })}
+        isPending={false}
+        error={null}
+        onStart={noop}
+        onLock={noop}
+        onReturnToBoard={noop}
+        onFinish={noop}
+      />,
+    )
+    expect(html).toContain('Next Question')
+    expect(html).not.toContain('Undo')
+  })
+})
+
+describe('QuestionOutcomeBar', () => {
+  it('renders green Correct Answer and red Wrong Answer buttons', () => {
+    const html = renderToStaticMarkup(
+      <QuestionOutcomeBar disabled={false} onCorrect={noop} onWrong={noop} />,
+    )
+    expect(html).toContain('Correct Answer')
+    expect(html).toContain('Wrong Answer')
+    expect(html).toContain('bg-success')
+    expect(html).toContain('bg-danger')
+  })
+})

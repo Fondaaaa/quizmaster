@@ -16,6 +16,7 @@ import {
 } from '../../shared/hooks/useGameState'
 import type {
   GameSnapshot,
+  ReturnToBoardRequest,
   ScoreAdjustmentRequest,
   SelectQuestionRequest,
   TeamRequest,
@@ -98,7 +99,7 @@ export function useReturnToBoard(gameId: number) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => returnToBoard(gameId),
+    mutationFn: (body?: ReturnToBoardRequest) => returnToBoard(gameId, body),
     onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
   })
 }

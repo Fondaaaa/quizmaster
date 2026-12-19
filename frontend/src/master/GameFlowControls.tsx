@@ -1,6 +1,7 @@
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
-import type { GameSnapshot } from '../shared/types'
+import { findBoardTile } from '../shared/components/gameBoard.util'
+import type { GameSnapshot, ReturnToBoardRequest } from '../shared/types'
 
 interface GameFlowControlsProps {
   snapshot: GameSnapshot
@@ -8,8 +9,7 @@ interface GameFlowControlsProps {
   error: Error | null
   onStart: () => void
   onLock: () => void
-  onReveal: () => void
-  onReturnToBoard: () => void
+  onReturnToBoard: (body?: ReturnToBoardRequest) => void
   onFinish: () => void
 }
 
@@ -19,7 +19,6 @@ export function GameFlowControls({
   error,
   onStart,
   onLock,
-  onReveal,
   onReturnToBoard,
   onFinish,
 }: GameFlowControlsProps) {
@@ -27,6 +26,11 @@ export function GameFlowControls({
   const allPlayed = questionCount > 0 && playedCount >= questionCount
   const showPrimaryFinish = phase === 'BOARD' && allPlayed
   const showEarlyFinish = phase !== 'FINISHED' && !showPrimaryFinish
+  const activeTile = findBoardTile(snapshot.board, snapshot.currentQuestionId)
+  const showTriesBadge =
+    activeTile !== null &&
+    (phase === 'QUESTION_OPEN' || phase === 'LOCKED' || phase === 'REVEAL') &&
+    (activeTile.maxTries !== null || activeTile.tries > 0)
 
   function handleEarlyFinish() {
     if (window.confirm('Finish this game now? This cannot be undone.')) {
@@ -67,18 +71,24 @@ export function GameFlowControls({
                 Lock
               </Button>
               <Button
-                variant="primary"
+                variant="secondary"
                 disabled={isPending}
-                onClick={onReveal}
+                title="Return to the board without recording a try or revealing"
+                onClick={() => onReturnToBoard({ recordTry: false })}
               >
-                Reveal
+                Undo
               </Button>
             </>
           )}
 
           {phase === 'LOCKED' && (
-            <Button variant="primary" disabled={isPending} onClick={onReveal}>
-              Reveal
+            <Button
+              variant="secondary"
+              disabled={isPending}
+              title="Return to the board without recording a try or revealing"
+              onClick={() => onReturnToBoard({ recordTry: false })}
+            >
+              Undo
             </Button>
           )}
 
@@ -86,10 +96,18 @@ export function GameFlowControls({
             <Button
               variant="primary"
               disabled={isPending}
-              onClick={onReturnToBoard}
+              onClick={() => onReturnToBoard()}
             >
-              Back to Board
+              Next Question
             </Button>
+          )}
+
+          {showTriesBadge && activeTile && (
+            <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
+              {activeTile.maxTries !== null
+                ? `Tries: ${activeTile.tries}/${activeTile.maxTries}`
+                : `Tries: ${activeTile.tries}`}
+            </span>
           )}
 
           {phase === 'FINISHED' && (

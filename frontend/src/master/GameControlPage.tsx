@@ -9,6 +9,7 @@ import { parsePositiveIntId } from '../shared/route.util'
 import type { ScoreAdjustmentRequest } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { GameFlowControls } from './GameFlowControls'
+import { QuestionOutcomeBar } from './QuestionOutcomeBar'
 import { TeamScorePanel } from './TeamScorePanel'
 import {
   useAddTeam,
@@ -212,13 +213,9 @@ function GameControlContent({ gameId }: { gameId: number }) {
           resetFlowErrors()
           lockMutation.mutate()
         }}
-        onReveal={() => {
+        onReturnToBoard={(body) => {
           resetFlowErrors()
-          revealMutation.mutate()
-        }}
-        onReturnToBoard={() => {
-          resetFlowErrors()
-          returnToBoardMutation.mutate()
+          returnToBoardMutation.mutate(body)
         }}
         onFinish={() => {
           resetFlowErrors()
@@ -231,6 +228,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
           <GameBoard
             categories={snapshot.board}
             pointScale={snapshot.pointScale}
+            activeQuestionId={snapshot.currentQuestionId}
             disabled={flowPending}
             onSelectTile={(questionId) => {
               resetFlowErrors()
@@ -250,6 +248,20 @@ function GameControlContent({ gameId }: { gameId: number }) {
             ? 'Game is in the lobby. Add teams below and click Start Game when ready.'
             : 'Game finished. Final standings are shown below.'}
         </div>
+      )}
+
+      {(snapshot.phase === 'QUESTION_OPEN' || snapshot.phase === 'LOCKED') && (
+        <QuestionOutcomeBar
+          disabled={flowPending}
+          onCorrect={() => {
+            resetFlowErrors()
+            revealMutation.mutate()
+          }}
+          onWrong={() => {
+            resetFlowErrors()
+            returnToBoardMutation.mutate({ recordTry: true })
+          }}
+        />
       )}
 
       <TeamScorePanel
