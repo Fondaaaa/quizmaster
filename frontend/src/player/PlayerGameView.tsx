@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { GameBoard } from '../shared/components/GameBoard'
+import { computeSlotCount } from '../shared/components/gameBoardSlots'
 import { CONNECTION_LABELS } from '../shared/gameDisplay.util'
 import type { GameSnapshot } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
@@ -14,6 +15,8 @@ import {
   type PlayerTab,
   type SnapshotCursor,
 } from './playerGame.util'
+import { PlayerMobileCategoryList } from './PlayerMobileCategoryList'
+import { PlayerMobileCategoryQuestions } from './PlayerMobileCategoryQuestions'
 import { PlayerQuestionDetailView } from './PlayerQuestionDetailView'
 import { PlayerScoreboard } from './PlayerScoreboard'
 
@@ -33,6 +36,9 @@ export function PlayerGameView({
   )
   const [viewedQuestionId, setViewedQuestionId] = useState<number | null>(() =>
     isLiveQuestionPhase(snapshot.phase) ? snapshot.currentQuestionId : null,
+  )
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
   )
   const [prevCursor, setPrevCursor] = useState<SnapshotCursor>({
     phase: snapshot.phase,
@@ -74,10 +80,18 @@ export function PlayerGameView({
   const showLiveBar = hasLiveQuestion && !isViewingLiveQuestion
 
   const liveTileInfo = findTileInfo(snapshot.board, snapshot.currentQuestionId)
+  const selectedCategory =
+    selectedCategoryId !== null
+      ? (snapshot.board.find((cat) => cat.id === selectedCategoryId) ?? null)
+      : null
+  const slotCount = computeSlotCount(snapshot.board, snapshot.pointScale)
 
   function handleSelectTab(tab: PlayerTab) {
     setActiveTab(tab)
     setViewedQuestionId(null)
+    if (tab === 'board') {
+      setSelectedCategoryId(null)
+    }
   }
 
   function handleOpenTile(questionId: number) {
@@ -216,16 +230,40 @@ export function PlayerGameView({
               />
             )
           ) : activeTab === 'board' ? (
-            <div className="rounded-2xl border-2 border-border bg-surface p-3 shadow-[0_5px_0_var(--color-border-lip)] sm:p-5">
-              <GameBoard
-                categories={snapshot.board}
-                pointScale={snapshot.pointScale}
-                activeQuestionId={
-                  hasLiveQuestion ? snapshot.currentQuestionId : null
-                }
-                onSelectOpenedTile={handleOpenTile}
-              />
-            </div>
+            <>
+              <div className="sm:hidden">
+                {selectedCategory ? (
+                  <PlayerMobileCategoryQuestions
+                    category={selectedCategory}
+                    slotCount={slotCount}
+                    pointScale={snapshot.pointScale}
+                    activeQuestionId={
+                      hasLiveQuestion ? snapshot.currentQuestionId : null
+                    }
+                    onBack={() => setSelectedCategoryId(null)}
+                    onSelectOpenedTile={handleOpenTile}
+                  />
+                ) : (
+                  <PlayerMobileCategoryList
+                    categories={snapshot.board}
+                    activeQuestionId={
+                      hasLiveQuestion ? snapshot.currentQuestionId : null
+                    }
+                    onSelectCategory={setSelectedCategoryId}
+                  />
+                )}
+              </div>
+              <div className="hidden rounded-2xl border-2 border-border bg-surface p-3 shadow-[0_5px_0_var(--color-border-lip)] sm:block sm:p-5">
+                <GameBoard
+                  categories={snapshot.board}
+                  pointScale={snapshot.pointScale}
+                  activeQuestionId={
+                    hasLiveQuestion ? snapshot.currentQuestionId : null
+                  }
+                  onSelectOpenedTile={handleOpenTile}
+                />
+              </div>
+            </>
           ) : (
             <PlayerScoreboard
               teams={snapshot.teams}
