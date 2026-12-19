@@ -36,7 +36,7 @@ export function QuestionOutcomeBar({
       <button
         type="button"
         disabled={disabled}
-        title="Record a failed try and return to the board without revealing"
+        title="Record a failed try and return to the board without showing the answer"
         onClick={onWrong}
         className="inline-flex flex-1 items-center justify-center rounded-xl border-2 border-danger bg-danger px-4 py-2.5 text-sm font-bold text-white transition-all cursor-pointer hover:not-disabled:bg-danger-hover active:not-disabled:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
       >

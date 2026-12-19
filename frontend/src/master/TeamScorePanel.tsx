@@ -89,7 +89,7 @@ function TeamScoreRow({
         <span className="truncate font-medium text-text">{team.name}</span>
         {isActiveTurn && (
           <span className="shrink-0 rounded bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
-            Current Turn
+            Current
           </span>
         )}
         <span className="shrink-0 text-sm font-semibold tabular-nums text-accent">
@@ -105,7 +105,7 @@ function TeamScoreRow({
             disabled={isPending}
             onClick={() => onSetTurn(team.id)}
           >
-            Set Turn
+            Set Current
           </Button>
         )}
 

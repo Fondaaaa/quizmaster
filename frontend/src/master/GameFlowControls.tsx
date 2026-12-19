@@ -99,7 +99,7 @@ export function GameFlowControls({
               <Button
                 variant="secondary"
                 disabled={isPending}
-                title="Return to the board without recording a try or revealing"
+                title="Return to the board without recording a try or showing the answer"
                 onClick={() => onReturnToBoard({ recordTry: false })}
               >
                 Undo
@@ -111,7 +111,7 @@ export function GameFlowControls({
             <Button
               variant="secondary"
               disabled={isPending}
-              title="Return to the board without recording a try or revealing"
+              title="Return to the board without recording a try or showing the answer"
               onClick={() => onReturnToBoard({ recordTry: false })}
             >
               Undo

@@ -64,7 +64,7 @@ export function MasterQuestionPreview({
             disabled={isActivating}
             onClick={() => onSetActive(tile.questionId)}
           >
-            {isActivating ? 'Activating...' : 'Set Active'}
+            {isActivating ? 'Revealing...' : 'Reveal Question'}
           </Button>
         )}
       </div>

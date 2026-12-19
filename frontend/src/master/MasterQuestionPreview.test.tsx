@@ -33,7 +33,7 @@ const sampleQuestion: QuestionView = {
 const noop = () => {}
 
 describe('MasterQuestionPreview', () => {
-  it('shows Back to Board, Set Active, and full master question view for playable tile', () => {
+  it('shows Back to Board, Reveal Question, and full master question view for playable tile', () => {
     const html = renderToStaticMarkup(
       <MasterQuestionPreview
         categoryName="Geography"
@@ -47,13 +47,13 @@ describe('MasterQuestionPreview', () => {
       />,
     )
     expect(html).toContain('← Back to Board')
-    expect(html).toContain('Set Active')
+    expect(html).toContain('Reveal Question')
     expect(html).toContain('Geography')
     expect(html).toContain('Capital of Japan?')
     expect(html).toContain('Tokyo')
   })
 
-  it('hides Set Active and shows lock hint for locked tile', () => {
+  it('hides Reveal Question and shows lock hint for locked tile', () => {
     const html = renderToStaticMarkup(
       <MasterQuestionPreview
         categoryName="Geography"
@@ -68,10 +68,10 @@ describe('MasterQuestionPreview', () => {
     )
     expect(html).toContain('← Back to Board')
     expect(html).toContain('Total ≥ 500')
-    expect(html).not.toContain('Set Active')
+    expect(html).not.toContain('Reveal Question')
   })
 
-  it('hides Set Active and shows Played badge for played tile', () => {
+  it('hides Reveal Question and shows Played badge for played tile', () => {
     const html = renderToStaticMarkup(
       <MasterQuestionPreview
         categoryName="Geography"
@@ -85,6 +85,6 @@ describe('MasterQuestionPreview', () => {
       />,
     )
     expect(html).toContain('Played')
-    expect(html).not.toContain('Set Active')
+    expect(html).not.toContain('Reveal Question')
   })
 })

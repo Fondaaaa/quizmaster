@@ -202,8 +202,8 @@ describe('TeamScorePanel', () => {
         onAdjustScore={noop}
       />,
     )
-    expect(html).toContain('Current Turn')
-    expect(html).toContain('Set Turn')
+    expect(html).toContain('>Current<')
+    expect(html).toContain('Set Current')
     expect(html).not.toContain('Shuffle Order')
   })
 })

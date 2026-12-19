@@ -47,7 +47,7 @@ export function PlayerQuestionDetailView({
 
       {isLocked && (
         <div className="rounded-xl border-2 border-border bg-surface-subtle px-4 py-2.5 text-center text-sm font-bold text-text-muted">
-          Answers locked. Waiting for reveal...
+          Answers locked. Waiting for the answer...
         </div>
       )}
 

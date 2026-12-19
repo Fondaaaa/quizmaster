@@ -6,7 +6,7 @@ export const PHASE_LABELS: Record<GamePhase, string> = {
   BOARD: 'Board',
   QUESTION_OPEN: 'Question Open',
   LOCKED: 'Locked',
-  REVEAL: 'Reveal',
+  REVEAL: 'Show Answer',
   FINISHED: 'Finished',
 }
 
