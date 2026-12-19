@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { exportQuizUrl } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
@@ -287,33 +288,42 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Editor view mode"
-          className="inline-flex rounded-base border border-border bg-surface p-0.5 text-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setViewMode('edit')}
-            className={
-              viewMode === 'edit'
-                ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
-                : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
-            }
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={exportQuizUrl(quiz.id)}
+            download
+            className="rounded-base border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
           >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('preview')}
-            className={
-              viewMode === 'preview'
-                ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
-                : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
-            }
+            Export
+          </a>
+          <div
+            role="group"
+            aria-label="Editor view mode"
+            className="inline-flex rounded-base border border-border bg-surface p-0.5 text-sm"
           >
-            Board Preview
-          </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('edit')}
+              className={
+                viewMode === 'edit'
+                  ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
+                  : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
+              }
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('preview')}
+              className={
+                viewMode === 'preview'
+                  ? 'cursor-pointer rounded-[6px] bg-accent px-3 py-1 font-semibold text-white'
+                  : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
+              }
+            >
+              Board Preview
+            </button>
+          </div>
         </div>
       </div>
 

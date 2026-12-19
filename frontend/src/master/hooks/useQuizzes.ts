@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createQuiz, deleteQuiz, listQuizzes } from '../../shared/api'
+import {
+  createQuiz,
+  deleteQuiz,
+  importQuiz,
+  listQuizzes,
+} from '../../shared/api'
 import type { QuizRequest } from '../../shared/types'
 import { quizKeys } from './queryKeys'
 
@@ -29,6 +34,18 @@ export function useDeleteQuiz() {
     mutationFn: (id: number) => deleteQuiz(id),
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: quizKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: quizKeys.all })
+    },
+  })
+}
+
+export function useImportQuiz() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (file: File) => importQuiz(file),
+    onSuccess: (imported) => {
+      queryClient.setQueryData(quizKeys.detail(imported.id), imported)
       void queryClient.invalidateQueries({ queryKey: quizKeys.all })
     },
   })

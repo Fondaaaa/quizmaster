@@ -9,9 +9,11 @@ import {
   createQuiz,
   deleteCategory,
   deleteQuiz,
+  exportQuizUrl,
   finishGame,
   getMasterGame,
   getPlayerGame,
+  importQuiz,
   listActiveGames,
   listQuizzes,
   lockGame,
@@ -336,5 +338,35 @@ describe('shared api client', () => {
       { url: '/api/admin/games/9/board', method: 'POST', body: undefined },
       { url: '/api/admin/games/9/finish', method: 'POST', body: undefined },
     ])
+  })
+
+  it('builds export URL and imports quiz ZIP as FormData', async () => {
+    expect(exportQuizUrl(42)).toBe('/api/admin/quizzes/42/export')
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse(
+        {
+          id: 7,
+          name: 'Imported Quiz',
+          description: null,
+          settings: { pointScale: [] },
+          createdAt: '2026-12-19T14:00:00Z',
+          categories: [],
+        },
+        201,
+      ),
+    )
+
+    const file = new File(['zip-bytes'], 'quiz.zip', {
+      type: 'application/zip',
+    })
+    const imported = await importQuiz(file)
+
+    expect(imported.id).toBe(7)
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe('/api/admin/quizzes/import')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeInstanceOf(FormData)
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false)
   })
 })

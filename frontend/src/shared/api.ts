@@ -120,6 +120,19 @@ export function deleteQuiz(id: number): Promise<void> {
   })
 }
 
+export function exportQuizUrl(id: number): string {
+  return `/api/admin/quizzes/${id}/export`
+}
+
+export function importQuiz(file: File): Promise<QuizDetail> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request<QuizDetail>('/api/admin/quizzes/import', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
 export function createCategory(
   quizId: number,
   body: CategoryRequest,

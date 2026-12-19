@@ -1,18 +1,42 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { exportQuizUrl } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { isForbiddenError } from '../shared/error.util'
 import type { QuizRequest, QuizSummary } from '../shared/types'
 import { QuizForm } from './QuizForm'
-import { useCreateQuiz, useDeleteQuiz, useQuizzes } from './hooks/useQuizzes'
+import {
+  useCreateQuiz,
+  useDeleteQuiz,
+  useImportQuiz,
+  useQuizzes,
+} from './hooks/useQuizzes'
 
 export function QuizListPage() {
   const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
   const quizzesQuery = useQuizzes()
   const createQuizMutation = useCreateQuiz()
   const deleteQuizMutation = useDeleteQuiz()
+  const importQuizMutation = useImportQuiz()
+
+  function handleImportFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) {
+      return
+    }
+    importQuizMutation.mutate(file, {
+      onSuccess: (imported) => {
+        void navigate({
+          to: '/master/quizzes/$quizId',
+          params: { quizId: String(imported.id) },
+        })
+      },
+    })
+  }
 
   function handleCreate(request: QuizRequest) {
     createQuizMutation.mutate(request, {
@@ -67,16 +91,41 @@ export function QuizListPage() {
     <section>
       <div className="mb-5 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Quizzes</h1>
-        <Button
-          variant="primary"
-          onClick={() => {
-            createQuizMutation.reset()
-            setShowCreate((prev) => !prev)
-          }}
-        >
-          {showCreate ? 'Close' : 'New Quiz'}
-        </Button>
+        <div className="flex items-center gap-2">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".zip,application/zip"
+            className="hidden"
+            onChange={handleImportFileChange}
+          />
+          <Button
+            variant="secondary"
+            disabled={importQuizMutation.isPending}
+            onClick={() => {
+              importQuizMutation.reset()
+              importInputRef.current?.click()
+            }}
+          >
+            {importQuizMutation.isPending ? 'Importing...' : 'Import Quiz'}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              createQuizMutation.reset()
+              setShowCreate((prev) => !prev)
+            }}
+          >
+            {showCreate ? 'Close' : 'New Quiz'}
+          </Button>
+        </div>
       </div>
+
+      {importQuizMutation.error && (
+        <ErrorAlert className="mb-4">
+          Failed to import quiz: {importQuizMutation.error.message}
+        </ErrorAlert>
+      )}
 
       {showCreate && (
         <div className="mb-5 rounded-base border border-border bg-surface p-5">
@@ -146,6 +195,13 @@ export function QuizListPage() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={exportQuizUrl(quiz.id)}
+                  download
+                  className="rounded-base border border-border px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
+                >
+                  Export
+                </a>
                 <Link
                   to="/master/quizzes/$quizId"
                   params={{ quizId: String(quiz.id) }}
