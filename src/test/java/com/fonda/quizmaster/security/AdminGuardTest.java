@@ -3,6 +3,7 @@ package com.fonda.quizmaster.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -95,5 +96,22 @@ class AdminGuardTest {
                 }))
                 .andExpect(status().isOk())
                 .andExpect(forwardedUrl("/index.html"));
+    }
+
+    @Test
+    void rootRedirectsLoopbackToMasterAndLanToPlay() throws Exception {
+        mvc.perform(get("/").with(req -> {
+                    req.setRemoteAddr("127.0.0.1");
+                    return req;
+                }))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/master"));
+
+        mvc.perform(get("/").with(req -> {
+                    req.setRemoteAddr("192.168.1.50");
+                    return req;
+                }))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/play"));
     }
 }
