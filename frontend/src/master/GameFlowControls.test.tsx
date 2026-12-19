@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameSnapshot } from '../shared/types'
 import { GameFlowControls } from './GameFlowControls'
 import { QuestionOutcomeBar } from './QuestionOutcomeBar'
+import { TeamScorePanel } from './TeamScorePanel'
 
 function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
   return {
@@ -56,6 +57,7 @@ describe('GameFlowControls', () => {
         onStart={noop}
         onLock={noop}
         onReturnToBoard={noop}
+        onNextTurn={noop}
         onFinish={noop}
       />,
     )
@@ -75,6 +77,7 @@ describe('GameFlowControls', () => {
         onStart={noop}
         onLock={noop}
         onReturnToBoard={noop}
+        onNextTurn={noop}
         onFinish={noop}
       />,
     )
@@ -91,11 +94,38 @@ describe('GameFlowControls', () => {
         onStart={noop}
         onLock={noop}
         onReturnToBoard={noop}
+        onNextTurn={noop}
         onFinish={noop}
       />,
     )
     expect(html).toContain('Next Question')
     expect(html).not.toContain('Undo')
+  })
+
+  it('shows active turn badge and Next Turn button when multiple teams are playing', () => {
+    const html = renderToStaticMarkup(
+      <GameFlowControls
+        snapshot={makeSnapshot({
+          phase: 'BOARD',
+          currentQuestionId: null,
+          teams: [
+            { id: 1, name: 'Alpha', score: 0 },
+            { id: 2, name: 'Beta', score: 0 },
+          ],
+          currentTeamId: 1,
+        })}
+        isPending={false}
+        error={null}
+        onStart={noop}
+        onLock={noop}
+        onReturnToBoard={noop}
+        onNextTurn={noop}
+        onFinish={noop}
+      />,
+    )
+    expect(html).toContain('Turn: Alpha')
+    expect(html).toContain('Next Turn →')
+    expect(html).toContain('Alpha&#x27;s turn')
   })
 })
 
@@ -108,5 +138,72 @@ describe('QuestionOutcomeBar', () => {
     expect(html).toContain('Wrong Answer')
     expect(html).toContain('bg-success')
     expect(html).toContain('bg-danger')
+  })
+
+  it('shows active team points award and next turn hint when provided', () => {
+    const html = renderToStaticMarkup(
+      <QuestionOutcomeBar
+        disabled={false}
+        activeTeamName="Alpha"
+        questionPoints={200}
+        hasMultipleTeams
+        onCorrect={noop}
+        onWrong={noop}
+      />,
+    )
+    expect(html).toContain('Correct Answer (+200 → Alpha)')
+    expect(html).toContain('Wrong Answer (Next Turn)')
+  })
+})
+
+describe('TeamScorePanel', () => {
+  it('shows Shuffle Order and reorder buttons in LOBBY', () => {
+    const html = renderToStaticMarkup(
+      <TeamScorePanel
+        teams={[
+          { id: 1, name: 'Alpha', score: 0 },
+          { id: 2, name: 'Beta', score: 0 },
+        ]}
+        currentTeamId={null}
+        phase="LOBBY"
+        mode="TEAMS"
+        currentQuestion={null}
+        isPending={false}
+        error={null}
+        onAddTeam={noop}
+        onRemoveTeam={noop}
+        onReorderTeams={noop}
+        onSetCurrentTurn={noop}
+        onAdjustScore={noop}
+      />,
+    )
+    expect(html).toContain('Shuffle Order')
+    expect(html).toContain('Move Alpha up')
+    expect(html).toContain('Move Beta down')
+  })
+
+  it('highlights active turn and shows Set Turn for other teams while RUNNING', () => {
+    const html = renderToStaticMarkup(
+      <TeamScorePanel
+        teams={[
+          { id: 1, name: 'Alpha', score: 100 },
+          { id: 2, name: 'Beta', score: 300 },
+        ]}
+        currentTeamId={1}
+        phase="BOARD"
+        mode="TEAMS"
+        currentQuestion={null}
+        isPending={false}
+        error={null}
+        onAddTeam={noop}
+        onRemoveTeam={noop}
+        onReorderTeams={noop}
+        onSetCurrentTurn={noop}
+        onAdjustScore={noop}
+      />,
+    )
+    expect(html).toContain('Current Turn')
+    expect(html).toContain('Set Turn')
+    expect(html).not.toContain('Shuffle Order')
   })
 })

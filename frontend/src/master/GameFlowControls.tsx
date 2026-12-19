@@ -10,6 +10,7 @@ interface GameFlowControlsProps {
   onStart: () => void
   onLock: () => void
   onReturnToBoard: (body?: ReturnToBoardRequest) => void
+  onNextTurn: () => void
   onFinish: () => void
 }
 
@@ -20,12 +21,18 @@ export function GameFlowControls({
   onStart,
   onLock,
   onReturnToBoard,
+  onNextTurn,
   onFinish,
 }: GameFlowControlsProps) {
-  const { phase, playedCount, questionCount } = snapshot
+  const { phase, playedCount, questionCount, teams, currentTeamId } = snapshot
   const allPlayed = questionCount > 0 && playedCount >= questionCount
   const showPrimaryFinish = phase === 'BOARD' && allPlayed
   const showEarlyFinish = phase !== 'FINISHED' && !showPrimaryFinish
+  const isRunning = phase !== 'LOBBY' && phase !== 'FINISHED'
+  const currentTeam =
+    currentTeamId !== null
+      ? (teams.find((t) => t.id === currentTeamId) ?? null)
+      : null
   const activeTile = findBoardTile(snapshot.board, snapshot.currentQuestionId)
   const showTriesBadge =
     activeTile !== null &&
@@ -50,6 +57,23 @@ export function GameFlowControls({
             </Button>
           )}
 
+          {isRunning && currentTeam && (
+            <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+              Turn: {currentTeam.name}
+            </span>
+          )}
+
+          {isRunning && currentTeam && teams.length >= 2 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={onNextTurn}
+            >
+              Next Turn →
+            </Button>
+          )}
+
           {phase === 'BOARD' &&
             (allPlayed ? (
               <Button variant="primary" disabled={isPending} onClick={onFinish}>
@@ -57,7 +81,9 @@ export function GameFlowControls({
               </Button>
             ) : (
               <span className="text-sm font-medium text-text-muted">
-                Select a tile on the board below.
+                {currentTeam
+                  ? `${currentTeam.name}'s turn — select a tile on the board below.`
+                  : 'Select a tile on the board below.'}
               </span>
             ))}
 

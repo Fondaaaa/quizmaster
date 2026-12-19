@@ -20,12 +20,15 @@ import {
   useFinishGame,
   useLockGame,
   useRemoveTeam,
+  useReorderTeams,
   useReturnToBoard,
   useRevealGame,
   useSelectQuestion,
+  useSetCurrentTurn,
   useStartGame,
 } from './hooks/useGameMutations'
 import { useMasterGameQuestions } from './hooks/useMasterGameQuestions'
+import { getNextTeamId } from './teamScorePanel.util'
 
 const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
@@ -73,6 +76,8 @@ function GameControlContent({ gameId }: { gameId: number }) {
   const finishMutation = useFinishGame(gameId)
   const addTeamMutation = useAddTeam(gameId)
   const removeTeamMutation = useRemoveTeam(gameId)
+  const reorderTeamsMutation = useReorderTeams(gameId)
+  const setTurnMutation = useSetCurrentTurn(gameId)
   const adjustScoreMutation = useAdjustScore(gameId)
 
   function resetFlowErrors() {
@@ -81,12 +86,15 @@ function GameControlContent({ gameId }: { gameId: number }) {
     lockMutation.reset()
     revealMutation.reset()
     returnToBoardMutation.reset()
+    setTurnMutation.reset()
     finishMutation.reset()
   }
 
   function resetTeamErrors() {
     addTeamMutation.reset()
     removeTeamMutation.reset()
+    reorderTeamsMutation.reset()
+    setTurnMutation.reset()
     adjustScoreMutation.reset()
   }
 
@@ -138,6 +146,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
     lockMutation.isPending ||
     revealMutation.isPending ||
     returnToBoardMutation.isPending ||
+    setTurnMutation.isPending ||
     finishMutation.isPending
 
   const flowError =
@@ -146,16 +155,21 @@ function GameControlContent({ gameId }: { gameId: number }) {
     lockMutation.error ??
     revealMutation.error ??
     returnToBoardMutation.error ??
+    setTurnMutation.error ??
     finishMutation.error
 
   const teamPending =
     addTeamMutation.isPending ||
     removeTeamMutation.isPending ||
+    reorderTeamsMutation.isPending ||
+    setTurnMutation.isPending ||
     adjustScoreMutation.isPending
 
   const teamError =
     addTeamMutation.error ??
     removeTeamMutation.error ??
+    reorderTeamsMutation.error ??
+    setTurnMutation.error ??
     adjustScoreMutation.error
 
   function handleAddTeam(name: string, onSuccess: () => void) {
@@ -168,10 +182,36 @@ function GameControlContent({ gameId }: { gameId: number }) {
     removeTeamMutation.mutate(teamId)
   }
 
+  function handleReorderTeams(teamIds: number[]) {
+    resetTeamErrors()
+    reorderTeamsMutation.mutate({ teamIds })
+  }
+
+  function handleSetCurrentTurn(teamId: number) {
+    resetTeamErrors()
+    setTurnMutation.mutate({ teamId })
+  }
+
+  function handleNextTurn() {
+    if (!snapshot) {
+      return
+    }
+    const nextId = getNextTeamId(snapshot.teams, snapshot.currentTeamId)
+    if (nextId !== null) {
+      resetFlowErrors()
+      setTurnMutation.mutate({ teamId: nextId })
+    }
+  }
+
   function handleAdjustScore(request: ScoreAdjustmentRequest) {
     resetTeamErrors()
     adjustScoreMutation.mutate(request)
   }
+
+  const activeTeam =
+    snapshot.currentTeamId !== null
+      ? (snapshot.teams.find((t) => t.id === snapshot.currentTeamId) ?? null)
+      : null
 
   const previewMatch =
     snapshot.phase === 'BOARD'
@@ -230,6 +270,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
           resetFlowErrors()
           returnToBoardMutation.mutate(body)
         }}
+        onNextTurn={handleNextTurn}
         onFinish={() => {
           resetFlowErrors()
           finishMutation.mutate()
@@ -284,6 +325,9 @@ function GameControlContent({ gameId }: { gameId: number }) {
       {(snapshot.phase === 'QUESTION_OPEN' || snapshot.phase === 'LOCKED') && (
         <QuestionOutcomeBar
           disabled={flowPending}
+          activeTeamName={activeTeam?.name ?? null}
+          questionPoints={snapshot.currentQuestion?.points ?? null}
+          hasMultipleTeams={snapshot.teams.length >= 2}
           onCorrect={() => {
             resetFlowErrors()
             revealMutation.mutate()
@@ -297,6 +341,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
       <TeamScorePanel
         teams={snapshot.teams}
+        currentTeamId={snapshot.currentTeamId}
         phase={snapshot.phase}
         mode={snapshot.mode}
         currentQuestion={snapshot.currentQuestion}
@@ -304,6 +349,8 @@ function GameControlContent({ gameId }: { gameId: number }) {
         error={teamError}
         onAddTeam={handleAddTeam}
         onRemoveTeam={handleRemoveTeam}
+        onReorderTeams={handleReorderTeams}
+        onSetCurrentTurn={handleSetCurrentTurn}
         onAdjustScore={handleAdjustScore}
       />
     </section>
