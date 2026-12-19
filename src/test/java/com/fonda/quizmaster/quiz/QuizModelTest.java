@@ -18,7 +18,10 @@ class QuizModelTest {
 
     private Quiz sample() {
         Quiz quiz = new Quiz("Geo", "Capitals");
-        quiz.setSettings(new QuizSettings(List.of(100, 200, 300)));
+        quiz.setSettings(new QuizSettings(
+                List.of(100, 200, 300),
+                2,
+                new UnlockRule(3, UnlockConditionKind.POSITIONS_CLEARED, 2)));
         Category europe = new Category("Europe", "European capitals", QuestionKind.MULTIPLE_CHOICE, 2);
         europe.setPosition(0);
 
@@ -44,6 +47,9 @@ class QuizModelTest {
 
         Quiz loaded = quizzes.findById(id).orElseThrow();
         assertThat(loaded.getSettings().pointScale()).containsExactly(100, 200, 300);
+        assertThat(loaded.getSettings().maxTries()).isEqualTo(2);
+        assertThat(loaded.getSettings().unlockRule())
+                .isEqualTo(new UnlockRule(3, UnlockConditionKind.POSITIONS_CLEARED, 2));
         assertThat(loaded.getCreatedAt()).isNotNull();
         assertThat(loaded.getCategories()).hasSize(1);
 

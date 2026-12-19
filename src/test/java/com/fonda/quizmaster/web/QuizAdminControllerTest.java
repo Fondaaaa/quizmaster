@@ -253,4 +253,49 @@ class QuizAdminControllerTest {
         mvc.perform(get("/api/admin/quizzes").with(fromIp("192.168.1.99")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void validatesQuizSettingsMaxTriesAndUnlockRule() throws Exception {
+        mvc.perform(post("/api/admin/quizzes")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name":"Valid Rules",
+                                  "settings":{
+                                    "pointScale":[100,200,300],
+                                    "maxTries":2,
+                                    "unlockRule":{"fromPosition":3,"kind":"TOTAL_SCORE","threshold":500}
+                                  }
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.settings.maxTries").value(2))
+                .andExpect(jsonPath("$.settings.unlockRule.fromPosition").value(3))
+                .andExpect(jsonPath("$.settings.unlockRule.kind").value("TOTAL_SCORE"))
+                .andExpect(jsonPath("$.settings.unlockRule.threshold").value(500));
+
+        mvc.perform(post("/api/admin/quizzes")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"name":"Bad MaxTries","settings":{"maxTries":0}}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+
+        mvc.perform(post("/api/admin/quizzes")
+                        .with(fromIp("127.0.0.1"))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name":"Bad UnlockRule",
+                                  "settings":{
+                                    "unlockRule":{"fromPosition":0,"kind":"TEAM_SCORE","threshold":100}
+                                  }
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+    }
 }
