@@ -4,6 +4,7 @@ import com.fonda.quizmaster.game.GameService;
 import com.fonda.quizmaster.quiz.MediaService;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.GameSummary;
+import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
 import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,11 @@ public class GamePublicController {
     @GetMapping("/{id}")
     public GameSnapshot getGame(@PathVariable Long id) {
         return gameService.getPlayerSnapshot(id);
+    }
+
+    @GetMapping("/{id}/questions/{questionId}")
+    public PlayerQuestionDetail getQuestion(@PathVariable Long id, @PathVariable Long questionId) {
+        return gameService.getPlayerQuestion(id, questionId);
     }
 
     @GetMapping("/{id}/media/{mediaId}")

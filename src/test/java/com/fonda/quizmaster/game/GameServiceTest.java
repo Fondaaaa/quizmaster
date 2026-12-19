@@ -17,9 +17,11 @@ import com.fonda.quizmaster.quiz.UnlockConditionKind;
 import com.fonda.quizmaster.quiz.UnlockRule;
 import com.fonda.quizmaster.types.MultipleChoiceType;
 import com.fonda.quizmaster.web.BadRequestException;
+import com.fonda.quizmaster.web.ForbiddenException;
 import com.fonda.quizmaster.web.NotFoundException;
 import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
+import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -125,7 +127,9 @@ class GameServiceTest {
         assertThat(backToBoard.phase()).isEqualTo(GamePhase.BOARD);
         assertThat(backToBoard.currentQuestionId()).isNull();
         assertThat(backToBoard.currentQuestion()).isNull();
-        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isFalse();
+        // Revealed question media remains visible for player question detail review
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isTrue();
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isTrue();
 
         // Select question 2, lock, reveal, return to board, then finish
         GameSnapshot q2Open = gameService.selectQuestion(gameId, q2Id);
@@ -337,5 +341,55 @@ class GameServiceTest {
         }
         quiz.addCategory(cat);
         return quizzes.saveAndFlush(quiz);
+    }
+
+    @Test
+    void playerQuestionDetailRespectsOpenedAndRevealedVisibility() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        quiz.setSettings(new QuizSettings(List.of(100, 200), 2, null));
+        quiz = quizzes.saveAndFlush(quiz);
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId();
+        Long q2Id = quiz.getCategories().getFirst().getQuestions().get(1).getId();
+        Long qMediaId = quiz.getCategories().getFirst().getQuestions().get(0).getMedia().get(0).getId();
+        Long aMediaId = quiz.getCategories().getFirst().getQuestions().get(0).getMedia().get(1).getId();
+
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+        gameService.start(gameId);
+
+        assertThatThrownBy(() -> gameService.getPlayerQuestion(gameId, q1Id))
+                .isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> gameService.getPlayerQuestion(gameId, 99999L))
+                .isInstanceOf(NotFoundException.class);
+
+        // Open q1 and return to board with 1 wrong try (not revealed)
+        gameService.selectQuestion(gameId, q1Id);
+        gameService.returnToBoard(gameId, true);
+
+        PlayerQuestionDetail unrevealed = gameService.getPlayerQuestion(gameId, q1Id);
+        assertThat(unrevealed.questionId()).isEqualTo(q1Id);
+        assertThat(unrevealed.categoryName()).isEqualTo("General");
+        assertThat(unrevealed.revealed()).isFalse();
+        assertThat(unrevealed.exhausted()).isFalse();
+        assertThat(unrevealed.tries()).isEqualTo(1);
+        assertThat(unrevealed.maxTries()).isEqualTo(2);
+        assertThat(unrevealed.question().explanation()).isNull();
+        assertThat(unrevealed.question().data()).isInstanceOf(MultipleChoiceType.PlayerData.class);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isTrue();
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isFalse();
+
+        // q2 still unopened -> forbidden
+        assertThatThrownBy(() -> gameService.getPlayerQuestion(gameId, q2Id))
+                .isInstanceOf(ForbiddenException.class);
+
+        // Re-open q1, reveal, and return to board -> detail now includes answer & explanation
+        gameService.selectQuestion(gameId, q1Id);
+        gameService.reveal(gameId);
+        gameService.returnToBoard(gameId);
+
+        PlayerQuestionDetail revealed = gameService.getPlayerQuestion(gameId, q1Id);
+        assertThat(revealed.revealed()).isTrue();
+        assertThat(revealed.question().explanation()).isEqualTo("Paris since 987");
+        assertThat(revealed.question().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
+        assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isTrue();
     }
 }

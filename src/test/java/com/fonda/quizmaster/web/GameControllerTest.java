@@ -363,4 +363,74 @@ class GameControllerTest {
                         .content("{\"questionId\":" + q1.id() + "}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void playerQuestionEndpointGatesUnopenedAndRevealedContent() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest(
+                "Detail Quiz", null, new com.fonda.quizmaster.quiz.QuizSettings(List.of(100), 2, null)));
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Europe", null, QuestionKind.MULTIPLE_CHOICE, 100));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Capital of France?", QuestionKind.MULTIPLE_CHOICE, "Seine river",
+                List.of(new McOption("a", "Paris", true), new McOption("b", "Lyon", false)), 100));
+
+        long gameId = json.readTree(mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+
+        // Unopened -> 403, unknown -> 404
+        mvc.perform(get("/api/games/{id}/questions/{qid}", gameId, q1.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("forbidden"));
+        mvc.perform(get("/api/games/{id}/questions/99999", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+
+        // Open and return with a wrong try -> 200 without answer/explanation
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/board", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"recordTry\":true}"))
+                .andExpect(status().isOk());
+
+        String unrevealedJson = mvc.perform(get("/api/games/{id}/questions/{qid}", gameId, q1.id())
+                        .with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoryName").value("Europe"))
+                .andExpect(jsonPath("$.revealed").value(false))
+                .andExpect(jsonPath("$.exhausted").value(false))
+                .andExpect(jsonPath("$.tries").value(1))
+                .andExpect(jsonPath("$.maxTries").value(2))
+                .andExpect(jsonPath("$.question.text").value("Capital of France?"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(unrevealedJson).doesNotContain("correct").doesNotContain("Seine");
+
+        // Re-open, reveal, return to board -> 200 with answer & explanation
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/reveal", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/board", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/games/{id}/questions/{qid}", gameId, q1.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revealed").value(true))
+                .andExpect(jsonPath("$.question.explanation").value("Seine river"))
+                .andExpect(jsonPath("$.question.data.options[0].correct").value(true));
+    }
 }

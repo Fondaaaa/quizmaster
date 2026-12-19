@@ -8,11 +8,13 @@ import com.fonda.quizmaster.types.QuestionType;
 import com.fonda.quizmaster.types.QuestionTypeRegistry;
 import com.fonda.quizmaster.types.QuestionView;
 import com.fonda.quizmaster.web.BadRequestException;
+import com.fonda.quizmaster.web.ForbiddenException;
 import com.fonda.quizmaster.web.NotFoundException;
 import com.fonda.quizmaster.web.dto.BoardCategoryView;
 import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.GameSummary;
+import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -224,17 +226,43 @@ public class GameService {
     }
 
     @Transactional(readOnly = true)
+    public PlayerQuestionDetail getPlayerQuestion(Long gameId, Long questionId) {
+        GameState state = resumeState(loadGame(gameId));
+        QuestionSnapshot question = state.quiz().findQuestion(questionId)
+                .orElseThrow(() -> new NotFoundException("Question not found in this game: " + questionId));
+        if (!state.isOpened(questionId)) {
+            throw new ForbiddenException("Question has not been opened yet: " + questionId);
+        }
+        boolean revealed = state.isRevealed(questionId);
+        QuestionType plugin = typeRegistry.get(question.type());
+        QuestionView view = plugin.buildPlayerView(question, new PlayerViewContext(revealed, state.gameId()));
+        String categoryName = state.quiz().findCategoryForQuestion(questionId)
+                .map(CategorySnapshot::name)
+                .orElse(null);
+        return new PlayerQuestionDetail(
+                question.id(),
+                categoryName,
+                view,
+                state.triesFor(questionId),
+                state.quiz().settings().maxTries(),
+                revealed,
+                state.isExhausted(questionId));
+    }
+
+    @Transactional(readOnly = true)
     public boolean isMediaVisibleToPlayers(Long gameId, Long mediaId) {
         GameState state = resumeState(loadGame(gameId));
-        if (state.currentQuestionId() == null) {
-            return false;
+        for (QuestionSnapshot question : state.quiz().allQuestions()) {
+            if (!state.isOpened(question.id())) {
+                continue;
+            }
+            for (MediaRef media : question.media()) {
+                if (media.id().equals(mediaId)) {
+                    return media.role() == MediaRole.QUESTION || state.isRevealed(question.id());
+                }
+            }
         }
-        QuestionSnapshot current = currentQuestion(state);
-        return current.media().stream()
-                .filter(m -> m.id().equals(mediaId))
-                .findFirst()
-                .map(m -> m.role() == MediaRole.QUESTION || state.phase() == GamePhase.REVEAL)
-                .orElse(false);
+        return false;
     }
 
     private Game loadGame(Long gameId) {
