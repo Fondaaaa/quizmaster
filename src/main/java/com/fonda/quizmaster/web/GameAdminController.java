@@ -1,6 +1,7 @@
 package com.fonda.quizmaster.web;
 
 import com.fonda.quizmaster.game.GameService;
+import com.fonda.quizmaster.types.QuestionView;
 import com.fonda.quizmaster.web.dto.CreateGameRequest;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.ReturnToBoardRequest;
@@ -8,6 +9,7 @@ import com.fonda.quizmaster.web.dto.ScoreAdjustmentRequest;
 import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import com.fonda.quizmaster.web.dto.TeamRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +39,11 @@ public class GameAdminController {
     @GetMapping("/{id}")
     public GameSnapshot getGame(@PathVariable Long id) {
         return gameService.getMasterSnapshot(id);
+    }
+
+    @GetMapping("/{id}/questions")
+    public List<QuestionView> getQuestions(@PathVariable Long id) {
+        return gameService.getMasterQuestions(id);
     }
 
     @PostMapping("/{id}/teams")

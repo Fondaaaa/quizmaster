@@ -250,6 +250,14 @@ public class GameService {
     }
 
     @Transactional(readOnly = true)
+    public List<QuestionView> getMasterQuestions(Long gameId) {
+        GameState state = resumeState(loadGame(gameId));
+        return state.quiz().allQuestions().stream()
+                .map(question -> typeRegistry.get(question.type()).buildMasterView(question))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public boolean isMediaVisibleToPlayers(Long gameId, Long mediaId) {
         GameState state = resumeState(loadGame(gameId));
         for (QuestionSnapshot question : state.quiz().allQuestions()) {

@@ -433,4 +433,41 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.question.explanation").value("Seine river"))
                 .andExpect(jsonPath("$.question.data.options[0].correct").value(true));
     }
+
+    @Test
+    void masterQuestionsEndpointReturnsAllMasterViewsAndBlocksPlayers() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest(
+                "Master Preview Quiz", null, new com.fonda.quizmaster.quiz.QuizSettings(List.of(100, 200))));
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("Geography", null, QuestionKind.MULTIPLE_CHOICE, 100));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Capital of Italy?", QuestionKind.MULTIPLE_CHOICE, "Tiber river",
+                List.of(new McOption("a", "Rome", true), new McOption("b", "Milan", false)), 100));
+        QuestionResponse q2 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Capital of Japan?", QuestionKind.OPEN, "Honshu island", List.of(), 200));
+
+        long gameId = json.readTree(mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(get("/api/admin/games/{id}/questions", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(q1.id()))
+                .andExpect(jsonPath("$[0].text").value("Capital of Italy?"))
+                .andExpect(jsonPath("$[0].explanation").value("Tiber river"))
+                .andExpect(jsonPath("$[0].data.options[0].correct").value(true))
+                .andExpect(jsonPath("$[1].id").value(q2.id()))
+                .andExpect(jsonPath("$[1].explanation").value("Honshu island"));
+
+        mvc.perform(get("/api/admin/games/{id}/questions", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/admin/games/99999/questions").with(fromIp(MASTER_IP)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+    }
 }
