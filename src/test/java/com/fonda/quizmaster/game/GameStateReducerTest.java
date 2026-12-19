@@ -104,6 +104,30 @@ class GameStateReducerTest {
     }
 
     @Test
+    void replaysTeamsReorderedAndTurnChangedAndClearsTurnOnFinish() {
+        List<GameEvent> log = List.of(
+                event(1, new GameEventPayload.GameCreated(twoQuestionQuiz(), GameMode.TEAMS)),
+                event(2, new GameEventPayload.TeamCreated(100L, "Alpha")),
+                event(3, new GameEventPayload.TeamCreated(101L, "Beta")),
+                event(4, new GameEventPayload.TeamCreated(102L, "Gamma")),
+                event(5, new GameEventPayload.TeamsReordered(List.of(102L, 100L, 101L))),
+                event(6, new GameEventPayload.BoardShown()),
+                event(7, new GameEventPayload.TurnChanged(102L)),
+                event(8, new GameEventPayload.TurnChanged(100L)),
+                event(9, new GameEventPayload.GameFinished()));
+
+        GameState full = GameStateReducer.replay(null, log);
+        GameState running = GameStateReducer.replay(null, log.subList(0, 7));
+        GameState resumed = GameStateReducer.replay(running, log.subList(7, log.size()));
+
+        assertThat(resumed).isEqualTo(full);
+        assertThat(running.teams()).extracting(TeamState::id).containsExactly(102L, 100L, 101L);
+        assertThat(running.currentTeamId()).isEqualTo(102L);
+        assertThat(full.currentTeamId()).isNull();
+        assertThat(full.phase()).isEqualTo(GamePhase.FINISHED);
+    }
+
+    @Test
     void rejectsCorruptEventSequence() {
         assertThatThrownBy(() -> GameStateReducer.apply(
                 null, event(1, new GameEventPayload.GameFinished())))

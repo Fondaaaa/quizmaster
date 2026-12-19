@@ -19,6 +19,7 @@ public record GameSnapshot(
         List<Integer> pointScale,
         List<BoardCategoryView> board,
         List<TeamState> teams,
+        Long currentTeamId,
         QuestionView currentQuestion,
         int seq) {
 

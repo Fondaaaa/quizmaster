@@ -88,6 +88,7 @@ class GameServiceTest {
         assertThat(board.phase()).isEqualTo(GamePhase.BOARD);
         assertThat(board.currentQuestionId()).isNull();
         assertThat(board.currentQuestion()).isNull();
+        assertThat(board.currentTeamId()).isEqualTo(alphaId);
         assertThat(board.playedCount()).isZero();
         assertThat(board.board()).hasSize(1);
         assertThat(board.board().getFirst().tiles()).allMatch(t -> !t.played());
@@ -109,19 +110,20 @@ class GameServiceTest {
         assertThat(gameService.isMediaVisibleToPlayers(gameId, qMediaId)).isTrue();
         assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isFalse();
 
-        // Direct QUESTION_OPEN -> REVEAL (LOCKED optional in v1)
+        // Direct QUESTION_OPEN -> REVEAL (LOCKED optional in v1); auto-awards points to active team
         GameSnapshot revealed = gameService.reveal(gameId);
         assertThat(revealed.playedCount()).isEqualTo(1);
         assertThat(revealed.board().getFirst().tiles().get(0).played()).isTrue();
         assertThat(revealed.board().getFirst().tiles().get(0).revealed()).isTrue();
+        assertThat(revealed.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2));
         GameSnapshot playerRevealed = gameService.getPlayerSnapshot(gameId);
         assertThat(playerRevealed.currentQuestion().explanation()).isEqualTo("Paris since 987");
         assertThat(playerRevealed.currentQuestion().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
         assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isTrue();
 
-        // Award points and return to board
-        GameSnapshot scored = gameService.adjustScore(gameId, alphaId, 2, "Correct", q1Id);
-        assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2));
+        // Manual score adjustment still works on top of auto-award
+        GameSnapshot scored = gameService.adjustScore(gameId, alphaId, 1, "Bonus", q1Id);
+        assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 3));
 
         GameSnapshot backToBoard = gameService.returnToBoard(gameId);
         assertThat(backToBoard.phase()).isEqualTo(GamePhase.BOARD);
@@ -391,5 +393,88 @@ class GameServiceTest {
         assertThat(revealed.question().explanation()).isEqualTo("Paris since 987");
         assertThat(revealed.question().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
         assertThat(gameService.isMediaVisibleToPlayers(gameId, aMediaId)).isTrue();
+    }
+
+    @Test
+    void tracksTeamOrderRoundRobinTurnsManualOverrideAndAutoAward() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId(); // 2 pts
+        Long q2Id = quiz.getCategories().getFirst().getQuestions().get(1).getId(); // 1 pt
+
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+        Long t1 = gameService.addTeam(gameId, "Alpha").teams().get(0).id();
+        Long t2 = gameService.addTeam(gameId, "Beta").teams().get(1).id();
+        Long t3 = gameService.addTeam(gameId, "Gamma").teams().get(2).id();
+
+        // Reorder teams in LOBBY: Gamma -> Alpha -> Beta
+        GameSnapshot reordered = gameService.reorderTeams(gameId, List.of(t3, t1, t2));
+        assertThat(reordered.teams()).extracting(TeamState::id).containsExactly(t3, t1, t2);
+        assertThat(reordered.currentTeamId()).isNull();
+
+        // Invalid reorder payloads rejected
+        assertThatThrownBy(() -> gameService.reorderTeams(gameId, List.of(t3, t1)))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> gameService.reorderTeams(gameId, List.of(t3, t3, t1)))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> gameService.setCurrentTurn(gameId, t3))
+                .isInstanceOf(BadRequestException.class);
+
+        // Start game -> first team in order (Gamma) gets turn
+        GameSnapshot started = gameService.start(gameId);
+        assertThat(started.currentTeamId()).isEqualTo(t3);
+        assertThatThrownBy(() -> gameService.reorderTeams(gameId, List.of(t1, t2, t3)))
+                .isInstanceOf(BadRequestException.class);
+
+        // Undo keeps current team (Gamma)
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterUndo = gameService.returnToBoard(gameId, false);
+        assertThat(afterUndo.currentTeamId()).isEqualTo(t3);
+
+        // Wrong answer advances turn to Alpha
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterWrong = gameService.returnToBoard(gameId, true);
+        assertThat(afterWrong.currentTeamId()).isEqualTo(t1);
+
+        // Correct answer auto-awards 2 pts to Alpha; returning to board advances to Beta
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterReveal = gameService.reveal(gameId);
+        assertThat(afterReveal.currentTeamId()).isEqualTo(t1);
+        assertThat(afterReveal.teams()).containsExactly(
+                new TeamState(t3, "Gamma", 0),
+                new TeamState(t1, "Alpha", 2),
+                new TeamState(t2, "Beta", 0));
+
+        GameSnapshot afterNext = gameService.returnToBoard(gameId);
+        assertThat(afterNext.currentTeamId()).isEqualTo(t2);
+
+        // Wrong answer wraps around from Beta back to Gamma
+        gameService.selectQuestion(gameId, q2Id);
+        GameSnapshot wrapped = gameService.returnToBoard(gameId, true);
+        assertThat(wrapped.currentTeamId()).isEqualTo(t3);
+
+        // Manual override to Beta
+        GameSnapshot overridden = gameService.setCurrentTurn(gameId, t2);
+        assertThat(overridden.currentTeamId()).isEqualTo(t2);
+        assertThatThrownBy(() -> gameService.setCurrentTurn(gameId, 99999L))
+                .isInstanceOf(NotFoundException.class);
+
+        // Finish clears currentTeamId
+        GameSnapshot finished = gameService.finish(gameId);
+        assertThat(finished.currentTeamId()).isNull();
+    }
+
+    @Test
+    void assignsTurnWhenFirstTeamAddedMidGame() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+        GameSnapshot started = gameService.start(gameId);
+        assertThat(started.currentTeamId()).isNull();
+
+        GameSnapshot firstTeam = gameService.addTeam(gameId, "Late Alpha");
+        Long t1 = firstTeam.teams().get(0).id();
+        assertThat(firstTeam.currentTeamId()).isEqualTo(t1);
+
+        GameSnapshot secondTeam = gameService.addTeam(gameId, "Late Beta");
+        assertThat(secondTeam.currentTeamId()).isEqualTo(t1);
     }
 }

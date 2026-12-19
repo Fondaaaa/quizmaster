@@ -2,12 +2,15 @@ package com.fonda.quizmaster.game;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import java.util.List;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = GameEventPayload.GameCreated.class, name = "GAME_CREATED"),
     @JsonSubTypes.Type(value = GameEventPayload.TeamCreated.class, name = "TEAM_CREATED"),
     @JsonSubTypes.Type(value = GameEventPayload.TeamRemoved.class, name = "TEAM_REMOVED"),
+    @JsonSubTypes.Type(value = GameEventPayload.TeamsReordered.class, name = "TEAMS_REORDERED"),
+    @JsonSubTypes.Type(value = GameEventPayload.TurnChanged.class, name = "TURN_CHANGED"),
     @JsonSubTypes.Type(value = GameEventPayload.BoardShown.class, name = "BOARD_SHOWN"),
     @JsonSubTypes.Type(value = GameEventPayload.QuestionOpened.class, name = "QUESTION_OPENED"),
     @JsonSubTypes.Type(value = GameEventPayload.QuestionAttempted.class, name = "QUESTION_ATTEMPTED"),
@@ -40,6 +43,24 @@ public sealed interface GameEventPayload {
         @Override
         public GameEventType eventType() {
             return GameEventType.TEAM_REMOVED;
+        }
+    }
+
+    record TeamsReordered(List<Long> teamIds) implements GameEventPayload {
+        public TeamsReordered {
+            teamIds = teamIds == null ? List.of() : List.copyOf(teamIds);
+        }
+
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.TEAMS_REORDERED;
+        }
+    }
+
+    record TurnChanged(Long teamId) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.TURN_CHANGED;
         }
     }
 

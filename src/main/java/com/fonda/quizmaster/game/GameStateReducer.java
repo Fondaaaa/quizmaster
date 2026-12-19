@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** Pure, deterministic event folder that derives GameState from recorded game_event rows. */
 public final class GameStateReducer {
@@ -29,7 +31,7 @@ public final class GameStateReducer {
             }
             return new GameState(
                     gameId, created.quiz(), created.mode(), GamePhase.LOBBY, null,
-                    Set.of(), Set.of(), Map.of(), List.of(), seq);
+                    Set.of(), Set.of(), Map.of(), List.of(), null, seq);
         }
 
         if (state == null) {
@@ -44,6 +46,8 @@ public final class GameStateReducer {
             case GameEventPayload.GameCreated _ -> throw new AssertionError("Handled above");
             case GameEventPayload.TeamCreated e -> addTeam(state, seq, e);
             case GameEventPayload.TeamRemoved e -> removeTeam(state, seq, e);
+            case GameEventPayload.TeamsReordered e -> reorderTeams(state, seq, e);
+            case GameEventPayload.TurnChanged e -> state.withCurrentTeam(e.teamId(), seq);
             case GameEventPayload.BoardShown _ -> state.withPhase(GamePhase.BOARD, null, seq);
             case GameEventPayload.QuestionOpened e -> state.withOpenedQuestion(e.questionId(), seq);
             case GameEventPayload.QuestionAttempted e -> state.withAttempted(e.questionId(), seq);
@@ -64,6 +68,21 @@ public final class GameStateReducer {
     private static GameState removeTeam(GameState state, int seq, GameEventPayload.TeamRemoved e) {
         List<TeamState> next = state.teams().stream()
                 .filter(t -> !t.id().equals(e.teamId()))
+                .toList();
+        return state.withTeams(next, seq);
+    }
+
+    private static GameState reorderTeams(GameState state, int seq, GameEventPayload.TeamsReordered e) {
+        Map<Long, TeamState> byId = state.teams().stream()
+                .collect(Collectors.toMap(TeamState::id, Function.identity()));
+        List<TeamState> next = e.teamIds().stream()
+                .map(id -> {
+                    TeamState team = byId.get(id);
+                    if (team == null) {
+                        throw new IllegalStateException("Unknown teamId in TEAMS_REORDERED: " + id);
+                    }
+                    return team;
+                })
                 .toList();
         return state.withTeams(next, seq);
     }

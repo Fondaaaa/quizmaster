@@ -76,6 +76,7 @@ class GameModelTest {
                 Set.of(),
                 Map.of(q1Id, 1),
                 List.of(new TeamState(alpha.getId(), "Alpha", 2)),
+                alpha.getId(),
                 3);
         game.setStatus(state.status());
         game.setState(state);

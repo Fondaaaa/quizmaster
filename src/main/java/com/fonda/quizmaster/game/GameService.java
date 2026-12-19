@@ -16,7 +16,10 @@ import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.GameSummary;
 import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -80,6 +83,9 @@ public class GameService {
 
         Team team = teams.saveAndFlush(new Team(gameId, trimmed));
         GameState next = appendAndApply(game, state, new GameEventPayload.TeamCreated(team.getId(), team.getName()));
+        if (next.status() == GameStatus.RUNNING && next.currentTeamId() == null) {
+            next = appendAndApply(game, next, new GameEventPayload.TurnChanged(team.getId()));
+        }
         return notifyAndReturnMaster(next);
     }
 
@@ -99,6 +105,39 @@ public class GameService {
         return notifyAndReturnMaster(next);
     }
 
+    public GameSnapshot reorderTeams(Long gameId, List<Long> teamIds) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() != GamePhase.LOBBY) {
+            throw new BadRequestException("Teams can only be reordered in LOBBY");
+        }
+        Set<Long> existing = state.teams().stream().map(TeamState::id).collect(Collectors.toSet());
+        if (teamIds == null
+                || teamIds.size() != existing.size()
+                || !new HashSet<>(teamIds).equals(existing)) {
+            throw new BadRequestException("teamIds must contain every team in this game exactly once");
+        }
+        GameState next = appendAndApply(game, state, new GameEventPayload.TeamsReordered(teamIds));
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot setCurrentTurn(Long gameId, Long teamId) {
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.status() != GameStatus.RUNNING) {
+            throw new BadRequestException("Turn can only be changed while the game is running");
+        }
+        boolean teamExists = state.teams().stream().anyMatch(t -> t.id().equals(teamId));
+        if (!teamExists) {
+            throw new NotFoundException("Team not found: " + teamId);
+        }
+        if (teamId.equals(state.currentTeamId())) {
+            return toMasterSnapshot(state);
+        }
+        GameState next = appendAndApply(game, state, new GameEventPayload.TurnChanged(teamId));
+        return notifyAndReturnMaster(next);
+    }
+
     public GameSnapshot start(Long gameId) {
         Game game = loadGame(gameId);
         GameState state = resumeState(game);
@@ -106,6 +145,9 @@ public class GameService {
             throw new BadRequestException("Game can only be started from LOBBY");
         }
         GameState next = appendAndApply(game, state, new GameEventPayload.BoardShown());
+        if (!next.teams().isEmpty()) {
+            next = appendAndApply(game, next, new GameEventPayload.TurnChanged(next.teams().getFirst().id()));
+        }
         return notifyAndReturnMaster(next);
     }
 
@@ -147,7 +189,15 @@ public class GameService {
         if (state.phase() != GamePhase.QUESTION_OPEN && state.phase() != GamePhase.LOCKED) {
             throw new BadRequestException("Question can only be revealed from QUESTION_OPEN or LOCKED");
         }
-        GameState next = appendAndApply(game, state, new GameEventPayload.Revealed(state.currentQuestionId()));
+        QuestionSnapshot question = currentQuestion(state);
+        GameState next = appendAndApply(game, state, new GameEventPayload.Revealed(question.id()));
+        if (next.currentTeamId() != null) {
+            next = appendAndApply(
+                    game,
+                    next,
+                    new GameEventPayload.ScoreAdjusted(
+                            next.currentTeamId(), question.points(), "Correct answer", question.id()));
+        }
         return notifyAndReturnMaster(next);
     }
 
@@ -166,11 +216,18 @@ public class GameService {
         if (recordTry && state.phase() == GamePhase.REVEAL) {
             throw new BadRequestException("Cannot record a wrong try after the question has been revealed");
         }
+        boolean advanceTurn = state.phase() == GamePhase.REVEAL || recordTry;
         GameState current = state;
         if (recordTry) {
             current = appendAndApply(game, current, new GameEventPayload.QuestionAttempted(state.currentQuestionId()));
         }
         GameState next = appendAndApply(game, current, new GameEventPayload.BoardShown());
+        if (advanceTurn) {
+            Long nextTeamId = nextTeamId(next.teams(), next.currentTeamId());
+            if (nextTeamId != null && !nextTeamId.equals(next.currentTeamId())) {
+                next = appendAndApply(game, next, new GameEventPayload.TurnChanged(nextTeamId));
+            }
+        }
         return notifyAndReturnMaster(next);
     }
 
@@ -375,8 +432,21 @@ public class GameService {
                 state.quiz().settings().pointScale(),
                 board,
                 state.teams(),
+                state.currentTeamId(),
                 questionView,
                 state.lastSeq());
+    }
+
+    private static Long nextTeamId(List<TeamState> teams, Long currentTeamId) {
+        if (teams.isEmpty()) {
+            return null;
+        }
+        for (int i = 0; i < teams.size(); i++) {
+            if (teams.get(i).id().equals(currentTeamId)) {
+                return teams.get((i + 1) % teams.size()).id();
+            }
+        }
+        return teams.getFirst().id();
     }
 
     private static QuestionSnapshot currentQuestion(GameState state) {

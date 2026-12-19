@@ -19,6 +19,7 @@ public record GameState(
         Set<Long> revealedQuestionIds,
         Map<Long, Integer> questionTries,
         List<TeamState> teams,
+        Long currentTeamId,
         int lastSeq) {
 
     public GameState {
@@ -64,9 +65,10 @@ public record GameState(
     }
 
     GameState withPhase(GamePhase nextPhase, Long nextQuestionId, int seq) {
+        Long nextTeamId = nextPhase == GamePhase.FINISHED ? null : currentTeamId;
         return new GameState(
                 gameId, quiz, mode, nextPhase, nextQuestionId,
-                openedQuestionIds, revealedQuestionIds, questionTries, teams, seq);
+                openedQuestionIds, revealedQuestionIds, questionTries, teams, nextTeamId, seq);
     }
 
     GameState withOpenedQuestion(Long questionId, int seq) {
@@ -74,7 +76,7 @@ public record GameState(
         nextOpened.add(questionId);
         return new GameState(
                 gameId, quiz, mode, GamePhase.QUESTION_OPEN, questionId,
-                nextOpened, revealedQuestionIds, questionTries, teams, seq);
+                nextOpened, revealedQuestionIds, questionTries, teams, currentTeamId, seq);
     }
 
     GameState withAttempted(Long questionId, int seq) {
@@ -82,7 +84,7 @@ public record GameState(
         nextTries.merge(questionId, 1, Integer::sum);
         return new GameState(
                 gameId, quiz, mode, phase, currentQuestionId,
-                openedQuestionIds, revealedQuestionIds, nextTries, teams, seq);
+                openedQuestionIds, revealedQuestionIds, nextTries, teams, currentTeamId, seq);
     }
 
     GameState withRevealed(Long questionId, int seq) {
@@ -90,18 +92,24 @@ public record GameState(
         nextRevealed.add(questionId);
         return new GameState(
                 gameId, quiz, mode, GamePhase.REVEAL, questionId,
-                openedQuestionIds, nextRevealed, questionTries, teams, seq);
+                openedQuestionIds, nextRevealed, questionTries, teams, currentTeamId, seq);
     }
 
     GameState withTeams(List<TeamState> nextTeams, int seq) {
         return new GameState(
                 gameId, quiz, mode, phase, currentQuestionId,
-                openedQuestionIds, revealedQuestionIds, questionTries, nextTeams, seq);
+                openedQuestionIds, revealedQuestionIds, questionTries, nextTeams, currentTeamId, seq);
+    }
+
+    GameState withCurrentTeam(Long nextTeamId, int seq) {
+        return new GameState(
+                gameId, quiz, mode, phase, currentQuestionId,
+                openedQuestionIds, revealedQuestionIds, questionTries, teams, nextTeamId, seq);
     }
 
     GameState withSeq(int seq) {
         return new GameState(
                 gameId, quiz, mode, phase, currentQuestionId,
-                openedQuestionIds, revealedQuestionIds, questionTries, teams, seq);
+                openedQuestionIds, revealedQuestionIds, questionTries, teams, currentTeamId, seq);
     }
 }

@@ -215,11 +215,12 @@ class GameControllerTest {
         mvc.perform(get("/api/games/{id}/media/{mediaId}", gameId, aMedia.id()).with(fromIp(PLAYER_IP)))
                 .andExpect(status().isForbidden());
 
-        // Reveal -> player view + ANSWER media now allowed
+        // Reveal -> player view + ANSWER media now allowed; auto-awards question points to active team
         mvc.perform(post("/api/admin/games/{id}/reveal", gameId).with(fromIp(MASTER_IP)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("REVEAL"))
                 .andExpect(jsonPath("$.playedCount").value(1))
+                .andExpect(jsonPath("$.teams[0].score").value(2))
                 .andExpect(jsonPath("$.board[0].tiles[0].played").value(true))
                 .andExpect(jsonPath("$.board[0].tiles[0].revealed").value(true));
 
@@ -233,14 +234,14 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(aPng));
 
-        // Score adjustment
+        // Score adjustment on top of auto-award
         mvc.perform(post("/api/admin/games/{id}/score", gameId)
                         .with(fromIp(MASTER_IP))
                         .contentType(APPLICATION_JSON)
-                        .content("{\"teamId\":" + alphaId + ",\"delta\":2,\"reason\":\"correct\",\"questionId\":"
+                        .content("{\"teamId\":" + alphaId + ",\"delta\":2,\"reason\":\"bonus\",\"questionId\":"
                                 + q1.id() + "}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.teams[0].score").value(2));
+                .andExpect(jsonPath("$.teams[0].score").value(4));
 
         // Return to board, select q2, then finish
         mvc.perform(post("/api/admin/games/{id}/board", gameId).with(fromIp(MASTER_IP)))
