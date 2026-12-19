@@ -1,28 +1,136 @@
 @import "tailwindcss";
 
-@theme {
-  --color-bg: #f6f7f9;
+:root {
+  --color-bg: #f6f1e7;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f0f2f5;
-  --color-border: #d8dee6;
-  --color-text: #18202c;
-  --color-text-muted: #5a6577;
-  --color-accent: #2457d6;
-  --color-accent-hover: #1b45b0;
-  --color-danger: #c62828;
-  --color-danger-hover: #9e1c1c;
-  --color-danger-bg: #fdecec;
-  --color-success: #1b7f46;
-  --color-success-bg: #eaf7ef;
-  --radius-base: 8px;
+  --color-surface-elevated: #fffcf7;
+  --color-surface-subtle: #efe7d8;
+  --color-border: #ddd2be;
+  --color-border-lip: #cdc0a7;
+  --color-text: #16203a;
+  --color-text-muted: #58637d;
+  --color-topbar: #1e3a8a;
+  --color-topbar-lip: #152963;
+  --color-accent: #ff5a36;
+  --color-accent-hover: #e84825;
+  --color-accent-lip: #b83214;
+  --color-category: #ffb703;
+  --color-category-border: #d99300;
+  --color-category-lip: #c28200;
+  --color-category-text: #16203a;
+  --color-tile: #1e3a8a;
+  --color-tile-border: #152963;
+  --color-tile-lip: #11204f;
+  --color-leader-bg: #fff7e0;
+  --color-leader-border: #d99300;
+  --color-success: #0d9458;
+  --color-success-bg: #dff7eb;
+  --color-danger: #d92638;
+  --color-danger-hover: #b81d2d;
+  --color-danger-bg: #fde4e7;
+}
+
+[data-theme="dark"] {
+  --color-bg: #0c1226;
+  --color-surface: #141d38;
+  --color-surface-elevated: #1b2749;
+  --color-surface-subtle: #0f172e;
+  --color-border: #2a3a66;
+  --color-border-lip: #0a1022;
+  --color-text: #f4f7ff;
+  --color-text-muted: #9aa9cc;
+  --color-topbar: #1c357d;
+  --color-topbar-lip: #0f1f4f;
+  --color-accent: #ff5a36;
+  --color-accent-hover: #ff6e4d;
+  --color-accent-lip: #a82b10;
+  --color-category: #ffb703;
+  --color-category-border: #e09f00;
+  --color-category-lip: #9e6b00;
+  --color-category-text: #111a33;
+  --color-tile: #2548ad;
+  --color-tile-border: #3a60cf;
+  --color-tile-lip: #12255e;
+  --color-leader-bg: rgba(255, 183, 3, 0.12);
+  --color-leader-border: #e09f00;
+  --color-success: #10b981;
+  --color-success-bg: rgba(16, 185, 129, 0.18);
+  --color-danger: #fb5667;
+  --color-danger-hover: #e13b4d;
+  --color-danger-bg: rgba(251, 86, 103, 0.16);
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-border: var(--color-border);
+  --color-border-lip: var(--color-border-lip);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-topbar: var(--color-topbar);
+  --color-topbar-lip: var(--color-topbar-lip);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-lip: var(--color-accent-lip);
+  --color-category: var(--color-category);
+  --color-category-border: var(--color-category-border);
+  --color-category-lip: var(--color-category-lip);
+  --color-category-text: var(--color-category-text);
+  --color-tile: var(--color-tile);
+  --color-tile-border: var(--color-tile-border);
+  --color-tile-lip: var(--color-tile-lip);
+  --color-leader-bg: var(--color-leader-bg);
+  --color-leader-border: var(--color-leader-border);
+  --color-success: var(--color-success);
+  --color-success-bg: var(--color-success-bg);
+  --color-danger: var(--color-danger);
+  --color-danger-hover: var(--color-danger-hover);
+  --color-danger-bg: var(--color-danger-bg);
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-base: 12px;
 }
 
 @layer base {
   body {
     background-color: var(--color-bg);
+    background-image:
+      radial-gradient(
+        circle at 12% 8%,
+        rgba(255, 90, 54, 0.1),
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 88% 12%,
+        rgba(30, 58, 138, 0.09),
+        transparent 40%
+      );
+    background-attachment: fixed;
     color: var(--color-text);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     line-height: 1.5;
+  }
+
+  [data-theme="dark"] body {
+    background-image:
+      radial-gradient(
+        circle at 15% 10%,
+        rgba(37, 72, 173, 0.28),
+        transparent 42%
+      ),
+      radial-gradient(
+        circle at 86% 14%,
+        rgba(255, 90, 54, 0.16),
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 50% 95%,
+        rgba(255, 183, 3, 0.08),
+        transparent 40%
+      );
   }
 
   a {

@@ -2,8 +2,21 @@ export type QuestionKind = 'MULTIPLE_CHOICE' | 'OPEN'
 export type MediaKind = 'IMAGE' | 'AUDIO' | 'VIDEO'
 export type MediaRole = 'QUESTION' | 'ANSWER'
 
+export type UnlockConditionKind =
+  | 'TOTAL_SCORE'
+  | 'TEAM_SCORE'
+  | 'POSITIONS_CLEARED'
+
+export interface UnlockRule {
+  fromPosition: number
+  kind: UnlockConditionKind
+  threshold: number
+}
+
 export interface QuizSettings {
   pointScale: number[]
+  maxTries?: number | null
+  unlockRule?: UnlockRule | null
 }
 
 export interface McOption {
@@ -141,7 +154,23 @@ export interface BoardTileView {
   questionId: number
   position: number
   points: number
+  opened: boolean
   played: boolean
+  revealed: boolean
+  tries: number
+  maxTries: number | null
+  locked: boolean
+  unlockHint: string | null
+}
+
+export interface PlayerQuestionDetail {
+  questionId: number
+  categoryName: string
+  question: QuestionView
+  tries: number
+  maxTries: number | null
+  revealed: boolean
+  exhausted: boolean
 }
 
 export interface BoardCategoryView {
@@ -169,6 +198,10 @@ export interface GameSnapshot {
 
 export interface SelectQuestionRequest {
   questionId: number
+}
+
+export interface ReturnToBoardRequest {
+  recordTry: boolean
 }
 
 export interface CreateGameRequest {

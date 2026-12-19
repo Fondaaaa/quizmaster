@@ -9,11 +9,13 @@ import type {
   MediaResponse,
   MediaRole,
   OrderRequest,
+  PlayerQuestionDetail,
   QuestionRequest,
   QuestionResponse,
   QuizDetail,
   QuizRequest,
   QuizSummary,
+  ReturnToBoardRequest,
   ScoreAdjustmentRequest,
   SelectQuestionRequest,
   TeamRequest,
@@ -239,6 +241,15 @@ export function getPlayerGame(gameId: number): Promise<GameSnapshot> {
   return request<GameSnapshot>(`/api/games/${gameId}`)
 }
 
+export function getPlayerQuestion(
+  gameId: number,
+  questionId: number,
+): Promise<PlayerQuestionDetail> {
+  return request<PlayerQuestionDetail>(
+    `/api/games/${gameId}/questions/${questionId}`,
+  )
+}
+
 export function createGame(body: CreateGameRequest): Promise<GameSnapshot> {
   return request<GameSnapshot>('/api/admin/games', {
     method: 'POST',
@@ -297,9 +308,13 @@ export function revealGame(gameId: number): Promise<GameSnapshot> {
   })
 }
 
-export function returnToBoard(gameId: number): Promise<GameSnapshot> {
+export function returnToBoard(
+  gameId: number,
+  body?: ReturnToBoardRequest,
+): Promise<GameSnapshot> {
   return request<GameSnapshot>(`/api/admin/games/${gameId}/board`, {
     method: 'POST',
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   })
 }
 

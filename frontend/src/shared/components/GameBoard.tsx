@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { BoardCategoryView } from '../types'
 import {
-  buildBoardSlots,
-  computeSlotCount,
-  type BoardSlot,
-} from './gameBoardSlots'
+  getDefaultOrientation,
+  type BoardOrientation,
+} from './gameBoard.util'
+import { buildBoardSlots, computeSlotCount } from './gameBoardSlots'
+import { TileCell } from './TileCell'
 
-export type BoardOrientation = 'columns' | 'rows'
+export type { BoardOrientation }
 
 export interface GameBoardProps {
   categories: BoardCategoryView[]
@@ -15,57 +16,9 @@ export interface GameBoardProps {
   onOrientationChange?: (orientation: BoardOrientation) => void
   showLayoutToggle?: boolean
   onSelectTile?: (questionId: number) => void
+  onSelectOpenedTile?: (questionId: number) => void
+  activeQuestionId?: number | null
   disabled?: boolean
-}
-
-interface TileCellProps {
-  slot: BoardSlot
-  onSelectTile?: (questionId: number) => void
-  disabled: boolean
-}
-
-function TileCell({ slot, onSelectTile, disabled }: TileCellProps) {
-  if (slot.kind === 'empty') {
-    return (
-      <div
-        aria-label="Empty slot"
-        className="flex min-h-14 items-center justify-center rounded-base border border-dashed border-border bg-surface-subtle/50 px-3 py-2 text-sm text-text-muted/60"
-      >
-        {slot.expectedPoints !== null ? `${slot.expectedPoints}` : '—'}
-      </div>
-    )
-  }
-
-  const { tile } = slot
-  if (tile.played) {
-    return (
-      <div
-        aria-label={`${tile.points} points (played)`}
-        className="flex min-h-14 items-center justify-center rounded-base border border-border bg-surface-subtle px-3 py-2 text-base font-semibold text-text-muted/50 line-through"
-      >
-        {tile.points}
-      </div>
-    )
-  }
-
-  if (onSelectTile) {
-    return (
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => onSelectTile(tile.questionId)}
-        className="flex min-h-14 w-full cursor-pointer items-center justify-center rounded-base border border-accent/30 bg-accent/10 px-3 py-2 text-lg font-bold text-accent transition-colors hover:not-disabled:bg-accent hover:not-disabled:text-white disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {tile.points}
-      </button>
-    )
-  }
-
-  return (
-    <div className="flex min-h-14 items-center justify-center rounded-base border border-accent/30 bg-accent/10 px-3 py-2 text-lg font-bold text-accent">
-      {tile.points}
-    </div>
-  )
 }
 
 export function GameBoard({
@@ -75,10 +28,12 @@ export function GameBoard({
   onOrientationChange,
   showLayoutToggle = true,
   onSelectTile,
+  onSelectOpenedTile,
+  activeQuestionId = null,
   disabled = false,
 }: GameBoardProps) {
   const [internalOrientation, setInternalOrientation] =
-    useState<BoardOrientation>('columns')
+    useState<BoardOrientation>(getDefaultOrientation)
   const orientation = controlledOrientation ?? internalOrientation
 
   function setOrientation(next: BoardOrientation) {
@@ -90,7 +45,7 @@ export function GameBoard({
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
+      <div className="rounded-2xl border-2 border-border bg-surface p-6 text-center text-sm text-text-muted">
         No categories yet.
       </div>
     )
@@ -105,15 +60,15 @@ export function GameBoard({
           <div
             role="group"
             aria-label="Board layout"
-            className="inline-flex rounded-base border border-border bg-surface p-0.5 text-xs"
+            className="inline-flex rounded-xl border-2 border-border bg-surface-subtle p-0.5 text-xs"
           >
             <button
               type="button"
               onClick={() => setOrientation('columns')}
               className={
                 orientation === 'columns'
-                  ? 'cursor-pointer rounded-[6px] bg-accent px-2.5 py-1 font-semibold text-white'
-                  : 'cursor-pointer rounded-[6px] px-2.5 py-1 font-medium text-text-muted hover:text-text'
+                  ? 'cursor-pointer rounded-lg bg-topbar px-2.5 py-1 font-bold text-white'
+                  : 'cursor-pointer rounded-lg px-2.5 py-1 font-semibold text-text-muted hover:text-text'
               }
             >
               Columns
@@ -123,8 +78,8 @@ export function GameBoard({
               onClick={() => setOrientation('rows')}
               className={
                 orientation === 'rows'
-                  ? 'cursor-pointer rounded-[6px] bg-accent px-2.5 py-1 font-semibold text-white'
-                  : 'cursor-pointer rounded-[6px] px-2.5 py-1 font-medium text-text-muted hover:text-text'
+                  ? 'cursor-pointer rounded-lg bg-topbar px-2.5 py-1 font-bold text-white'
+                  : 'cursor-pointer rounded-lg px-2.5 py-1 font-semibold text-text-muted hover:text-text'
               }
             >
               Rows
@@ -134,7 +89,7 @@ export function GameBoard({
       )}
 
       {orientation === 'columns' ? (
-        <div className="overflow-x-auto pb-1">
+        <div className="overflow-x-auto pb-2">
           <div className="flex min-w-full gap-3">
             {categories.map((category) => {
               const slots = buildBoardSlots(
@@ -145,19 +100,19 @@ export function GameBoard({
               return (
                 <div
                   key={category.id}
-                  className="flex min-w-[140px] flex-1 flex-col gap-2 rounded-base border border-border bg-surface p-3"
+                  className="flex min-w-[144px] flex-1 flex-col gap-2.5"
                 >
-                  <div className="border-b border-border pb-2 text-center">
-                    <div className="text-sm font-semibold text-text">
+                  <div className="rounded-xl border-2 border-category-border bg-category px-2.5 py-2.5 text-center text-category-text shadow-[0_3px_0_var(--color-category-lip)]">
+                    <div className="font-display text-sm font-extrabold tracking-tight">
                       {category.name}
                     </div>
                     {category.description && (
-                      <div className="mt-0.5 truncate text-xs text-text-muted">
+                      <div className="mt-0.5 truncate text-xs font-semibold opacity-80">
                         {category.description}
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2.5">
                     {slots.map((slot, index) => (
                       <TileCell
                         key={
@@ -167,6 +122,8 @@ export function GameBoard({
                         }
                         slot={slot}
                         onSelectTile={onSelectTile}
+                        onSelectOpenedTile={onSelectOpenedTile}
+                        activeQuestionId={activeQuestionId}
                         disabled={disabled}
                       />
                     ))}
@@ -183,19 +140,19 @@ export function GameBoard({
             return (
               <div
                 key={category.id}
-                className="flex flex-col gap-2 rounded-base border border-border bg-surface p-3 sm:flex-row sm:items-center sm:gap-4"
+                className="flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-elevated p-3 shadow-[0_4px_0_var(--color-border-lip)] sm:flex-row sm:items-center sm:gap-4"
               >
-                <div className="shrink-0 sm:w-44">
-                  <div className="text-sm font-semibold text-text">
+                <div className="shrink-0 rounded-xl border-2 border-category-border bg-category px-3 py-2 text-category-text shadow-[0_3px_0_var(--color-category-lip)] sm:w-44">
+                  <div className="font-display text-sm font-extrabold tracking-tight">
                     {category.name}
                   </div>
                   {category.description && (
-                    <div className="mt-0.5 truncate text-xs text-text-muted">
+                    <div className="mt-0.5 truncate text-xs font-semibold opacity-80">
                       {category.description}
                     </div>
                   )}
                 </div>
-                <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+                <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
                   {slots.map((slot, index) => (
                     <TileCell
                       key={
@@ -205,6 +162,8 @@ export function GameBoard({
                       }
                       slot={slot}
                       onSelectTile={onSelectTile}
+                      onSelectOpenedTile={onSelectOpenedTile}
+                      activeQuestionId={activeQuestionId}
                       disabled={disabled}
                     />
                   ))}

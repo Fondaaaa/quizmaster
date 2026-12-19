@@ -15,7 +15,13 @@ export function buildPreviewBoard(
       questionId: q.id,
       position: q.position,
       points: q.points,
+      opened: false,
       played: false,
+      revealed: false,
+      tries: 0,
+      maxTries: null,
+      locked: false,
+      unlockHint: null,
     })),
   }))
 }

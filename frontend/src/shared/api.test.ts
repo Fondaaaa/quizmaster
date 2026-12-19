@@ -13,6 +13,7 @@ import {
   finishGame,
   getMasterGame,
   getPlayerGame,
+  getPlayerQuestion,
   importQuiz,
   listActiveGames,
   listQuizzes,
@@ -313,6 +314,8 @@ describe('shared api client', () => {
     await revealGame(9)
     await adjustScore(9, { teamId: 11, delta: 2, reason: 'Correct' })
     await returnToBoard(9)
+    await returnToBoard(9, { recordTry: true })
+    await getPlayerQuestion(9, 42)
     await finishGame(9)
 
     const calls = fetchMock.mock.calls.map(([url, init]) => ({
@@ -336,6 +339,12 @@ describe('shared api client', () => {
         body: { teamId: 11, delta: 2, reason: 'Correct' },
       },
       { url: '/api/admin/games/9/board', method: 'POST', body: undefined },
+      {
+        url: '/api/admin/games/9/board',
+        method: 'POST',
+        body: { recordTry: true },
+      },
+      { url: '/api/games/9/questions/42', method: 'GET', body: undefined },
       { url: '/api/admin/games/9/finish', method: 'POST', body: undefined },
     ])
   })
