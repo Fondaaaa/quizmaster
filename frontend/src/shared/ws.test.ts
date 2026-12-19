@@ -60,6 +60,7 @@ const sampleSnapshot: GameSnapshot = {
   pointScale: [],
   board: [],
   teams: [{ id: 1, name: 'Blue', score: 0 }],
+  currentTeamId: 1,
   currentQuestion: null,
   seq: 3,
 }

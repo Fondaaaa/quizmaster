@@ -18,6 +18,7 @@ function makeSnapshot(
     pointScale: [],
     board: [],
     teams: [],
+    currentTeamId: null,
     currentQuestion: null,
     seq,
   }

@@ -192,6 +192,7 @@ export interface GameSnapshot {
   pointScale: number[]
   board: BoardCategoryView[]
   teams: TeamState[]
+  currentTeamId: number | null
   currentQuestion: QuestionView | null
   seq: number
 }
@@ -211,6 +212,14 @@ export interface CreateGameRequest {
 
 export interface TeamRequest {
   name: string
+}
+
+export interface TeamOrderRequest {
+  teamIds: number[]
+}
+
+export interface SetTurnRequest {
+  teamId: number
 }
 
 export interface ScoreAdjustmentRequest {

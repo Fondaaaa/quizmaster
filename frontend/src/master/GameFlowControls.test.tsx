@@ -37,6 +37,7 @@ function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
       },
     ],
     teams: [],
+    currentTeamId: null,
     currentQuestion: null,
     seq: 1,
     ...overrides,

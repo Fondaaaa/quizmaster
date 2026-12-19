@@ -5,9 +5,11 @@ import {
   finishGame,
   lockGame,
   removeTeam,
+  reorderTeams,
   returnToBoard,
   revealGame,
   selectQuestion,
+  setCurrentTurn,
   startGame,
 } from '../../shared/api'
 import {
@@ -19,6 +21,8 @@ import type {
   ReturnToBoardRequest,
   ScoreAdjustmentRequest,
   SelectQuestionRequest,
+  SetTurnRequest,
+  TeamOrderRequest,
   TeamRequest,
 } from '../../shared/types'
 import { gameKeys } from './queryKeys'
@@ -55,6 +59,24 @@ export function useRemoveTeam(gameId: number) {
     mutationFn: (teamId: number) => removeTeam(gameId, teamId),
     onSuccess: (snapshot) =>
       applyMasterSnapshot(queryClient, gameId, snapshot, true),
+  })
+}
+
+export function useReorderTeams(gameId: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: TeamOrderRequest) => reorderTeams(gameId, body),
+    onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
+  })
+}
+
+export function useSetCurrentTurn(gameId: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: SetTurnRequest) => setCurrentTurn(gameId, body),
+    onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
   })
 }
 

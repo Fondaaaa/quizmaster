@@ -19,6 +19,8 @@ import type {
   ReturnToBoardRequest,
   ScoreAdjustmentRequest,
   SelectQuestionRequest,
+  SetTurnRequest,
+  TeamOrderRequest,
   TeamRequest,
 } from './types'
 
@@ -284,6 +286,26 @@ export function removeTeam(
 ): Promise<GameSnapshot> {
   return request<GameSnapshot>(`/api/admin/games/${gameId}/teams/${teamId}`, {
     method: 'DELETE',
+  })
+}
+
+export function reorderTeams(
+  gameId: number,
+  body: TeamOrderRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/teams/order`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function setCurrentTurn(
+  gameId: number,
+  body: SetTurnRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(`/api/admin/games/${gameId}/turn`, {
+    method: 'POST',
+    body: JSON.stringify(body),
   })
 }
 

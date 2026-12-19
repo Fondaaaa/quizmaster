@@ -21,9 +21,11 @@ import {
   removeTeam,
   reorderCategories,
   reorderQuestions,
+  reorderTeams,
   returnToBoard,
   revealGame,
   selectQuestion,
+  setCurrentTurn,
   startGame,
   updateCategory,
   uploadMedia,
@@ -260,6 +262,7 @@ describe('shared api client', () => {
           pointScale: [],
           board: [],
           teams: [{ id: 1, name: 'Red', score: 0 }],
+          currentTeamId: null,
           currentQuestion: null,
           seq: 2,
         }),
@@ -297,6 +300,7 @@ describe('shared api client', () => {
       pointScale: [],
       board: [],
       teams: [],
+      currentTeamId: null,
       currentQuestion: null,
       seq: 1,
     }
@@ -308,7 +312,9 @@ describe('shared api client', () => {
     await getMasterGame(9)
     await addTeam(9, { name: 'Alpha' })
     await removeTeam(9, 11)
+    await reorderTeams(9, { teamIds: [12, 11] })
     await startGame(9)
+    await setCurrentTurn(9, { teamId: 12 })
     await selectQuestion(9, { questionId: 42 })
     await lockGame(9)
     await revealGame(9)
@@ -329,7 +335,17 @@ describe('shared api client', () => {
       { url: '/api/admin/games/9', method: 'GET', body: undefined },
       { url: '/api/admin/games/9/teams', method: 'POST', body: { name: 'Alpha' } },
       { url: '/api/admin/games/9/teams/11', method: 'DELETE', body: undefined },
+      {
+        url: '/api/admin/games/9/teams/order',
+        method: 'PUT',
+        body: { teamIds: [12, 11] },
+      },
       { url: '/api/admin/games/9/start', method: 'POST', body: undefined },
+      {
+        url: '/api/admin/games/9/turn',
+        method: 'POST',
+        body: { teamId: 12 },
+      },
       { url: '/api/admin/games/9/select', method: 'POST', body: { questionId: 42 } },
       { url: '/api/admin/games/9/lock', method: 'POST', body: undefined },
       { url: '/api/admin/games/9/reveal', method: 'POST', body: undefined },
