@@ -2,12 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { getErrorDetails } from '../shared/error.util'
-import type { QuizRequest } from '../shared/types'
+import type { QuizRequest, UnlockConditionKind } from '../shared/types'
+import { UnlockRuleFields } from './UnlockRuleFields'
 import {
   DEFAULT_QUIZ_FORM_VALUES,
   PRESET_SCALES,
   detectPreset,
   parseCustomScale,
+  parseOptionalPositiveInt,
+  parseUnlockRuleInput,
   type QuizFormInitialValues,
   type ShapePreset,
 } from './quizForm.util'
@@ -33,6 +36,7 @@ export function QuizForm({
   onCancel,
 }: QuizFormProps) {
   const initialScale = initialValues.settings.pointScale
+  const initialUnlockRule = initialValues.settings.unlockRule ?? null
   const [name, setName] = useState(initialValues.name)
   const [description, setDescription] = useState(
     initialValues.description ?? '',
@@ -42,6 +46,21 @@ export function QuizForm({
   )
   const [customScale, setCustomScale] = useState(() =>
     initialScale.length > 0 ? initialScale.join(', ') : '100, 200, 300',
+  )
+  const [maxTriesInput, setMaxTriesInput] = useState(() =>
+    initialValues.settings.maxTries != null
+      ? String(initialValues.settings.maxTries)
+      : '',
+  )
+  const [unlockEnabled, setUnlockEnabled] = useState(initialUnlockRule !== null)
+  const [unlockFromPosition, setUnlockFromPosition] = useState(() =>
+    initialUnlockRule ? String(initialUnlockRule.fromPosition) : '4',
+  )
+  const [unlockKind, setUnlockKind] = useState<UnlockConditionKind>(
+    initialUnlockRule?.kind ?? 'TOTAL_SCORE',
+  )
+  const [unlockThreshold, setUnlockThreshold] = useState(() =>
+    initialUnlockRule ? String(initialUnlockRule.threshold) : '500',
   )
   const [validationError, setValidationError] = useState<string | null>(null)
 
@@ -68,11 +87,32 @@ export function QuizForm({
       pointScale = PRESET_SCALES[preset]
     }
 
+    const maxTriesResult = parseOptionalPositiveInt(maxTriesInput)
+    if (!maxTriesResult.valid) {
+      setValidationError(
+        'Max tries must be a positive integer (1 or higher), or left blank for unlimited.',
+      )
+      return
+    }
+
+    const unlockRuleResult = parseUnlockRuleInput(
+      unlockEnabled,
+      unlockFromPosition,
+      unlockKind,
+      unlockThreshold,
+    )
+    if (!unlockRuleResult.valid) {
+      setValidationError(unlockRuleResult.error)
+      return
+    }
+
     onSubmit({
       name: name.trim(),
       description: description.trim() === '' ? null : description.trim(),
       settings: {
         pointScale,
+        maxTries: maxTriesResult.value,
+        unlockRule: unlockRuleResult.value,
       },
     })
   }
@@ -159,6 +199,43 @@ export function QuizForm({
             : 'Fixed board shape: limits each category to this many questions and locks question points to the scale.'}
         </p>
       </div>
+
+      <div className="flex flex-col gap-1 rounded-base border border-border bg-surface-subtle/50 p-3.5">
+        <label
+          className="text-sm font-semibold text-text"
+          htmlFor="quiz-max-tries"
+        >
+          Max Tries per Question
+        </label>
+        <input
+          id="quiz-max-tries"
+          className={INPUT_CLASSES}
+          type="number"
+          min={1}
+          step={1}
+          value={maxTriesInput}
+          onChange={(e) => setMaxTriesInput(e.target.value)}
+          placeholder="Unlimited"
+        />
+        <p className="text-xs text-text-muted">
+          Optional. Closes a question automatically once this many wrong answers
+          are recorded. Leave blank for unlimited tries.
+        </p>
+      </div>
+
+      <UnlockRuleFields
+        enabled={unlockEnabled}
+        fromPosition={unlockFromPosition}
+        kind={unlockKind}
+        threshold={unlockThreshold}
+        onEnabledChange={(next) => {
+          setUnlockEnabled(next)
+          setValidationError(null)
+        }}
+        onFromPositionChange={setUnlockFromPosition}
+        onKindChange={setUnlockKind}
+        onThresholdChange={setUnlockThreshold}
+      />
 
       {validationError && <ErrorAlert>{validationError}</ErrorAlert>}
       {error && <ErrorAlert details={errorDetails}>{error.message}</ErrorAlert>}

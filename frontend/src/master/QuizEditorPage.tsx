@@ -15,6 +15,7 @@ import type {
 } from '../shared/types'
 import { CategoryForm, CategorySection } from './CategorySection'
 import { QuizForm } from './QuizForm'
+import { formatUnlockRuleSummary, quizFormKey } from './quizForm.util'
 import {
   useCreateCategory,
   useDeleteCategory,
@@ -285,6 +286,16 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
                 Scale: {quiz.settings.pointScale.join(', ')}
               </span>
             )}
+            {quiz.settings.maxTries != null && (
+              <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+                Max tries: {quiz.settings.maxTries}
+              </span>
+            )}
+            {quiz.settings.unlockRule && (
+              <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
+                Unlock: {formatUnlockRuleSummary(quiz.settings.unlockRule)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -349,7 +360,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           )}
         </div>
         <QuizForm
-          key={`${quiz.id}-${quiz.settings.pointScale.join(',')}`}
+          key={quizFormKey(quiz.id, quiz.settings)}
           initialValues={{
             name: quiz.name,
             description: quiz.description,
