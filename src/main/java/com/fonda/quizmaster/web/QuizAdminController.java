@@ -1,5 +1,6 @@
 package com.fonda.quizmaster.web;
 
+import com.fonda.quizmaster.quiz.QuizImportExportService;
 import com.fonda.quizmaster.quiz.QuizService;
 import com.fonda.quizmaster.web.dto.CategoryDetail;
 import com.fonda.quizmaster.web.dto.CategoryOrderRequest;
@@ -12,17 +13,25 @@ import com.fonda.quizmaster.web.dto.QuizRequest;
 import com.fonda.quizmaster.web.dto.QuizSummary;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @RestController
 @RequestMapping("/api/admin")
 public class QuizAdminController {
 
     private final QuizService quizService;
+    private final QuizImportExportService importExportService;
 
-    public QuizAdminController(QuizService quizService) {
+    public QuizAdminController(QuizService quizService, QuizImportExportService importExportService) {
         this.quizService = quizService;
+        this.importExportService = importExportService;
     }
 
     @GetMapping("/quizzes")
@@ -50,6 +59,25 @@ public class QuizAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteQuiz(@PathVariable Long id) {
         quizService.deleteQuiz(id);
+    }
+
+    @GetMapping("/quizzes/{id}/export")
+    public ResponseEntity<StreamingResponseBody> exportQuiz(@PathVariable Long id) {
+        QuizImportExportService.ExportedArchive archive = importExportService.prepareExport(id);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(archive.filename())
+                .build();
+        StreamingResponseBody body = out -> importExportService.writeArchive(archive, out);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(body);
+    }
+
+    @PostMapping(path = "/quizzes/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public QuizDetail importQuiz(@RequestParam("file") MultipartFile file) {
+        return importExportService.importQuiz(file);
     }
 
     @PostMapping("/quizzes/{quizId}/categories")
