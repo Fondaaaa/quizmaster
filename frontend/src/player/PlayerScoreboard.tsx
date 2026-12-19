@@ -3,16 +3,19 @@ import type { GameMode, GamePhase, TeamState } from '../shared/types'
 
 interface PlayerScoreboardProps {
   teams: TeamState[]
+  currentTeamId: number | null
   phase: GamePhase
   mode: GameMode
 }
 
 export function PlayerScoreboard({
   teams,
+  currentTeamId,
   phase,
   mode,
 }: PlayerScoreboardProps) {
   const ordered = orderTeamsForPhase(teams, phase)
+  const isRunning = phase !== 'LOBBY' && phase !== 'FINISHED'
   const entityPlural = mode === 'SOLO' ? 'players' : 'teams'
   const heading =
     phase === 'FINISHED'
@@ -48,6 +51,7 @@ export function PlayerScoreboard({
         <ul className="flex list-none flex-col gap-2.5 p-0">
           {ordered.map((team, index) => {
             const isLeader = topScore !== null && team.score === topScore
+            const isCurrentTurn = isRunning && team.id === currentTeamId
             const rowClasses = isLeader
               ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-leader-border bg-leader-bg px-3.5 py-3 shadow-[0_3px_0_var(--color-category-lip)]'
               : 'flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface-elevated px-3.5 py-3 shadow-[0_3px_0_var(--color-border-lip)]'
@@ -59,12 +63,15 @@ export function PlayerScoreboard({
             return (
               <li key={team.id} className={rowClasses}>
                 <div className="flex min-w-0 items-center gap-3">
-                  {phase !== 'LOBBY' && (
-                    <span className={rankClasses}>{index + 1}</span>
-                  )}
+                  <span className={rankClasses}>{index + 1}</span>
                   <span className="truncate text-sm font-bold text-text sm:text-base">
                     {team.name}
                   </span>
+                  {isCurrentTurn && (
+                    <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-bold text-accent">
+                      Turn
+                    </span>
+                  )}
                 </div>
                 <span className="shrink-0 font-mono text-base font-bold tabular-nums text-text sm:text-lg">
                   {team.score} <span className="text-xs text-text-muted">pts</span>

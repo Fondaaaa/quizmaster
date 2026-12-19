@@ -80,6 +80,15 @@ export function PlayerGameView({
   const showLiveBar = hasLiveQuestion && !isViewingLiveQuestion
 
   const liveTileInfo = findTileInfo(snapshot.board, snapshot.currentQuestionId)
+  const currentTeam =
+    snapshot.currentTeamId !== null
+      ? (snapshot.teams.find((team) => team.id === snapshot.currentTeamId) ??
+        null)
+      : null
+  const showTurnBanner =
+    snapshot.phase !== 'LOBBY' &&
+    snapshot.phase !== 'FINISHED' &&
+    currentTeam !== null
   const selectedCategory =
     selectedCategoryId !== null
       ? (snapshot.board.find((cat) => cat.id === selectedCategoryId) ?? null)
@@ -135,6 +144,7 @@ export function PlayerGameView({
           </div>
           <PlayerScoreboard
             teams={snapshot.teams}
+            currentTeamId={snapshot.currentTeamId}
             phase={snapshot.phase}
             mode={snapshot.mode}
           />
@@ -191,6 +201,17 @@ export function PlayerGameView({
               </span>
             </button>
           </div>
+
+          {showTurnBanner && currentTeam && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-accent/40 bg-accent/10 px-3.5 py-2 text-sm">
+              <span className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">
+                Current Turn
+              </span>
+              <span className="truncate font-display font-extrabold text-accent">
+                {currentTeam.name}
+              </span>
+            </div>
+          )}
 
           {showLiveBar && snapshot.currentQuestion && (
             <LiveQuestionBar
@@ -267,6 +288,7 @@ export function PlayerGameView({
           ) : (
             <PlayerScoreboard
               teams={snapshot.teams}
+              currentTeamId={snapshot.currentTeamId}
               phase={snapshot.phase}
               mode={snapshot.mode}
             />

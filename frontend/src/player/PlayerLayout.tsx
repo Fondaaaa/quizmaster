@@ -18,7 +18,7 @@ export function PlayerLayout() {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[840px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
         <Outlet />
       </main>
     </div>

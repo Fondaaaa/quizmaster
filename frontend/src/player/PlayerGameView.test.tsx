@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameSnapshot } from '../shared/types'
 import '../types/registerAll'
 import { PlayerGameView } from './PlayerGameView'
+import { PlayerScoreboard } from './PlayerScoreboard'
 
 function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
   return {
@@ -138,5 +139,36 @@ describe('PlayerGameView', () => {
     expect(html).toContain('Final Standings')
     expect(html).toContain('Game finished!')
     expect(html.indexOf('Beta')).toBeLessThan(html.indexOf('Alpha'))
+    expect(html).not.toContain('Current Turn')
+  })
+
+  it('shows Current Turn banner while running and Turn badge on scoreboard', () => {
+    const boardHtml = renderToStaticMarkup(
+      <PlayerGameView
+        snapshot={makeSnapshot({
+          phase: 'BOARD',
+          currentTeamId: 1,
+        })}
+        connectionStatus="connected"
+      />,
+    )
+    expect(boardHtml).toContain('Current Turn')
+    expect(boardHtml).toContain('Alpha')
+
+    const scoreboardHtml = renderToStaticMarkup(
+      <PlayerScoreboard
+        teams={[
+          { id: 1, name: 'Alpha', score: 100 },
+          { id: 2, name: 'Beta', score: 300 },
+        ]}
+        currentTeamId={1}
+        phase="BOARD"
+        mode="TEAMS"
+      />,
+    )
+    expect(scoreboardHtml).toContain('>Turn<')
+    expect(scoreboardHtml.indexOf('Beta')).toBeLessThan(
+      scoreboardHtml.indexOf('Alpha'),
+    )
   })
 })
