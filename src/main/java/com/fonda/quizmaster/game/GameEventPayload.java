@@ -8,6 +8,7 @@ import java.util.List;
 @JsonSubTypes({
     @JsonSubTypes.Type(value = GameEventPayload.GameCreated.class, name = "GAME_CREATED"),
     @JsonSubTypes.Type(value = GameEventPayload.TeamCreated.class, name = "TEAM_CREATED"),
+    @JsonSubTypes.Type(value = GameEventPayload.TeamColorChanged.class, name = "TEAM_COLOR_CHANGED"),
     @JsonSubTypes.Type(value = GameEventPayload.TeamRemoved.class, name = "TEAM_REMOVED"),
     @JsonSubTypes.Type(value = GameEventPayload.TeamsReordered.class, name = "TEAMS_REORDERED"),
     @JsonSubTypes.Type(value = GameEventPayload.TurnChanged.class, name = "TURN_CHANGED"),
@@ -32,10 +33,17 @@ public sealed interface GameEventPayload {
         }
     }
 
-    record TeamCreated(Long teamId, String name) implements GameEventPayload {
+    record TeamCreated(Long teamId, String name, TeamColor color) implements GameEventPayload {
         @Override
         public GameEventType eventType() {
             return GameEventType.TEAM_CREATED;
+        }
+    }
+
+    record TeamColorChanged(Long teamId, TeamColor color) implements GameEventPayload {
+        @Override
+        public GameEventType eventType() {
+            return GameEventType.TEAM_COLOR_CHANGED;
         }
     }
 
@@ -78,7 +86,7 @@ public sealed interface GameEventPayload {
         }
     }
 
-    record QuestionAttempted(Long questionId) implements GameEventPayload {
+    record QuestionAttempted(Long questionId, Long teamId) implements GameEventPayload {
         @Override
         public GameEventType eventType() {
             return GameEventType.QUESTION_ATTEMPTED;
@@ -108,7 +116,7 @@ public sealed interface GameEventPayload {
         }
     }
 
-    record Revealed(Long questionId) implements GameEventPayload {
+    record Revealed(Long questionId, Long teamId) implements GameEventPayload {
         @Override
         public GameEventType eventType() {
             return GameEventType.REVEALED;

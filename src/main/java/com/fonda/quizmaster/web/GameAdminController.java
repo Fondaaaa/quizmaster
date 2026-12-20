@@ -10,6 +10,7 @@ import com.fonda.quizmaster.web.dto.SelectQuestionRequest;
 import com.fonda.quizmaster.web.dto.SetTurnRequest;
 import com.fonda.quizmaster.web.dto.TeamOrderRequest;
 import com.fonda.quizmaster.web.dto.TeamRequest;
+import com.fonda.quizmaster.web.dto.UpdateTeamColorRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -52,7 +53,15 @@ public class GameAdminController {
     @PostMapping("/{id}/teams")
     @ResponseStatus(HttpStatus.CREATED)
     public GameSnapshot addTeam(@PathVariable Long id, @Valid @RequestBody TeamRequest body) {
-        return gameService.addTeam(id, body.name());
+        return gameService.addTeam(id, body.name(), body.color());
+    }
+
+    @PutMapping("/{id}/teams/{teamId}/color")
+    public GameSnapshot updateTeamColor(
+            @PathVariable Long id,
+            @PathVariable Long teamId,
+            @Valid @RequestBody UpdateTeamColorRequest body) {
+        return gameService.updateTeamColor(id, teamId, body.color());
     }
 
     @DeleteMapping("/{id}/teams/{teamId}")

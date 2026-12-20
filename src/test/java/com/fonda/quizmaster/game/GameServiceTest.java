@@ -22,6 +22,7 @@ import com.fonda.quizmaster.web.NotFoundException;
 import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
+import com.fonda.quizmaster.web.dto.QuestionAttemptView;
 import com.fonda.quizmaster.web.dto.UnlockConditionView;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -116,7 +117,7 @@ class GameServiceTest {
         assertThat(revealed.playedCount()).isEqualTo(1);
         assertThat(revealed.board().getFirst().tiles().get(0).played()).isTrue();
         assertThat(revealed.board().getFirst().tiles().get(0).revealed()).isTrue();
-        assertThat(revealed.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2));
+        assertThat(revealed.teams()).containsExactly(new TeamState(alphaId, "Alpha", 2, TeamColor.RED));
         GameSnapshot playerRevealed = gameService.getPlayerSnapshot(gameId);
         assertThat(playerRevealed.currentQuestion().explanation()).isEqualTo("Paris since 987");
         assertThat(playerRevealed.currentQuestion().data()).isInstanceOf(MultipleChoiceType.RevealedData.class);
@@ -124,7 +125,7 @@ class GameServiceTest {
 
         // Manual score adjustment still works on top of auto-award
         GameSnapshot scored = gameService.adjustScore(gameId, alphaId, 1, "Bonus", q1Id);
-        assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 3));
+        assertThat(scored.teams()).containsExactly(new TeamState(alphaId, "Alpha", 3, TeamColor.RED));
 
         GameSnapshot backToBoard = gameService.returnToBoard(gameId);
         assertThat(backToBoard.phase()).isEqualTo(GamePhase.BOARD);
@@ -179,7 +180,7 @@ class GameServiceTest {
         assertThat(resumed.board().getFirst().tiles().get(0).opened()).isTrue();
         assertThat(resumed.currentQuestion().text()).isEqualTo("Capital of France?");
         assertThat(resumed.phase()).isEqualTo(GamePhase.QUESTION_OPEN);
-        assertThat(resumed.teams()).containsExactly(new TeamState(teamId, "Solo", 5));
+        assertThat(resumed.teams()).containsExactly(new TeamState(teamId, "Solo", 5, TeamColor.RED));
     }
 
     @Test
@@ -444,9 +445,9 @@ class GameServiceTest {
         GameSnapshot afterReveal = gameService.reveal(gameId);
         assertThat(afterReveal.currentTeamId()).isEqualTo(t1);
         assertThat(afterReveal.teams()).containsExactly(
-                new TeamState(t3, "Gamma", 0),
-                new TeamState(t1, "Alpha", 2),
-                new TeamState(t2, "Beta", 0));
+                new TeamState(t3, "Gamma", 0, TeamColor.GREEN),
+                new TeamState(t1, "Alpha", 2, TeamColor.RED),
+                new TeamState(t2, "Beta", 0, TeamColor.BLUE));
 
         GameSnapshot afterNext = gameService.returnToBoard(gameId);
         assertThat(afterNext.currentTeamId()).isEqualTo(t2);
@@ -480,5 +481,68 @@ class GameServiceTest {
 
         GameSnapshot secondTeam = gameService.addTeam(gameId, "Late Beta");
         assertThat(secondTeam.currentTeamId()).isEqualTo(t1);
+    }
+
+    @Test
+    void assignsAndUpdatesTeamColorsAndTracksQuestionAttemptHistory() {
+        Quiz quiz = saveQuizWithTwoMcQuestions();
+        Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId();
+        Long gameId = gameService.createGame(quiz.getId(), GameMode.TEAMS).id();
+
+        GameSnapshot s1 = gameService.addTeam(gameId, "Alpha");
+        Long t1 = s1.teams().get(0).id();
+        assertThat(s1.teams().get(0).color()).isEqualTo(TeamColor.RED);
+
+        GameSnapshot s2 = gameService.addTeam(gameId, "Beta", TeamColor.PURPLE);
+        Long t2 = s2.teams().get(1).id();
+        assertThat(s2.teams().get(1).color()).isEqualTo(TeamColor.PURPLE);
+
+        // Next auto-assigned color skips RED and PURPLE, picking BLUE
+        GameSnapshot s3 = gameService.addTeam(gameId, "Gamma");
+        Long t3 = s3.teams().get(2).id();
+        assertThat(s3.teams().get(2).color()).isEqualTo(TeamColor.BLUE);
+
+        // Update color in LOBBY
+        GameSnapshot recoloredLobby = gameService.updateTeamColor(gameId, t1, TeamColor.TEAL);
+        assertThat(recoloredLobby.teams().get(0).color()).isEqualTo(TeamColor.TEAL);
+        // Idempotent update does not increment seq
+        GameSnapshot unchanged = gameService.updateTeamColor(gameId, t1, TeamColor.TEAL);
+        assertThat(unchanged.seq()).isEqualTo(recoloredLobby.seq());
+
+        // Start game -> t1 turn -> wrong try -> t2 turn -> wrong try -> t3 turn -> correct reveal
+        gameService.start(gameId);
+        // Update color while RUNNING is allowed
+        GameSnapshot recoloredRunning = gameService.updateTeamColor(gameId, t2, TeamColor.ORANGE);
+        assertThat(recoloredRunning.teams().get(1).color()).isEqualTo(TeamColor.ORANGE);
+
+        gameService.selectQuestion(gameId, q1Id);
+        gameService.returnToBoard(gameId, true); // t1 wrong
+
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot afterTwoWrongs = gameService.returnToBoard(gameId, true); // t2 wrong
+        var openTile = afterTwoWrongs.board().getFirst().tiles().get(0);
+        assertThat(openTile.solvedByTeamId()).isNull();
+        assertThat(openTile.attempts()).containsExactly(
+                new QuestionAttemptView(t1, false),
+                new QuestionAttemptView(t2, false));
+
+        gameService.selectQuestion(gameId, q1Id);
+        GameSnapshot revealed = gameService.reveal(gameId); // t3 solves
+        var solvedTile = revealed.board().getFirst().tiles().get(0);
+        assertThat(solvedTile.solvedByTeamId()).isEqualTo(t3);
+        assertThat(solvedTile.attempts()).containsExactly(
+                new QuestionAttemptView(t1, false),
+                new QuestionAttemptView(t2, false),
+                new QuestionAttemptView(t3, true));
+
+        PlayerQuestionDetail detail = gameService.getPlayerQuestion(gameId, q1Id);
+        assertThat(detail.attempts()).containsExactly(
+                new QuestionAttemptView(t1, false),
+                new QuestionAttemptView(t2, false),
+                new QuestionAttemptView(t3, true));
+
+        gameService.finish(gameId);
+        assertThatThrownBy(() -> gameService.updateTeamColor(gameId, t1, TeamColor.PINK))
+                .isInstanceOf(BadRequestException.class);
     }
 }

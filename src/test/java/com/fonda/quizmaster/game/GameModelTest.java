@@ -64,7 +64,7 @@ class GameModelTest {
         QuizSnapshot snapshot = QuizSnapshot.from(quiz);
 
         Game game = games.saveAndFlush(new Game(quiz.getId(), GameMode.TEAMS));
-        Team alpha = teams.saveAndFlush(new Team(game.getId(), "Alpha"));
+        Team alpha = teams.saveAndFlush(new Team(game.getId(), "Alpha", TeamColor.RED));
         Long q1Id = quiz.getCategories().getFirst().getQuestions().getFirst().getId();
         GameState state = new GameState(
                 game.getId(),
@@ -75,7 +75,8 @@ class GameModelTest {
                 Set.of(q1Id),
                 Set.of(),
                 Map.of(q1Id, 1),
-                List.of(new TeamState(alpha.getId(), "Alpha", 2)),
+                Map.of(q1Id, List.of(new QuestionAttempt(alpha.getId(), false))),
+                List.of(new TeamState(alpha.getId(), "Alpha", 2, TeamColor.RED)),
                 alpha.getId(),
                 3);
         game.setStatus(state.status());
@@ -109,20 +110,21 @@ class GameModelTest {
         Long q1Id = quiz.getCategories().getFirst().getQuestions().get(0).getId();
 
         Game game = games.saveAndFlush(new Game(quiz.getId(), GameMode.SOLO));
-        Team team = teams.saveAndFlush(new Team(game.getId(), "Player 1"));
+        Team team = teams.saveAndFlush(new Team(game.getId(), "Player 1", TeamColor.BLUE));
         Instant now = Instant.now();
 
         List<GameEventPayload> payloads = List.of(
                 new GameEventPayload.GameCreated(snapshot, GameMode.SOLO),
-                new GameEventPayload.TeamCreated(team.getId(), "Player 1"),
+                new GameEventPayload.TeamCreated(team.getId(), "Player 1", TeamColor.BLUE),
+                new GameEventPayload.TeamColorChanged(team.getId(), TeamColor.TEAL),
                 new GameEventPayload.TeamRemoved(team.getId()),
                 new GameEventPayload.BoardShown(),
                 new GameEventPayload.QuestionOpened(q1Id),
-                new GameEventPayload.QuestionAttempted(q1Id),
+                new GameEventPayload.QuestionAttempted(q1Id, team.getId()),
                 new GameEventPayload.AnswerSubmitted(team.getId(), q1Id, "{\"optionId\":\"a\"}"),
                 new GameEventPayload.QuestionLocked(q1Id),
                 new GameEventPayload.AnswerGraded(team.getId(), q1Id, true, 2),
-                new GameEventPayload.Revealed(q1Id),
+                new GameEventPayload.Revealed(q1Id, team.getId()),
                 new GameEventPayload.ScoreAdjusted(team.getId(), 2, "Correct", q1Id),
                 new GameEventPayload.GameFinished());
 
@@ -140,7 +142,7 @@ class GameModelTest {
             assertThat(all.get(i).getPayload()).isEqualTo(payloads.get(i));
         }
 
-        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 10);
+        List<GameEvent> tail = events.findByGameIdAndSeqGreaterThanOrderBySeqAsc(game.getId(), 11);
         assertThat(tail).extracting(GameEvent::getType)
                 .containsExactly(GameEventType.SCORE_ADJUSTED, GameEventType.GAME_FINISHED);
     }

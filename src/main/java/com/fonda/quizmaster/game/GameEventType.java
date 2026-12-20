@@ -3,6 +3,7 @@ package com.fonda.quizmaster.game;
 public enum GameEventType {
     GAME_CREATED,
     TEAM_CREATED,
+    TEAM_COLOR_CHANGED,
     TEAM_REMOVED,
     TEAMS_REORDERED,
     TURN_CHANGED,

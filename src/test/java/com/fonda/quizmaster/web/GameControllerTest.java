@@ -551,4 +551,103 @@ class GameControllerTest {
                         .content("{\"teamIds\":[" + t1 + "," + t2 + "]}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void managesTeamColorsAndExposesQuestionHistoryToPlayers() throws Exception {
+        QuizDetail quiz = quizService.createQuiz(new QuizRequest("Colors Quiz", null, null));
+        CategoryDetail cat = quizService.addCategory(
+                quiz.id(), new CategoryRequest("General", null, QuestionKind.MULTIPLE_CHOICE, 100));
+        QuestionResponse q1 = quizService.addQuestionToCategory(cat.id(), new QuestionRequest(
+                "Q1?",
+                QuestionKind.MULTIPLE_CHOICE,
+                null,
+                List.of(new McOption("a", "Yes", true), new McOption("b", "No", false)),
+                100));
+
+        long gameId = json.readTree(mvc.perform(post("/api/admin/games")
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"quizId\":" + quiz.id() + ",\"mode\":\"TEAMS\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        // Auto-assigned color RED for first team
+        String alphaResp = mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Alpha\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.teams[0].color").value("RED"))
+                .andReturn().getResponse().getContentAsString();
+        long t1 = json.readTree(alphaResp).get("teams").get(0).get("id").asLong();
+
+        // Explicit color GREEN for second team
+        String betaResp = mvc.perform(post("/api/admin/games/{id}/teams", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"Beta\",\"color\":\"GREEN\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.teams[1].color").value("GREEN"))
+                .andReturn().getResponse().getContentAsString();
+        long t2 = json.readTree(betaResp).get("teams").get(1).get("id").asLong();
+
+        // Player blocked from changing color
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/admin/games/{id}/teams/{teamId}/color", gameId, t1)
+                        .with(fromIp(PLAYER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"color\":\"BLUE\"}"))
+                .andExpect(status().isForbidden());
+
+        // Master changes Alpha's color to BLUE
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/admin/games/{id}/teams/{teamId}/color", gameId, t1)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"color\":\"BLUE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teams[0].color").value("BLUE"));
+
+        // Start -> Alpha misses -> Beta solves
+        mvc.perform(post("/api/admin/games/{id}/start", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/board", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"recordTry\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/select", gameId)
+                        .with(fromIp(MASTER_IP))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"questionId\":" + q1.id() + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/games/{id}/reveal", gameId).with(fromIp(MASTER_IP)))
+                .andExpect(status().isOk());
+
+        // Player snapshot exposes team colors, solvedByTeamId, and attempts
+        mvc.perform(get("/api/games/{id}", gameId).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teams[0].color").value("BLUE"))
+                .andExpect(jsonPath("$.teams[1].color").value("GREEN"))
+                .andExpect(jsonPath("$.board[0].tiles[0].solvedByTeamId").value(t2))
+                .andExpect(jsonPath("$.board[0].tiles[0].attempts.length()").value(2))
+                .andExpect(jsonPath("$.board[0].tiles[0].attempts[0].teamId").value(t1))
+                .andExpect(jsonPath("$.board[0].tiles[0].attempts[0].correct").value(false))
+                .andExpect(jsonPath("$.board[0].tiles[0].attempts[1].teamId").value(t2))
+                .andExpect(jsonPath("$.board[0].tiles[0].attempts[1].correct").value(true));
+
+        // Player question detail exposes attempts too
+        mvc.perform(get("/api/games/{id}/questions/{qid}", gameId, q1.id()).with(fromIp(PLAYER_IP)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attempts.length()").value(2))
+                .andExpect(jsonPath("$.attempts[0].teamId").value(t1))
+                .andExpect(jsonPath("$.attempts[0].correct").value(false))
+                .andExpect(jsonPath("$.attempts[1].teamId").value(t2))
+                .andExpect(jsonPath("$.attempts[1].correct").value(true));
+    }
 }

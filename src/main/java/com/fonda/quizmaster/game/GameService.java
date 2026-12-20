@@ -15,6 +15,7 @@ import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.GameSummary;
 import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
+import com.fonda.quizmaster.web.dto.QuestionAttemptView;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -67,6 +68,10 @@ public class GameService {
     }
 
     public GameSnapshot addTeam(Long gameId, String name) {
+        return addTeam(gameId, name, null);
+    }
+
+    public GameSnapshot addTeam(Long gameId, String name, TeamColor requestedColor) {
         String trimmed = name == null ? "" : name.trim();
         if (trimmed.isEmpty()) {
             throw new BadRequestException("Team name must not be blank");
@@ -81,11 +86,37 @@ public class GameService {
             throw new BadRequestException("Team name already exists in this game: " + trimmed);
         }
 
-        Team team = teams.saveAndFlush(new Team(gameId, trimmed));
-        GameState next = appendAndApply(game, state, new GameEventPayload.TeamCreated(team.getId(), team.getName()));
+        TeamColor color = requestedColor != null ? requestedColor : TeamColor.nextUnused(state.teams());
+        Team team = teams.saveAndFlush(new Team(gameId, trimmed, color));
+        GameState next = appendAndApply(
+                game, state, new GameEventPayload.TeamCreated(team.getId(), team.getName(), color));
         if (next.status() == GameStatus.RUNNING && next.currentTeamId() == null) {
             next = appendAndApply(game, next, new GameEventPayload.TurnChanged(team.getId()));
         }
+        return notifyAndReturnMaster(next);
+    }
+
+    public GameSnapshot updateTeamColor(Long gameId, Long teamId, TeamColor color) {
+        if (color == null) {
+            throw new BadRequestException("Team color must not be null");
+        }
+        Game game = loadGame(gameId);
+        GameState state = resumeState(game);
+        if (state.phase() == GamePhase.FINISHED) {
+            throw new BadRequestException("Cannot change team color on a finished game");
+        }
+        Team team = teams.findById(teamId)
+                .filter(t -> t.getGameId().equals(gameId))
+                .orElseThrow(() -> new NotFoundException("Team not found: " + teamId));
+        boolean unchanged = state.teams().stream()
+                .anyMatch(t -> t.id().equals(teamId) && color.equals(t.color()));
+        if (unchanged && color.equals(team.getColor())) {
+            return toMasterSnapshot(state);
+        }
+
+        team.setColor(color);
+        teams.saveAndFlush(team);
+        GameState next = appendAndApply(game, state, new GameEventPayload.TeamColorChanged(teamId, color));
         return notifyAndReturnMaster(next);
     }
 
@@ -190,7 +221,8 @@ public class GameService {
             throw new BadRequestException("Question can only be revealed from QUESTION_OPEN or LOCKED");
         }
         QuestionSnapshot question = currentQuestion(state);
-        GameState next = appendAndApply(game, state, new GameEventPayload.Revealed(question.id()));
+        GameState next = appendAndApply(
+                game, state, new GameEventPayload.Revealed(question.id(), state.currentTeamId()));
         if (next.currentTeamId() != null) {
             next = appendAndApply(
                     game,
@@ -219,7 +251,10 @@ public class GameService {
         boolean advanceTurn = state.phase() == GamePhase.REVEAL || recordTry;
         GameState current = state;
         if (recordTry) {
-            current = appendAndApply(game, current, new GameEventPayload.QuestionAttempted(state.currentQuestionId()));
+            current = appendAndApply(
+                    game,
+                    current,
+                    new GameEventPayload.QuestionAttempted(state.currentQuestionId(), state.currentTeamId()));
         }
         GameState next = appendAndApply(game, current, new GameEventPayload.BoardShown());
         if (advanceTurn) {
@@ -303,7 +338,8 @@ public class GameService {
                 state.triesFor(questionId),
                 state.quiz().settings().maxTries(),
                 revealed,
-                state.isExhausted(questionId));
+                state.isExhausted(questionId),
+                toAttemptViews(state.attemptsFor(questionId)));
     }
 
     @Transactional(readOnly = true)
@@ -416,7 +452,9 @@ public class GameService {
                                         state.triesFor(q.id()),
                                         maxTries,
                                         BoardUnlockEvaluator.isLocked(state, q.position()),
-                                        BoardUnlockEvaluator.unlockCondition(state, q.position())))
+                                        BoardUnlockEvaluator.unlockCondition(state, q.position()),
+                                        state.solvedByTeamId(q.id()),
+                                        toAttemptViews(state.attemptsFor(q.id()))))
                                 .toList()))
                 .toList();
 
@@ -435,6 +473,12 @@ public class GameService {
                 state.currentTeamId(),
                 questionView,
                 state.lastSeq());
+    }
+
+    private static List<QuestionAttemptView> toAttemptViews(List<QuestionAttempt> attempts) {
+        return attempts.stream()
+                .map(a -> new QuestionAttemptView(a.teamId(), a.correct()))
+                .toList();
     }
 
     private static Long nextTeamId(List<TeamState> teams, Long currentTeamId) {
