@@ -15,14 +15,14 @@ category(id, quiz_id, position, name, description NULL, type, default_points)
 question(id, category_id, position, type NULL, text, explanation NULL, options_json, settings_json NULL, points)
 media(id, question_id, position, kind[image|audio|video], path, role[question|answer])
 game(id, quiz_id, status[lobby|running|finished], mode[teams|solo], created_at, state_json)
-team(id, game_id, name)
+team(id, game_id, name, color)
 game_event(id, game_id, seq, type, payload_json, ts)   -- append-only log
 ```
 - **One answer per team.** The first submission counts, or the master can reopen it. Solo mode is a team of one.
 - **Game log = event sourcing.** Every master command and player action is appended to `game_event`, with a per-game `seq`. `game.state_json` is only a cached snapshot.
   - Resume: load the snapshot and replay the events after it.
   - Replay and stats: fold over the events (answer times, accuracy per team or question).
-  - Event types: `GAME_CREATED, TEAM_CREATED, TEAM_REMOVED, TEAMS_REORDERED, TURN_CHANGED, BOARD_SHOWN, QUESTION_OPENED, QUESTION_ATTEMPTED, ANSWER_SUBMITTED, QUESTION_LOCKED, ANSWER_GRADED, REVEALED, SCORE_ADJUSTED, GAME_FINISHED`. `GAME_CREATED` embeds an immutable snapshot of the quiz (categories, questions, options, media refs) so active games and replay are isolated from later quiz edits. `SCORE_ADJUSTED` includes an optional `questionId`.
+  - Event types: `GAME_CREATED, TEAM_CREATED, TEAM_COLOR_CHANGED, TEAM_REMOVED, TEAMS_REORDERED, TURN_CHANGED, BOARD_SHOWN, QUESTION_OPENED, QUESTION_ATTEMPTED, ANSWER_SUBMITTED, QUESTION_LOCKED, ANSWER_GRADED, REVEALED, SCORE_ADJUSTED, GAME_FINISHED`. `GAME_CREATED` embeds an immutable snapshot of the quiz (categories, questions, options, media refs) so active games and replay are isolated from later quiz edits. `SCORE_ADJUSTED` includes an optional `questionId`; `QUESTION_ATTEMPTED` and `REVEALED` include an optional `teamId`.
 - **Reconnect:** players are anonymous viewers, so a reconnect just receives the current snapshot. Only the master's connection matters.
 - `question.type`: `MULTIPLE_CHOICE`, `OPEN` (the master judges, or players type later). It is per question. `category.type` is the default for questions in that category (`question.type = null` inherits `category.type`), so one quiz or category can mix types.
 - `options_json`: `[{"id":"a","text":"...","correct":true}]`, used by every type. There is no `answer` column: the answer is the option(s) marked `correct`. For `OPEN` the options are hidden from players until reveal (the type plugin decides), and later become accepted answer variants for typed input. `explanation` is optional text shown on reveal.
@@ -52,6 +52,7 @@ Scoring (v1): master-controlled with auto-award on `reveal()` (awards the questi
 4b. Quiz categories (`quiz -> category -> question`), category shape (`pointScale` board lock vs freeform), and Jeopardy-style `BOARD` phase with reusable `<GameBoard>` (`docs/categories-board-plan.md`, done).
 5. Player UI: active game list and live game view reusing `<GameBoard>`, `QuestionViewHost`, and both renderers, wire Spring static serving for the built frontend, plus full end-to-end check (done).
 6. Internationalization (EN + IT): `i18next` + `react-i18next` across `/play`, `/master`, `shared/`, and `types/`, per-device `EN | IT` toggle (`quizmaster-locale`), and structured `BoardTileView.unlockCondition` for client-side hint localization (done).
+7. Team colors & per-question attempt history: 8-color theme-aware `TeamColor` palette (auto-assigned on add, editable while not `FINISHED`), color accents on scoreboards & turn banners, winner-colored solved board tiles + try-slot miss dots, and chronological `QuestionHistoryStrip` in question detail views (`docs/team-colors-plan.md`, done).
 
 ## Open questions
 All resolved for v1:
