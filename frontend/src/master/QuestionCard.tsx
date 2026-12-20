@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import type {
   QuestionKind,
@@ -46,6 +47,8 @@ export function QuestionCard({
   onMove,
   onDelete,
 }: QuestionCardProps) {
+  const { t } = useTranslation()
+
   return (
     <li className="rounded-base border border-border bg-surface px-5 py-4">
       {isEditing ? (
@@ -56,7 +59,7 @@ export function QuestionCard({
             quizDefaultPoints={quizDefaultPoints}
             pointsLocked={pointsLocked}
             initialValues={question}
-            submitLabel="Save Question"
+            submitLabel={t('master.questionCard.saveQuestion')}
             isSubmitting={isUpdating}
             error={updateError}
             onSubmit={(req) => onUpdate(req)}
@@ -83,13 +86,16 @@ export function QuestionCard({
 
               <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-text-muted">
                 <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                  {question.type ?? `${quizDefaultType} (default)`}
+                  {question.type
+                    ? t(`question.kinds.${question.type}`)
+                    : t('master.questionCard.defaultTypeSuffix', {
+                        type: t(`question.kinds.${quizDefaultType}`),
+                      })}
                 </span>
-                <span>{question.points} pts</span>
+                <span>{t('common.points', { count: question.points })}</span>
                 {question.media.length > 0 && (
                   <span>
-                    {question.media.length}{' '}
-                    {question.media.length === 1 ? 'media item' : 'media items'}
+                    {t('media.count', { count: question.media.length })}
                   </span>
                 )}
               </div>
@@ -99,7 +105,9 @@ export function QuestionCard({
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`Move question ${index + 1} up`}
+                aria-label={t('master.questionCard.moveUpAria', {
+                  number: index + 1,
+                })}
                 disabled={index === 0 || isReordering}
                 onClick={() => onMove(-1)}
               >
@@ -108,14 +116,16 @@ export function QuestionCard({
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`Move question ${index + 1} down`}
+                aria-label={t('master.questionCard.moveDownAria', {
+                  number: index + 1,
+                })}
                 disabled={index === totalQuestions - 1 || isReordering}
                 onClick={() => onMove(1)}
               >
                 ↓
               </Button>
               <Button variant="secondary" size="sm" onClick={onStartEdit}>
-                Edit
+                {t('common.edit')}
               </Button>
               <Button
                 variant="danger"
@@ -123,7 +133,7 @@ export function QuestionCard({
                 disabled={isDeleting}
                 onClick={onDelete}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             </div>
           </div>
@@ -151,7 +161,8 @@ export function QuestionCard({
 
           {question.explanation && (
             <p className="mt-2.5 text-sm text-text-muted">
-              <strong>Explanation:</strong> {question.explanation}
+              <strong>{t('master.questionCard.explanationLabel')}</strong>{' '}
+              {question.explanation}
             </p>
           )}
 

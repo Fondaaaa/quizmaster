@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { getErrorDetails } from '../shared/error.util'
@@ -44,6 +45,7 @@ export function QuestionEditor({
   onSubmit,
   onCancel,
 }: QuestionEditorProps) {
+  const { t } = useTranslation()
   const [text, setText] = useState(initialValues?.text ?? '')
   const [type, setType] = useState<string>(initialValues?.type ?? '')
   const [points, setPoints] = useState(
@@ -138,7 +140,7 @@ export function QuestionEditor({
           className="text-sm font-semibold text-text"
           htmlFor={`${idPrefix}-text`}
         >
-          Question Text
+          {t('master.questionEditor.textLabel')}
         </label>
         <textarea
           id={`${idPrefix}-text`}
@@ -146,7 +148,7 @@ export function QuestionEditor({
           required
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Enter the question prompt"
+          placeholder={t('master.questionEditor.textPlaceholder')}
         />
       </div>
 
@@ -156,7 +158,7 @@ export function QuestionEditor({
             className="text-sm font-semibold text-text"
             htmlFor={`${idPrefix}-type`}
           >
-            Question Type
+            {t('master.questionEditor.typeLabel')}
           </label>
           <select
             id={`${idPrefix}-type`}
@@ -164,9 +166,15 @@ export function QuestionEditor({
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            <option value="">Inherit quiz default ({quizDefaultType})</option>
-            <option value="MULTIPLE_CHOICE">Multiple Choice</option>
-            <option value="OPEN">Open</option>
+            <option value="">
+              {t('master.questionEditor.inheritType', {
+                type: t(`question.kinds.${quizDefaultType}`),
+              })}
+            </option>
+            <option value="MULTIPLE_CHOICE">
+              {t('question.kinds.MULTIPLE_CHOICE')}
+            </option>
+            <option value="OPEN">{t('question.kinds.OPEN')}</option>
           </select>
         </div>
 
@@ -175,7 +183,7 @@ export function QuestionEditor({
             className="text-sm font-semibold text-text"
             htmlFor={`${idPrefix}-points`}
           >
-            Points
+            {t('master.questionEditor.pointsLabel')}
           </label>
           <input
             id={`${idPrefix}-points`}
@@ -190,12 +198,18 @@ export function QuestionEditor({
             disabled={pointsLocked}
             value={pointsLocked ? String(quizDefaultPoints) : points}
             onChange={(e) => setPoints(e.target.value)}
-            placeholder={`Default (${quizDefaultPoints})`}
+            placeholder={t('master.questionEditor.pointsPlaceholder', {
+              points: quizDefaultPoints,
+            })}
           />
           <span className="text-xs text-text-muted">
             {pointsLocked
-              ? `Locked to grid shape (${quizDefaultPoints} pts).`
-              : `Leave blank to use default (${quizDefaultPoints} pts).`}
+              ? t('master.questionEditor.pointsLockedHelp', {
+                  points: t('common.points', { count: quizDefaultPoints }),
+                })
+              : t('master.questionEditor.pointsDefaultHelp', {
+                  points: t('common.points', { count: quizDefaultPoints }),
+                })}
           </span>
         </div>
       </div>
@@ -205,31 +219,32 @@ export function QuestionEditor({
           className="text-sm font-semibold text-text"
           htmlFor={`${idPrefix}-explanation`}
         >
-          Explanation
+          {t('master.questionEditor.explanationLabel')}
         </label>
         <textarea
           id={`${idPrefix}-explanation`}
           className={`${INPUT_CLASSES} min-h-16 resize-y`}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
-          placeholder="Optional explanation shown on reveal"
+          placeholder={t('master.questionEditor.explanationPlaceholder')}
         />
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-text">
-            Options / Accepted Answers
+            {t('master.questionEditor.optionsLabel')}
           </span>
           <Button variant="secondary" size="sm" onClick={handleAddOption}>
-            + Add Option
+            {t('master.questionEditor.addOption')}
           </Button>
         </div>
 
         {options.length === 0 ? (
           <div className="rounded-base border border-dashed border-border px-3.5 py-2.5 text-sm text-text-muted">
-            No options yet. Click <strong>+ Add Option</strong> to add choices
-            or accepted answers.
+            {t('master.questionEditor.noOptionsPrefix')}{' '}
+            <strong>{t('master.questionEditor.addOption')}</strong>{' '}
+            {t('master.questionEditor.noOptionsSuffix')}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -242,23 +257,27 @@ export function QuestionEditor({
                   type="text"
                   className="w-full rounded-base border border-border bg-surface px-2 py-2 font-mono text-sm text-text"
                   required
-                  aria-label={`Option ${index + 1} ID`}
+                  aria-label={t('master.questionEditor.optionIdAria', {
+                    number: index + 1,
+                  })}
                   value={opt.id}
                   onChange={(e) =>
                     handleOptionChange(index, { id: e.target.value })
                   }
-                  placeholder="id"
+                  placeholder={t('master.questionEditor.optionIdPlaceholder')}
                 />
                 <input
                   type="text"
                   className={INPUT_CLASSES}
                   required
-                  aria-label={`Option ${index + 1} text`}
+                  aria-label={t('master.questionEditor.optionTextAria', {
+                    number: index + 1,
+                  })}
                   value={opt.text}
                   onChange={(e) =>
                     handleOptionChange(index, { text: e.target.value })
                   }
-                  placeholder="Option text"
+                  placeholder={t('master.questionEditor.optionTextPlaceholder')}
                 />
                 <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm text-text">
                   <input
@@ -268,14 +287,14 @@ export function QuestionEditor({
                       handleOptionChange(index, { correct: e.target.checked })
                     }
                   />
-                  Correct
+                  {t('master.questionEditor.correctLabel')}
                 </label>
                 <Button
                   variant="danger"
                   size="sm"
                   onClick={() => handleRemoveOption(index)}
                 >
-                  Remove
+                  {t('master.teams.remove')}
                 </Button>
               </div>
             ))}
@@ -286,31 +305,30 @@ export function QuestionEditor({
       {!initialValues && (
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-text">
-            Media (optional)
+            {t('master.questionEditor.mediaOptionalLabel')}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="New media role"
+              aria-label={t('master.questionEditor.newMediaRoleAria')}
               className={INPUT_CLASSES}
               value={mediaRole}
               onChange={(e) => setMediaRole(e.target.value as MediaRole)}
             >
-              <option value="QUESTION">Question media</option>
-              <option value="ANSWER">Answer media (reveal only)</option>
+              <option value="QUESTION">{t('media.roleOptions.QUESTION')}</option>
+              <option value="ANSWER">{t('media.roleOptions.ANSWER')}</option>
             </select>
             <input
               ref={fileInputRef}
               type="file"
               multiple
-              aria-label="Attach media files"
+              aria-label={t('master.questionEditor.attachMediaAria')}
               className="min-w-[180px] flex-1 text-sm text-text-muted"
               accept={ACCEPTED_MEDIA_EXTENSIONS}
               onChange={(e) => handleQueueMedia(e.target.files)}
             />
           </div>
           <span className="text-xs text-text-muted">
-            Selected files will be uploaded automatically when you save the
-            question.
+            {t('master.questionEditor.pendingMediaHelp')}
           </span>
           {pendingMedia.length > 0 && (
             <ul className="mt-1 flex list-none flex-col gap-2 p-0">
@@ -324,7 +342,9 @@ export function QuestionEditor({
                   </span>
                   <div className="flex items-center gap-2">
                     <select
-                      aria-label={`Role for ${item.file.name}`}
+                      aria-label={t('master.questionEditor.pendingMediaRoleAria', {
+                        name: item.file.name,
+                      })}
                       className="rounded-base border border-border bg-surface px-2 py-1 text-sm text-text"
                       value={item.role}
                       onChange={(e) =>
@@ -334,15 +354,17 @@ export function QuestionEditor({
                         )
                       }
                     >
-                      <option value="QUESTION">QUESTION</option>
-                      <option value="ANSWER">ANSWER</option>
+                      <option value="QUESTION">
+                        {t('media.roles.QUESTION')}
+                      </option>
+                      <option value="ANSWER">{t('media.roles.ANSWER')}</option>
                     </select>
                     <Button
                       variant="danger"
                       size="xs"
                       onClick={() => handleRemovePendingMedia(item.id)}
                     >
-                      Remove
+                      {t('master.teams.remove')}
                     </Button>
                   </div>
                 </li>
@@ -356,10 +378,10 @@ export function QuestionEditor({
 
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : submitLabel}
+          {isSubmitting ? t('common.saving') : submitLabel}
         </Button>
       </div>
     </form>

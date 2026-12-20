@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { getErrorDetails } from '../shared/error.util'
@@ -40,6 +41,7 @@ export function CategoryForm({
   onSubmit,
   onCancel,
 }: CategoryFormProps) {
+  const { t } = useTranslation()
   const [name, setName] = useState(initialValues?.name ?? '')
   const [description, setDescription] = useState(
     initialValues?.description ?? '',
@@ -73,27 +75,27 @@ export function CategoryForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold text-text">
-            Category Name
+            {t('master.category.nameLabel')}
             <input
               className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. European Capitals"
+              placeholder={t('master.category.namePlaceholder')}
             />
           </label>
         </div>
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold text-text">
-            Description (optional)
+            {t('master.category.descriptionLabel')}
             <input
               className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Short hint or subtitle"
+              placeholder={t('master.category.descriptionPlaceholder')}
             />
           </label>
         </div>
@@ -108,14 +110,16 @@ export function CategoryForm({
       >
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold text-text">
-            Default Question Type
+            {t('master.category.defaultTypeLabel')}
             <select
               className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
               value={type}
               onChange={(e) => setType(e.target.value as QuestionKind)}
             >
-              <option value="MULTIPLE_CHOICE">Multiple Choice</option>
-              <option value="OPEN">Open</option>
+              <option value="MULTIPLE_CHOICE">
+                {t('question.kinds.MULTIPLE_CHOICE')}
+              </option>
+              <option value="OPEN">{t('question.kinds.OPEN')}</option>
             </select>
           </label>
         </div>
@@ -123,7 +127,7 @@ export function CategoryForm({
         {!pointsLocked && (
           <div className="flex flex-col gap-1">
             <label className="text-sm font-semibold text-text">
-              Default Points
+              {t('master.category.defaultPointsLabel')}
               <input
                 className={`${INPUT_CLASSES} mt-1 w-full font-normal`}
                 type="number"
@@ -142,10 +146,10 @@ export function CategoryForm({
 
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : submitLabel}
+          {isSubmitting ? t('common.saving') : submitLabel}
         </Button>
       </div>
     </form>
@@ -216,6 +220,7 @@ export function CategorySection({
   onMoveQuestion,
   onDeleteQuestion,
 }: CategorySectionProps) {
+  const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
   const [isEditingCategory, setIsEditingCategory] = useState(false)
   const [showCreateQuestion, setShowCreateQuestion] = useState(false)
@@ -232,7 +237,11 @@ export function CategorySection({
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <button
             type="button"
-            aria-label={collapsed ? 'Expand category' : 'Collapse category'}
+            aria-label={
+              collapsed
+                ? t('master.category.expandAria')
+                : t('master.category.collapseAria')
+            }
             onClick={() => setCollapsed((prev) => !prev)}
             className="mt-0.5 cursor-pointer rounded px-1.5 py-0.5 text-sm text-text-muted hover:bg-surface-subtle hover:text-text"
           >
@@ -244,22 +253,27 @@ export function CategorySection({
                 {category.name}
               </h3>
               <span className="rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                {category.type}
+                {t(`question.kinds.${category.type}`)}
               </span>
               {!isPointsLocked && (
                 <span className="text-xs text-text-muted">
-                  Default: {category.defaultPoints} pts
+                  {t('master.category.defaultPointsBadge', {
+                    points: t('common.points', {
+                      count: category.defaultPoints,
+                    }),
+                  })}
                 </span>
               )}
               <span className="text-xs text-text-muted">
                 ·{' '}
                 {pointScale.length > 0
-                  ? `${category.questions.length} / ${pointScale.length} slots`
-                  : `${category.questions.length} ${
-                      category.questions.length === 1
-                        ? 'question'
-                        : 'questions'
-                    }`}
+                  ? t('master.category.slotsRatio', {
+                      used: category.questions.length,
+                      total: pointScale.length,
+                    })
+                  : t('common.questionCount', {
+                      count: category.questions.length,
+                    })}
               </span>
             </div>
             {category.description && (
@@ -292,7 +306,7 @@ export function CategorySection({
             size="xs"
             onClick={() => setIsEditingCategory((prev) => !prev)}
           >
-            {isEditingCategory ? 'Close' : 'Edit'}
+            {isEditingCategory ? t('common.close') : t('common.edit')}
           </Button>
           <Button
             variant="primary"
@@ -300,7 +314,9 @@ export function CategorySection({
             disabled={isFull && !showCreateQuestion}
             title={
               isFull
-                ? `Board shape limit (${pointScale.length}) reached`
+                ? t('master.category.limitReachedTitle', {
+                    count: pointScale.length,
+                  })
                 : undefined
             }
             onClick={() => {
@@ -308,7 +324,9 @@ export function CategorySection({
               setShowCreateQuestion((prev) => !prev)
             }}
           >
-            {showCreateQuestion ? 'Cancel' : '+ Question'}
+            {showCreateQuestion
+              ? t('common.cancel')
+              : t('master.category.addQuestionButton')}
           </Button>
           <Button
             variant="danger"
@@ -316,7 +334,7 @@ export function CategorySection({
             disabled={isDeletingCategory}
             onClick={onDeleteCategory}
           >
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
       </div>
@@ -331,7 +349,7 @@ export function CategorySection({
               defaultPoints: category.defaultPoints,
             }}
             pointsLocked={isPointsLocked}
-            submitLabel="Save Category"
+            submitLabel={t('master.category.saveCategory')}
             isSubmitting={isUpdatingCategory}
             error={updateCategoryError}
             onSubmit={(req) =>
@@ -349,13 +367,15 @@ export function CategorySection({
           {showCreateQuestion && (
             <div className="mb-4 rounded-base border border-border bg-surface-subtle/20 p-4">
               <h4 className="mb-3 text-sm font-semibold text-text">
-                New Question in {category.name}
+                {t('master.category.newQuestionHeading', {
+                  name: category.name,
+                })}
               </h4>
               <QuestionEditor
                 quizDefaultType={category.type}
                 quizDefaultPoints={nextSlotDefaultPoints}
                 pointsLocked={isPointsLocked}
-                submitLabel="Add Question"
+                submitLabel={t('master.category.addQuestionSubmit')}
                 isSubmitting={isCreatingQuestion}
                 error={createQuestionError}
                 onSubmit={(req, media) =>
@@ -370,7 +390,7 @@ export function CategorySection({
 
           {category.questions.length === 0 ? (
             <div className="rounded-base border border-dashed border-border p-4 text-center text-sm text-text-muted">
-              No questions in this category yet.
+              {t('master.category.noQuestions')}
             </div>
           ) : (
             <ol className="flex list-none flex-col gap-3 p-0">
