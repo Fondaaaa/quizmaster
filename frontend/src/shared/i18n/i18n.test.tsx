@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
+import '../../types/registerAll'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { QuestionViewHost } from '../components/QuestionViewHost'
 import { formatUnlockHint } from '../components/gameBoard.util'
 import { en } from './en'
 import { changeLocale, getActiveLocale, i18n } from './index'
@@ -78,5 +80,46 @@ describe('i18n', () => {
     expect(
       formatUnlockHint({ kind: 'POSITIONS_CLEARED', threshold: 3 }, i18n.t),
     ).toBe('Completa 1-3')
+  })
+
+  it('renders question renderers in Italian', async () => {
+    await i18n.changeLanguage('it')
+    const mcHtml = renderToStaticMarkup(
+      <QuestionViewHost
+        phase="REVEAL"
+        role="player"
+        question={{
+          id: 1,
+          type: 'MULTIPLE_CHOICE',
+          text: 'Capitale?',
+          points: 100,
+          media: [],
+          explanation: null,
+          data: {
+            options: [{ id: 'a', text: 'Roma', correct: true }],
+          },
+        }}
+      />,
+    )
+    expect(mcHtml).toContain('100 pt')
+    expect(mcHtml).toContain('Corretta')
+
+    const openHtml = renderToStaticMarkup(
+      <QuestionViewHost
+        phase="REVEAL"
+        role="player"
+        question={{
+          id: 2,
+          type: 'OPEN',
+          text: 'Anno?',
+          points: 200,
+          media: [],
+          explanation: null,
+          data: { answers: [] },
+        }}
+      />,
+    )
+    expect(openHtml).toContain('Risposte accettate')
+    expect(openHtml).toContain('Nessuna risposta predefinita (decide il master).')
   })
 })

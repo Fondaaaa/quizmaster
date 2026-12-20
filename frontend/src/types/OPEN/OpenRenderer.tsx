@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { MediaList } from '../../shared/components/MediaList'
 import { QuestionHeader } from '../../shared/components/QuestionHeader'
 import type { QuestionRendererProps } from '../registry'
 import { parseOpenData } from './parseOpenData'
 
 export function OpenRenderer({ question }: QuestionRendererProps) {
+  const { t } = useTranslation()
   const answers = parseOpenData(question.data)
   const questionMedia = question.media.filter((m) => m.role === 'QUESTION')
   const answerMedia = question.media.filter((m) => m.role === 'ANSWER')
@@ -20,11 +22,11 @@ export function OpenRenderer({ question }: QuestionRendererProps) {
           {answers !== null && (
             <div>
               <div className="font-mono text-xs font-bold uppercase tracking-wide text-success">
-                {answers.length === 1 ? 'Answer' : 'Accepted answers'}
+                {t('question.open.answer', { count: answers.length })}
               </div>
               {answers.length === 0 ? (
                 <p className="mt-1 text-sm text-text-muted">
-                  No preset answer (master judges).
+                  {t('question.open.noPresetAnswer')}
                 </p>
               ) : (
                 <ul className="mt-2 flex list-none flex-wrap gap-2 p-0">

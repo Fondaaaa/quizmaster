@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { MediaResponse } from '../types'
 
 interface MediaPreviewProps {
@@ -5,12 +6,14 @@ interface MediaPreviewProps {
 }
 
 export function MediaPreview({ media }: MediaPreviewProps) {
+  const { t } = useTranslation()
+
   switch (media.kind) {
     case 'IMAGE':
       return (
         <img
           src={media.url}
-          alt={`${media.role.toLowerCase()} media`}
+          alt={t(`media.roleAlt.${media.role}`)}
           className="block max-h-[220px] max-w-full rounded-md bg-surface-subtle object-contain"
           loading="lazy"
         />

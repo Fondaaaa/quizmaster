@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { MediaList } from '../../shared/components/MediaList'
 import { QuestionHeader } from '../../shared/components/QuestionHeader'
 import type { QuestionRendererProps } from '../registry'
 import { parseMultipleChoiceData } from './parseMultipleChoiceData'
 
 export function MultipleChoiceRenderer({ question }: QuestionRendererProps) {
+  const { t } = useTranslation()
   const options = parseMultipleChoiceData(question.data)
   const questionMedia = question.media.filter((m) => m.role === 'QUESTION')
   const answerMedia = question.media.filter((m) => m.role === 'ANSWER')
@@ -40,7 +42,7 @@ export function MultipleChoiceRenderer({ question }: QuestionRendererProps) {
                 </div>
                 {option.correct === true && (
                   <span className="shrink-0 rounded-full bg-success px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-white">
-                    Correct
+                    {t('question.multipleChoice.correct')}
                   </span>
                 )}
               </li>
