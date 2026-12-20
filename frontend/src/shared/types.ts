@@ -117,11 +117,26 @@ export type GamePhase =
   | 'REVEAL'
   | 'FINISHED'
 export type GameRole = 'player' | 'master'
+export type TeamColor =
+  | 'RED'
+  | 'BLUE'
+  | 'GREEN'
+  | 'ORANGE'
+  | 'PURPLE'
+  | 'TEAL'
+  | 'PINK'
+  | 'SLATE'
 
 export interface TeamState {
   id: number
   name: string
   score: number
+  color?: TeamColor | null
+}
+
+export interface QuestionAttemptView {
+  teamId: number
+  correct: boolean
 }
 
 export interface GameSummary {
@@ -166,6 +181,8 @@ export interface BoardTileView {
   maxTries: number | null
   locked: boolean
   unlockCondition: UnlockConditionView | null
+  solvedByTeamId?: number | null
+  attempts?: QuestionAttemptView[]
 }
 
 export interface PlayerQuestionDetail {
@@ -176,6 +193,7 @@ export interface PlayerQuestionDetail {
   maxTries: number | null
   revealed: boolean
   exhausted: boolean
+  attempts?: QuestionAttemptView[]
 }
 
 export interface BoardCategoryView {
@@ -217,6 +235,11 @@ export interface CreateGameRequest {
 
 export interface TeamRequest {
   name: string
+  color?: TeamColor | null
+}
+
+export interface UpdateTeamColorRequest {
+  color: TeamColor
 }
 
 export interface TeamOrderRequest {

@@ -11,6 +11,7 @@ import {
   selectQuestion,
   setCurrentTurn,
   startGame,
+  updateTeamColor,
 } from '../../shared/api'
 import {
   gameQueryKey,
@@ -24,6 +25,7 @@ import type {
   SetTurnRequest,
   TeamOrderRequest,
   TeamRequest,
+  UpdateTeamColorRequest,
 } from '../../shared/types'
 import { gameKeys } from './queryKeys'
 
@@ -49,6 +51,21 @@ export function useAddTeam(gameId: number) {
     mutationFn: (body: TeamRequest) => addTeam(gameId, body),
     onSuccess: (snapshot) =>
       applyMasterSnapshot(queryClient, gameId, snapshot, true),
+  })
+}
+
+export function useUpdateTeamColor(gameId: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      teamId,
+      color,
+    }: {
+      teamId: number
+      color: UpdateTeamColorRequest['color']
+    }) => updateTeamColor(gameId, teamId, { color }),
+    onSuccess: (snapshot) => applyMasterSnapshot(queryClient, gameId, snapshot),
   })
 }
 

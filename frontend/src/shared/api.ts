@@ -22,6 +22,7 @@ import type {
   SetTurnRequest,
   TeamOrderRequest,
   TeamRequest,
+  UpdateTeamColorRequest,
 } from './types'
 
 export class ApiClientError extends Error {
@@ -278,6 +279,20 @@ export function addTeam(
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+export function updateTeamColor(
+  gameId: number,
+  teamId: number,
+  body: UpdateTeamColorRequest,
+): Promise<GameSnapshot> {
+  return request<GameSnapshot>(
+    `/api/admin/games/${gameId}/teams/${teamId}/color`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    },
+  )
 }
 
 export function removeTeam(
