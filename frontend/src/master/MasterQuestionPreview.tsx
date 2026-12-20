@@ -31,40 +31,45 @@ export function MasterQuestionPreview({
   const canActivate = !tile.played && !tile.locked
   const activateLabel = tile.opened
     ? isActivating
-      ? 'Reopening...'
-      : 'Reopen Question'
+      ? t('master.preview.reopening')
+      : t('master.preview.reopenQuestion')
     : isActivating
-      ? 'Revealing...'
-      : 'Reveal Question'
+      ? t('master.preview.revealing')
+      : t('master.preview.revealQuestion')
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-base border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={onBack}>
-            ← Back to Board
+            {t('master.preview.backToBoard')}
           </Button>
           <span className="inline-block rounded-lg border border-category-border bg-category px-2.5 py-1 font-display text-xs font-extrabold text-category-text">
             {categoryName}
           </span>
           <span className="inline-block rounded-lg bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text">
-            {tile.points} pts
+            {t('common.points', { count: tile.points })}
           </span>
           {(tile.maxTries !== null || tile.tries > 0) && (
             <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
               {tile.maxTries !== null
-                ? `Tries: ${tile.tries}/${tile.maxTries}`
-                : `Tries: ${tile.tries}`}
+                ? t('master.flow.triesOfMax', {
+                    tries: tile.tries,
+                    maxTries: tile.maxTries,
+                  })
+                : t('master.flow.triesCount', { tries: tile.tries })}
             </span>
           )}
           {tile.locked && (
             <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
-              🔒 {unlockHint ?? 'Locked'}
+              🔒 {unlockHint ?? t('master.preview.locked')}
             </span>
           )}
           {tile.played && (
             <span className="inline-block rounded-lg bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold uppercase text-text-muted">
-              {tile.revealed ? 'Played' : 'Exhausted'}
+              {tile.revealed
+                ? t('master.preview.played')
+                : t('master.preview.exhausted')}
             </span>
           )}
         </div>
@@ -82,14 +87,16 @@ export function MasterQuestionPreview({
 
       {isLoading ? (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
-          Loading question preview...
+          {t('master.preview.loading')}
         </div>
       ) : error ? (
-        <ErrorAlert>Failed to load question preview: {error.message}</ErrorAlert>
+        <ErrorAlert>
+          {t('master.preview.loadFailed', { message: error.message })}
+        </ErrorAlert>
       ) : question ? (
         <QuestionViewHost question={question} phase="REVEAL" role="master" />
       ) : (
-        <ErrorAlert>Question not found in this game.</ErrorAlert>
+        <ErrorAlert>{t('master.preview.notFound')}</ErrorAlert>
       )}
     </div>
   )

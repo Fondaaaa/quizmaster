@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { i18n } from '../shared/i18n'
 import type { GameSnapshot } from '../shared/types'
 import { GameFlowControls } from './GameFlowControls'
 import { QuestionOutcomeBar } from './QuestionOutcomeBar'
@@ -205,5 +206,41 @@ describe('TeamScorePanel', () => {
     expect(html).toContain('>Current<')
     expect(html).toContain('Set Current')
     expect(html).not.toContain('Shuffle Order')
+  })
+
+  it('renders master flow, outcome, and team controls in Italian', async () => {
+    await i18n.changeLanguage('it')
+    const flowHtml = renderToStaticMarkup(
+      <GameFlowControls
+        snapshot={makeSnapshot({ phase: 'QUESTION_OPEN' })}
+        isPending={false}
+        error={null}
+        onStart={noop}
+        onLock={noop}
+        onReturnToBoard={noop}
+        onNextTurn={noop}
+        onFinish={noop}
+      />,
+    )
+    expect(flowHtml).toContain('Blocca')
+    expect(flowHtml).toContain('Annulla')
+    expect(flowHtml).toContain('Tentativi: 1/3')
+
+    const outcomeHtml = renderToStaticMarkup(
+      <QuestionOutcomeBar
+        disabled={false}
+        activeTeamName="Alpha"
+        questionPoints={100}
+        hasMultipleTeams={true}
+        onCorrect={noop}
+        onWrong={noop}
+      />,
+    )
+    expect(outcomeHtml).toContain('Risposta corretta (+100 → Alpha)')
+    expect(outcomeHtml).toContain('Risposta errata (prossimo turno)')
+  })
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
   })
 })

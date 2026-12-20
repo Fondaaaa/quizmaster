@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { findBoardTile } from '../shared/components/gameBoard.util'
@@ -24,6 +25,7 @@ export function GameFlowControls({
   onNextTurn,
   onFinish,
 }: GameFlowControlsProps) {
+  const { t } = useTranslation()
   const { phase, playedCount, questionCount, teams, currentTeamId } = snapshot
   const allPlayed = questionCount > 0 && playedCount >= questionCount
   const showPrimaryFinish = phase === 'BOARD' && allPlayed
@@ -40,7 +42,7 @@ export function GameFlowControls({
     (activeTile.maxTries !== null || activeTile.tries > 0)
 
   function handleEarlyFinish() {
-    if (window.confirm('Finish this game now? This cannot be undone.')) {
+    if (window.confirm(t('master.flow.confirmEarlyFinish'))) {
       onFinish()
     }
   }
@@ -53,13 +55,13 @@ export function GameFlowControls({
         <div className="flex flex-wrap items-center gap-2">
           {phase === 'LOBBY' && (
             <Button variant="primary" disabled={isPending} onClick={onStart}>
-              Start Game
+              {t('master.flow.startGame')}
             </Button>
           )}
 
           {isRunning && currentTeam && (
             <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
-              Turn: {currentTeam.name}
+              {t('master.flow.turnBadge', { name: currentTeam.name })}
             </span>
           )}
 
@@ -70,20 +72,22 @@ export function GameFlowControls({
               disabled={isPending}
               onClick={onNextTurn}
             >
-              Next Turn →
+              {t('master.flow.nextTurn')}
             </Button>
           )}
 
           {phase === 'BOARD' &&
             (allPlayed ? (
               <Button variant="primary" disabled={isPending} onClick={onFinish}>
-                Finish Game
+                {t('master.flow.finishGame')}
               </Button>
             ) : (
               <span className="text-sm font-medium text-text-muted">
                 {currentTeam
-                  ? `${currentTeam.name}'s turn — select a tile on the board below.`
-                  : 'Select a tile on the board below.'}
+                  ? t('master.flow.teamTurnBoardHint', {
+                      name: currentTeam.name,
+                    })
+                  : t('master.flow.boardHint')}
               </span>
             ))}
 
@@ -94,15 +98,15 @@ export function GameFlowControls({
                 disabled={isPending}
                 onClick={onLock}
               >
-                Lock
+                {t('master.flow.lock')}
               </Button>
               <Button
                 variant="secondary"
                 disabled={isPending}
-                title="Return to the board without recording a try or showing the answer"
+                title={t('master.flow.undoTitle')}
                 onClick={() => onReturnToBoard({ recordTry: false })}
               >
-                Undo
+                {t('master.flow.undo')}
               </Button>
             </>
           )}
@@ -111,10 +115,10 @@ export function GameFlowControls({
             <Button
               variant="secondary"
               disabled={isPending}
-              title="Return to the board without recording a try or showing the answer"
+              title={t('master.flow.undoTitle')}
               onClick={() => onReturnToBoard({ recordTry: false })}
             >
-              Undo
+              {t('master.flow.undo')}
             </Button>
           )}
 
@@ -124,21 +128,24 @@ export function GameFlowControls({
               disabled={isPending}
               onClick={() => onReturnToBoard()}
             >
-              Next Question
+              {t('master.flow.nextQuestion')}
             </Button>
           )}
 
           {showTriesBadge && activeTile && (
             <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
               {activeTile.maxTries !== null
-                ? `Tries: ${activeTile.tries}/${activeTile.maxTries}`
-                : `Tries: ${activeTile.tries}`}
+                ? t('master.flow.triesOfMax', {
+                    tries: activeTile.tries,
+                    maxTries: activeTile.maxTries,
+                  })
+                : t('master.flow.triesCount', { tries: activeTile.tries })}
             </span>
           )}
 
           {phase === 'FINISHED' && (
             <span className="text-sm font-medium text-text-muted">
-              Game finished.
+              {t('master.flow.gameFinished')}
             </span>
           )}
         </div>
@@ -150,7 +157,7 @@ export function GameFlowControls({
             disabled={isPending}
             onClick={handleEarlyFinish}
           >
-            Finish Game
+            {t('master.flow.finishGame')}
           </Button>
         )}
       </div>

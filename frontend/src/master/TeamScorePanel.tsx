@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type {
@@ -64,6 +65,7 @@ function TeamScoreRow({
   onSetTurn,
   onAdjustScore,
 }: TeamScoreRowProps) {
+  const { t } = useTranslation()
   const [customDelta, setCustomDelta] = useState('')
 
   function handleCustomSubmit(event: FormEvent<HTMLFormElement>) {
@@ -89,11 +91,11 @@ function TeamScoreRow({
         <span className="truncate font-medium text-text">{team.name}</span>
         {isActiveTurn && (
           <span className="shrink-0 rounded bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
-            Current
+            {t('master.teams.currentBadge')}
           </span>
         )}
         <span className="shrink-0 text-sm font-semibold tabular-nums text-accent">
-          {team.score} {team.score === 1 ? 'pt' : 'pts'}
+          {t('common.points', { count: team.score })}
         </span>
       </div>
 
@@ -105,7 +107,7 @@ function TeamScoreRow({
             disabled={isPending}
             onClick={() => onSetTurn(team.id)}
           >
-            Set Current
+            {t('master.teams.setCurrent')}
           </Button>
         )}
 
@@ -144,8 +146,10 @@ function TeamScoreRow({
                 step="1"
                 value={customDelta}
                 onChange={(e) => setCustomDelta(e.target.value)}
-                placeholder="±pts"
-                aria-label={`Custom score adjustment for ${team.name}`}
+                placeholder={t('master.teams.deltaPlaceholder')}
+                aria-label={t('master.teams.deltaAriaLabel', {
+                  name: team.name,
+                })}
                 className="w-16 rounded-base border border-border bg-surface px-2 py-1 text-xs text-text"
               />
               <Button
@@ -154,7 +158,7 @@ function TeamScoreRow({
                 size="xs"
                 disabled={isPending || parseScoreDelta(customDelta) === null}
               >
-                Apply
+                {t('master.teams.apply')}
               </Button>
             </form>
           </>
@@ -166,7 +170,7 @@ function TeamScoreRow({
               variant="secondary"
               size="xs"
               disabled={isPending || index === 0}
-              aria-label={`Move ${team.name} up`}
+              aria-label={t('master.teams.moveUpAria', { name: team.name })}
               onClick={() => onMove(index, -1)}
             >
               ↑
@@ -175,7 +179,7 @@ function TeamScoreRow({
               variant="secondary"
               size="xs"
               disabled={isPending || index === totalCount - 1}
-              aria-label={`Move ${team.name} down`}
+              aria-label={t('master.teams.moveDownAria', { name: team.name })}
               onClick={() => onMove(index, 1)}
             >
               ↓
@@ -190,7 +194,7 @@ function TeamScoreRow({
             disabled={isPending}
             onClick={() => onRemove(team.id)}
           >
-            Remove
+            {t('master.teams.remove')}
           </Button>
         )}
       </div>
@@ -212,6 +216,7 @@ export function TeamScorePanel({
   onSetCurrentTurn,
   onAdjustScore,
 }: TeamScorePanelProps) {
+  const { t } = useTranslation()
   const [newTeamName, setNewTeamName] = useState('')
 
   const canAdd = phase !== 'FINISHED'
@@ -221,7 +226,7 @@ export function TeamScorePanel({
   const canScore = phase !== 'LOBBY' && phase !== 'FINISHED'
   const questionPoints = currentQuestion?.points ?? 1
   const questionId = currentQuestion?.id ?? null
-  const label = mode === 'SOLO' ? 'Player' : 'Team'
+  const isSolo = mode === 'SOLO'
 
   const orderedTeams = orderMasterTeamsForPhase(teams, phase)
 
@@ -256,10 +261,15 @@ export function TeamScorePanel({
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold">
-            {mode === 'SOLO' ? 'Players' : 'Teams'} ({teams.length})
+            {isSolo
+              ? t('player.scoreboard.playersHeading')
+              : t('player.scoreboard.teamsHeading')}{' '}
+            ({teams.length})
           </h2>
           {phase !== 'FINISHED' && teams.length >= 2 && (
-            <span className="text-xs text-text-muted">Turn order</span>
+            <span className="text-xs text-text-muted">
+              {t('master.teams.turnOrder')}
+            </span>
           )}
         </div>
         {canReorder && (
@@ -269,7 +279,7 @@ export function TeamScorePanel({
             disabled={isPending}
             onClick={handleShuffle}
           >
-            Shuffle Order
+            {t('master.teams.shuffleOrder')}
           </Button>
         )}
       </div>
@@ -282,8 +292,16 @@ export function TeamScorePanel({
             type="text"
             value={newTeamName}
             onChange={(e) => setNewTeamName(e.target.value)}
-            placeholder={`Add ${label.toLowerCase()}...`}
-            aria-label={`New ${label.toLowerCase()} name`}
+            placeholder={
+              isSolo
+                ? t('master.teams.addPlayerPlaceholder')
+                : t('master.teams.addTeamPlaceholder')
+            }
+            aria-label={
+              isSolo
+                ? t('master.teams.newPlayerAria')
+                : t('master.teams.newTeamAria')
+            }
             className="min-w-0 flex-1 rounded-base border border-border bg-surface px-3 py-1.5 text-sm text-text"
           />
           <Button
@@ -292,14 +310,18 @@ export function TeamScorePanel({
             size="sm"
             disabled={isPending || newTeamName.trim().length === 0}
           >
-            Add {label}
+            {isSolo
+              ? t('master.teams.addPlayerButton')
+              : t('master.teams.addTeamButton')}
           </Button>
         </form>
       )}
 
       {orderedTeams.length === 0 ? (
         <p className="text-sm text-text-muted">
-          No {mode === 'SOLO' ? 'players' : 'teams'} yet.
+          {isSolo
+            ? t('player.scoreboard.noPlayersYet')
+            : t('player.scoreboard.noTeamsYet')}
         </p>
       ) : (
         <ul className="flex list-none flex-col gap-2 p-0">
