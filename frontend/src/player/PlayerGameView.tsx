@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { GameBoard } from '../shared/components/GameBoard'
 import { computeSlotCount } from '../shared/components/gameBoardSlots'
-import { CONNECTION_LABELS } from '../shared/gameDisplay.util'
+import { useTranslation } from 'react-i18next'
+import { getConnectionLabel } from '../shared/gameDisplay.util'
 import type { GameSnapshot } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { FetchedPlayerQuestionDetail } from './FetchedPlayerQuestionDetail'
@@ -31,6 +32,7 @@ export function PlayerGameView({
   connectionStatus,
   backLink,
 }: PlayerGameViewProps) {
+  const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<PlayerTab>(() =>
     initialTabForPhase(snapshot.phase),
   )
@@ -126,14 +128,14 @@ export function PlayerGameView({
         </div>
 
         <span
-          title={CONNECTION_LABELS[connectionStatus]}
+          title={getConnectionLabel(connectionStatus, t)}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-[11px] font-bold text-text-muted"
         >
           <span
             aria-hidden="true"
             className={`inline-block h-2 w-2 rounded-full ${CONNECTION_DOT_CLASSES[connectionStatus]}`}
           />
-          <span>{CONNECTION_LABELS[connectionStatus]}</span>
+          <span>{getConnectionLabel(connectionStatus, t)}</span>
         </span>
       </div>
 

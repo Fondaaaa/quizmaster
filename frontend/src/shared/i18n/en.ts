@@ -8,6 +8,12 @@ export const en = {
       switchToEn: 'Switch language to English',
       switchToIt: 'Switch language to Italian',
     },
+    themeToggle: {
+      switchToLight: 'Switch to light mode',
+      switchToDark: 'Switch to dark mode',
+      light: 'Light',
+      dark: 'Dark',
+    },
   },
   layout: {
     masterBrand: 'Quizmaster · Master',
@@ -15,6 +21,23 @@ export const en = {
     games: 'Games',
     playerView: 'Player View',
     playerBadge: 'Player',
+  },
+  phase: {
+    LOBBY: 'Lobby',
+    BOARD: 'Board',
+    QUESTION_OPEN: 'Question Open',
+    LOCKED: 'Locked',
+    REVEAL: 'Show Answer',
+    FINISHED: 'Finished',
+  },
+  connection: {
+    connecting: 'Connecting',
+    connected: 'Live',
+    reconnecting: 'Reconnecting',
+    disconnected: 'Disconnected',
+  },
+  errors: {
+    fileTooLarge: 'File is too large (exceeds the server upload limit).',
   },
   media: {
     roleAlt: {
@@ -34,6 +57,22 @@ export const en = {
     },
   },
   board: {
+    noCategories: 'No categories yet.',
+    layoutGroupLabel: 'Board layout',
+    columns: 'Columns',
+    rows: 'Rows',
+    emptySlot: 'Empty slot',
+    live: 'Live',
+    open: 'Open',
+    tries_one: '1 try',
+    tries_other: '{{count}} tries',
+    tileAria: {
+      lockedWithHint: '{{points}} points (locked: {{hint}})',
+      locked: '{{points}} points (locked)',
+      live: '{{points}} points (live)',
+      played: '{{points}} points (played)',
+      exhausted: '{{points}} points (exhausted)',
+    },
     unlockHint: {
       totalScore: '{{threshold}} total pts',
       teamScore: '{{threshold}} team pts',

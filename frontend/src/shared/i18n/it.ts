@@ -10,6 +10,12 @@ export const it: TranslationSchema = {
       switchToEn: 'Passa alla lingua inglese',
       switchToIt: 'Passa alla lingua italiana',
     },
+    themeToggle: {
+      switchToLight: 'Passa al tema chiaro',
+      switchToDark: 'Passa al tema scuro',
+      light: 'Chiaro',
+      dark: 'Scuro',
+    },
   },
   layout: {
     masterBrand: 'Quizmaster · Master',
@@ -17,6 +23,23 @@ export const it: TranslationSchema = {
     games: 'Partite',
     playerView: 'Vista Giocatore',
     playerBadge: 'Giocatore',
+  },
+  phase: {
+    LOBBY: 'Sala d’attesa',
+    BOARD: 'Tabellone',
+    QUESTION_OPEN: 'Domanda aperta',
+    LOCKED: 'Bloccata',
+    REVEAL: 'Risposta',
+    FINISHED: 'Terminata',
+  },
+  connection: {
+    connecting: 'Connessione',
+    connected: 'Live',
+    reconnecting: 'Riconnessione',
+    disconnected: 'Disconnesso',
+  },
+  errors: {
+    fileTooLarge: 'Il file è troppo grande (supera il limite di caricamento del server).',
   },
   media: {
     roleAlt: {
@@ -36,6 +59,22 @@ export const it: TranslationSchema = {
     },
   },
   board: {
+    noCategories: 'Nessuna categoria.',
+    layoutGroupLabel: 'Layout tabellone',
+    columns: 'Colonne',
+    rows: 'Righe',
+    emptySlot: 'Casella vuota',
+    live: 'In corso',
+    open: 'Aperta',
+    tries_one: '1 tentativo',
+    tries_other: '{{count}} tentativi',
+    tileAria: {
+      lockedWithHint: '{{points}} punti (bloccata: {{hint}})',
+      locked: '{{points}} punti (bloccata)',
+      live: '{{points}} punti (in corso)',
+      played: '{{points}} punti (giocata)',
+      exhausted: '{{points}} punti (esaurita)',
+    },
     unlockHint: {
       totalScore: '{{threshold}} pt totali',
       teamScore: '{{threshold}} pt squadra',

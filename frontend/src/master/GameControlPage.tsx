@@ -1,11 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
 import { findBoardTileWithCategory } from '../shared/components/gameBoard.util'
 import { isForbiddenError } from '../shared/error.util'
-import { CONNECTION_LABELS, PHASE_LABELS } from '../shared/gameDisplay.util'
+import { getConnectionLabel, getPhaseLabel } from '../shared/gameDisplay.util'
 import { useGameState } from '../shared/hooks/useGameState'
 import { parsePositiveIntId } from '../shared/route.util'
 import type { ScoreAdjustmentRequest } from '../shared/types'
@@ -59,6 +60,7 @@ export function GameControlPage() {
 }
 
 function GameControlContent({ gameId }: { gameId: number }) {
+  const { t } = useTranslation()
   const [previewQuestionId, setPreviewQuestionId] = useState<number | null>(
     null,
   )
@@ -230,7 +232,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
             <h1 className="text-2xl font-bold">{snapshot.quizName}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 font-semibold text-text">
-                {PHASE_LABELS[snapshot.phase]}
+                {getPhaseLabel(snapshot.phase, t)}
               </span>
               {snapshot.currentCategoryName && (
                 <span className="inline-block rounded bg-accent/10 px-2 py-0.5 font-semibold text-accent">
@@ -249,7 +251,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
           <span
             className={`inline-block rounded px-2.5 py-1 text-xs font-semibold ${CONNECTION_BADGE_CLASSES[connectionStatus]}`}
           >
-            {CONNECTION_LABELS[connectionStatus]}
+            {getConnectionLabel(connectionStatus, t)}
           </span>
         </div>
       </div>

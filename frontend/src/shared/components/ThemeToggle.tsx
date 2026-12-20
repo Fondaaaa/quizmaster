@@ -1,15 +1,20 @@
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../hooks/useTheme'
 
 export function ThemeToggle() {
+  const { t } = useTranslation()
   const { theme, toggleTheme } = useTheme()
   const isDark = theme === 'dark'
+  const label = isDark
+    ? t('common.themeToggle.switchToLight')
+    : t('common.themeToggle.switchToDark')
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={label}
+      title={label}
       className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-white/25 bg-white/10 px-2.5 text-xs font-bold text-white transition-colors hover:bg-white/20"
     >
       {isDark ? (
@@ -31,7 +36,9 @@ export function ThemeToggle() {
           <path d="M17.293 13.293A8 8 0 0 1 6.707 2.707a8.001 8.001 0 1 0 10.586 10.586Z" />
         </svg>
       )}
-      <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
+      <span className="hidden sm:inline">
+        {isDark ? t('common.themeToggle.light') : t('common.themeToggle.dark')}
+      </span>
     </button>
   )
 }

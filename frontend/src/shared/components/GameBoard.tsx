@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { BoardCategoryView } from '../types'
 import {
   getDefaultOrientation,
@@ -34,6 +35,7 @@ export function GameBoard({
   activeQuestionId = null,
   disabled = false,
 }: GameBoardProps) {
+  const { t } = useTranslation()
   const [internalOrientation, setInternalOrientation] =
     useState<BoardOrientation>(getDefaultOrientation)
   const orientation = controlledOrientation ?? internalOrientation
@@ -48,7 +50,7 @@ export function GameBoard({
   if (categories.length === 0) {
     return (
       <div className="rounded-2xl border-2 border-border bg-surface p-6 text-center text-sm text-text-muted">
-        No categories yet.
+        {t('board.noCategories')}
       </div>
     )
   }
@@ -61,7 +63,7 @@ export function GameBoard({
         <div className="flex justify-end">
           <div
             role="group"
-            aria-label="Board layout"
+            aria-label={t('board.layoutGroupLabel')}
             className="inline-flex rounded-xl border-2 border-border bg-surface-subtle p-0.5 text-xs"
           >
             <button
@@ -73,7 +75,7 @@ export function GameBoard({
                   : 'cursor-pointer rounded-lg px-2.5 py-1 font-semibold text-text-muted hover:text-text'
               }
             >
-              Columns
+              {t('board.columns')}
             </button>
             <button
               type="button"
@@ -84,7 +86,7 @@ export function GameBoard({
                   : 'cursor-pointer rounded-lg px-2.5 py-1 font-semibold text-text-muted hover:text-text'
               }
             >
-              Rows
+              {t('board.rows')}
             </button>
           </div>
         </div>

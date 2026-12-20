@@ -46,14 +46,17 @@ export function getDefaultOrientation(): BoardOrientation {
   return 'columns'
 }
 
-export function formatTriesBadge(tile: BoardTileView): string | null {
+export function formatTriesBadge(
+  tile: BoardTileView,
+  t: TFunction,
+): string | null {
   if (tile.tries <= 0) {
     return null
   }
   if (tile.maxTries !== null) {
     return `${tile.tries}/${tile.maxTries}`
   }
-  return tile.tries === 1 ? '1 try' : `${tile.tries} tries`
+  return t('board.tries', { count: tile.tries })
 }
 
 export function formatUnlockHint(

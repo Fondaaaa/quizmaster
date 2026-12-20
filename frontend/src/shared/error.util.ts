@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next'
 import { ApiClientError } from './api'
+import { i18n } from './i18n'
 
 export interface FormattedError {
   summary: string
@@ -20,11 +22,14 @@ export function isNotFoundError(error: unknown): boolean {
   return error instanceof ApiClientError && error.status === 404
 }
 
-export function formatUploadError(error: Error): FormattedError {
+export function formatUploadError(
+  error: Error,
+  t: TFunction = i18n.t,
+): FormattedError {
   if (error instanceof ApiClientError) {
     if (error.status === 413) {
       return {
-        summary: 'File is too large (exceeds the server upload limit).',
+        summary: t('errors.fileTooLarge'),
         details: error.details,
       }
     }

@@ -24,7 +24,7 @@ export function TileCell({
   if (slot.kind === 'empty') {
     return (
       <div
-        aria-label="Empty slot"
+        aria-label={t('board.emptySlot')}
         className="flex min-h-14 items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface-subtle/50 px-3 py-2 font-mono text-sm font-medium text-text-muted/60"
       >
         {slot.expectedPoints !== null ? `${slot.expectedPoints}` : '—'}
@@ -34,13 +34,16 @@ export function TileCell({
 
   const { tile } = slot
   const isLive = activeQuestionId !== null && activeQuestionId === tile.questionId
-  const triesBadge = formatTriesBadge(tile)
+  const triesBadge = formatTriesBadge(tile, t)
 
   if (tile.locked) {
     const unlockHint = formatUnlockHint(tile.unlockCondition, t)
     const label = unlockHint
-      ? `${tile.points} points (locked: ${unlockHint})`
-      : `${tile.points} points (locked)`
+      ? t('board.tileAria.lockedWithHint', {
+          points: tile.points,
+          hint: unlockHint,
+        })
+      : t('board.tileAria.locked', { points: tile.points })
     const content = (
       <>
         <span className="flex items-center gap-1 font-display text-base font-extrabold">
@@ -87,17 +90,19 @@ export function TileCell({
           {tile.points}
         </span>
         <span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-          Live
+          {t('board.live')}
         </span>
       </>
     )
+
+    const liveAriaLabel = t('board.tileAria.live', { points: tile.points })
 
     if (onClick) {
       return (
         <button
           type="button"
           disabled={disabled}
-          aria-label={`${tile.points} points (live)`}
+          aria-label={liveAriaLabel}
           onClick={() => onClick(tile.questionId)}
           className="flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-accent-lip bg-accent px-3 py-2 text-white shadow-[0_5px_0_var(--color-accent-lip)] transition-all hover:not-disabled:-translate-y-0.5 hover:not-disabled:bg-accent-hover active:not-disabled:translate-y-1 active:not-disabled:shadow-[0_1px_0_var(--color-accent-lip)] disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -108,7 +113,7 @@ export function TileCell({
 
     return (
       <div
-        aria-label={`${tile.points} points (live)`}
+        aria-label={liveAriaLabel}
         className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border-2 border-accent-lip bg-accent px-3 py-2 text-white shadow-[0_5px_0_var(--color-accent-lip)]"
       >
         {content}
@@ -117,8 +122,9 @@ export function TileCell({
   }
 
   if (tile.played) {
-    const statusText = tile.revealed ? 'played' : 'exhausted'
-    const ariaLabel = `${tile.points} points (${statusText})`
+    const ariaLabel = tile.revealed
+      ? t('board.tileAria.played', { points: tile.points })
+      : t('board.tileAria.exhausted', { points: tile.points })
     const playedClick =
       onSelectAnyTile ?? (tile.opened ? onSelectOpenedTile : undefined)
 
@@ -179,7 +185,7 @@ export function TileCell({
         </span>
         {tile.opened && (
           <span className="rounded-full bg-category px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-category-text">
-            {triesBadge ?? 'Open'}
+            {triesBadge ?? t('board.open')}
           </span>
         )}
       </button>
