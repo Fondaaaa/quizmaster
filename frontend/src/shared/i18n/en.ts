@@ -1,9 +1,13 @@
 export const en = {
   common: {
     appName: 'Quizmaster',
+    cancel: 'Cancel',
+    close: 'Close',
     points_one: '{{count}} pt',
     points_other: '{{count}} pts',
     ptsUnit: 'pts',
+    questionCount_one: '{{count}} question',
+    questionCount_other: '{{count}} questions',
     playerCount_one: '{{count}} player',
     playerCount_other: '{{count}} players',
     teamCount_one: '{{count}} team',
@@ -140,6 +144,42 @@ export const en = {
       loadQuestionFailed: 'Failed to load question: {{message}}',
       unknownError: 'Unknown error',
       triesOfMax: '{{tries}} / {{maxTries}} tries',
+    },
+  },
+  master: {
+    common: {
+      forbiddenTitle: 'Master access restricted.',
+      forbiddenBody:
+        'The master panel is only accessible from localhost on the host PC.',
+    },
+    games: {
+      title: 'Active Games',
+      loading: 'Loading games...',
+      loadFailed: 'Failed to load games: {{message}}',
+      newGame: 'New Game',
+      startGameHeading: 'Start a Game',
+      emptyPrefix: 'No active games right now. Click',
+      emptySuffix: 'to launch one.',
+      startedAt: 'Started {{time}}',
+      open: 'Open',
+      createForm: {
+        noPlayableQuizzes:
+          'Add at least one question to a quiz before starting a game.',
+        quizLabel: 'Quiz',
+        modeLabel: 'Mode',
+        creating: 'Creating...',
+        createGame: 'Create Game',
+      },
+    },
+    gameControl: {
+      backToGames: '← Back to Games',
+      invalidGameId: 'Invalid game ID: {{gameId}}',
+      loadingGame: 'Loading game...',
+      loadGameFailed: 'Failed to load game: {{message}}',
+      playedRatio: '{{played}} / {{total}} played',
+      lobbyHint:
+        'Game is in the lobby. Add teams below and click Start Game when ready.',
+      finishedHint: 'Game finished. Final standings are shown below.',
     },
   },
 } as const

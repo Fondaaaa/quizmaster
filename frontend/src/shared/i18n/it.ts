@@ -3,9 +3,13 @@ import type { TranslationSchema } from './en'
 export const it: TranslationSchema = {
   common: {
     appName: 'Quizmaster',
+    cancel: 'Annulla',
+    close: 'Chiudi',
     points_one: '{{count}} pt',
     points_other: '{{count}} pt',
     ptsUnit: 'pt',
+    questionCount_one: '{{count}} domanda',
+    questionCount_other: '{{count}} domande',
     playerCount_one: '{{count}} giocatore',
     playerCount_other: '{{count}} giocatori',
     teamCount_one: '{{count}} squadra',
@@ -142,6 +146,42 @@ export const it: TranslationSchema = {
       loadQuestionFailed: 'Impossibile caricare la domanda: {{message}}',
       unknownError: 'Errore sconosciuto',
       triesOfMax: '{{tries}} / {{maxTries}} tentativi',
+    },
+  },
+  master: {
+    common: {
+      forbiddenTitle: 'Accesso master riservato.',
+      forbiddenBody:
+        'Il pannello master è accessibile solo da localhost sul PC host.',
+    },
+    games: {
+      title: 'Partite attive',
+      loading: 'Caricamento partite...',
+      loadFailed: 'Impossibile caricare le partite: {{message}}',
+      newGame: 'Nuova partita',
+      startGameHeading: 'Avvia una partita',
+      emptyPrefix: 'Nessuna partita attiva al momento. Clicca',
+      emptySuffix: 'per avviarne una.',
+      startedAt: 'Avviata alle {{time}}',
+      open: 'Apri',
+      createForm: {
+        noPlayableQuizzes:
+          'Aggiungi almeno una domanda a un quiz prima di avviare una partita.',
+        quizLabel: 'Quiz',
+        modeLabel: 'Modalità',
+        creating: 'Creazione...',
+        createGame: 'Crea partita',
+      },
+    },
+    gameControl: {
+      backToGames: '← Torna alle partite',
+      invalidGameId: 'ID partita non valido: {{gameId}}',
+      loadingGame: 'Caricamento partita...',
+      loadGameFailed: 'Impossibile caricare la partita: {{message}}',
+      playedRatio: '{{played}} / {{total}} giocate',
+      lobbyHint:
+        'La partita è in sala d’attesa. Aggiungi le squadre qui sotto e clicca Avvia partita quando sei pronto.',
+      finishedHint: 'Partita terminata. La classifica finale è visibile qui sotto.',
     },
   },
 }

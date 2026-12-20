@@ -42,6 +42,7 @@ const CONNECTION_BADGE_CLASSES: Record<ConnectionStatus, string> = {
 }
 
 export function GameControlPage() {
+  const { t } = useTranslation()
   const { gameId } = useParams({ from: '/master/games/$gameId' })
   const numericId = parsePositiveIntId(gameId)
 
@@ -49,9 +50,11 @@ export function GameControlPage() {
     return (
       <section>
         <Link to="/master/games" className={BACK_LINK_CLASSES}>
-          ← Back to Games
+          {t('master.gameControl.backToGames')}
         </Link>
-        <ErrorAlert>Invalid game ID: {gameId}</ErrorAlert>
+        <ErrorAlert>
+          {t('master.gameControl.invalidGameId', { gameId })}
+        </ErrorAlert>
       </section>
     )
   }
@@ -104,10 +107,10 @@ function GameControlContent({ gameId }: { gameId: number }) {
     return (
       <section>
         <Link to="/master/games" className={BACK_LINK_CLASSES}>
-          ← Back to Games
+          {t('master.gameControl.backToGames')}
         </Link>
         <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-          Loading game...
+          {t('master.gameControl.loadingGame')}
         </div>
       </section>
     )
@@ -118,11 +121,11 @@ function GameControlContent({ gameId }: { gameId: number }) {
       return (
         <section>
           <Link to="/master/games" className={BACK_LINK_CLASSES}>
-            ← Back to Games
+            {t('master.gameControl.backToGames')}
           </Link>
           <ErrorAlert>
-            <strong>Master access restricted.</strong> The master panel is only
-            accessible from localhost on the host PC.
+            <strong>{t('master.common.forbiddenTitle')}</strong>{' '}
+            {t('master.common.forbiddenBody')}
           </ErrorAlert>
         </section>
       )
@@ -131,9 +134,11 @@ function GameControlContent({ gameId }: { gameId: number }) {
     return (
       <section>
         <Link to="/master/games" className={BACK_LINK_CLASSES}>
-          ← Back to Games
+          {t('master.gameControl.backToGames')}
         </Link>
-        <ErrorAlert>Failed to load game: {error.message}</ErrorAlert>
+        <ErrorAlert>
+          {t('master.gameControl.loadGameFailed', { message: error.message })}
+        </ErrorAlert>
       </section>
     )
   }
@@ -224,7 +229,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
     <section className="flex flex-col gap-5">
       <div>
         <Link to="/master/games" className={BACK_LINK_CLASSES}>
-          ← Back to Games
+          {t('master.gameControl.backToGames')}
         </Link>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -241,10 +246,13 @@ function GameControlContent({ gameId }: { gameId: number }) {
               )}
               {snapshot.phase !== 'LOBBY' && (
                 <span>
-                  {snapshot.playedCount} / {snapshot.questionCount} played
+                  {t('master.gameControl.playedRatio', {
+                    played: snapshot.playedCount,
+                    total: snapshot.questionCount,
+                  })}
                 </span>
               )}
-              <span>{snapshot.mode}</span>
+              <span>{t(`common.gameMode.${snapshot.mode}`)}</span>
             </div>
           </div>
 
@@ -319,8 +327,8 @@ function GameControlContent({ gameId }: { gameId: number }) {
       ) : (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
           {snapshot.phase === 'LOBBY'
-            ? 'Game is in the lobby. Add teams below and click Start Game when ready.'
-            : 'Game finished. Final standings are shown below.'}
+            ? t('master.gameControl.lobbyHint')
+            : t('master.gameControl.finishedHint')}
         </div>
       )}
 

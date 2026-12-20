@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import type {
@@ -22,6 +23,7 @@ export function CreateGameForm({
   onSubmit,
   onCancel,
 }: CreateGameFormProps) {
+  const { t } = useTranslation()
   const playableQuizzes = quizzes.filter((q) => q.questionCount > 0)
   const [quizId, setQuizId] = useState<string>(() =>
     playableQuizzes[0] ? String(playableQuizzes[0].id) : '',
@@ -40,7 +42,7 @@ export function CreateGameForm({
   if (playableQuizzes.length === 0) {
     return (
       <p className="text-sm text-text-muted">
-        Add at least one question to a quiz before starting a game.
+        {t('master.games.createForm.noPlayableQuizzes')}
       </p>
     )
   }
@@ -51,7 +53,7 @@ export function CreateGameForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="game-quiz" className="text-sm font-medium text-text">
-          Quiz
+          {t('master.games.createForm.quizLabel')}
         </label>
         <select
           id="game-quiz"
@@ -61,8 +63,8 @@ export function CreateGameForm({
         >
           {playableQuizzes.map((quiz) => (
             <option key={quiz.id} value={quiz.id}>
-              {quiz.name} ({quiz.questionCount}{' '}
-              {quiz.questionCount === 1 ? 'question' : 'questions'})
+              {quiz.name} (
+              {t('common.questionCount', { count: quiz.questionCount })})
             </option>
           ))}
         </select>
@@ -70,7 +72,7 @@ export function CreateGameForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="game-mode" className="text-sm font-medium text-text">
-          Mode
+          {t('master.games.createForm.modeLabel')}
         </label>
         <select
           id="game-mode"
@@ -78,17 +80,19 @@ export function CreateGameForm({
           onChange={(e) => setMode(e.target.value as GameMode)}
           className="rounded-base border border-border bg-surface px-3 py-2 text-sm text-text"
         >
-          <option value="TEAMS">Teams</option>
-          <option value="SOLO">Solo</option>
+          <option value="TEAMS">{t('common.gameMode.TEAMS')}</option>
+          <option value="SOLO">{t('common.gameMode.SOLO')}</option>
         </select>
       </div>
 
       <div className="flex items-center gap-2">
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating...' : 'Create Game'}
+          {isSubmitting
+            ? t('master.games.createForm.creating')
+            : t('master.games.createForm.createGame')}
         </Button>
         <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
     </form>
