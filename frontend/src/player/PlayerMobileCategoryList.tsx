@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { BoardCategoryView } from '../shared/types'
 import {
   categoryHasActiveQuestion,
@@ -15,10 +16,12 @@ export function PlayerMobileCategoryList({
   activeQuestionId,
   onSelectCategory,
 }: PlayerMobileCategoryListProps) {
+  const { t } = useTranslation()
+
   if (categories.length === 0) {
     return (
       <div className="rounded-2xl border-2 border-border bg-surface p-6 text-center text-sm text-text-muted">
-        No categories yet.
+        {t('board.noCategories')}
       </div>
     )
   }
@@ -49,7 +52,7 @@ export function PlayerMobileCategoryList({
                   </span>
                   {isLive && (
                     <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-                      Live
+                      {t('board.live')}
                     </span>
                   )}
                 </div>

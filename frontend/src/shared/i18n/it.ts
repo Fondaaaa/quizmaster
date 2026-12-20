@@ -123,5 +123,25 @@ export const it: TranslationSchema = {
       livePrefix: 'In corso:',
       view: 'Apri →',
     },
+    gameView: {
+      waitingForHost: 'In attesa che l’host avvii la partita...',
+      viewsTablistLabel: 'Viste di gioco',
+      boardTab: 'Tabellone',
+      scoresTab: 'Punteggi',
+      currentTurn: 'Turno attuale',
+      gameFinishedBanner: 'Partita terminata! Ecco la classifica finale.',
+    },
+    mobileBoard: {
+      backToCategories: '← Categorie',
+      playedRatio: '{{played}}/{{total}} giocate',
+    },
+    questionDetail: {
+      backToBoard: '← Tabellone',
+      answersLockedBanner: 'Risposte bloccate. In attesa della risposta...',
+      loadingQuestion: 'Caricamento domanda...',
+      loadQuestionFailed: 'Impossibile caricare la domanda: {{message}}',
+      unknownError: 'Errore sconosciuto',
+      triesOfMax: '{{tries}} / {{maxTries}} tentativi',
+    },
   },
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { buildBoardSlots } from '../shared/components/gameBoardSlots'
 import { TileCell } from '../shared/components/TileCell'
@@ -21,6 +22,7 @@ export function PlayerMobileCategoryQuestions({
   onBack,
   onSelectOpenedTile,
 }: PlayerMobileCategoryQuestionsProps) {
+  const { t } = useTranslation()
   const slots = buildBoardSlots(category.tiles, slotCount, pointScale)
   const playedCount = countPlayedInCategory(category)
 
@@ -28,10 +30,13 @@ export function PlayerMobileCategoryQuestions({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <Button variant="secondary" size="sm" onClick={onBack}>
-          ← Categories
+          {t('player.mobileBoard.backToCategories')}
         </Button>
         <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-text-muted">
-          {playedCount}/{category.tiles.length} played
+          {t('player.mobileBoard.playedRatio', {
+            played: playedCount,
+            total: category.tiles.length,
+          })}
         </span>
       </div>
 

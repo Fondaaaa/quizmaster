@@ -142,7 +142,7 @@ export function PlayerGameView({
       {snapshot.phase === 'LOBBY' ? (
         <div className="flex flex-col gap-4">
           <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm font-semibold text-text-muted shadow-[0_5px_0_var(--color-border-lip)]">
-            Waiting for the host to start the game...
+            {t('player.gameView.waitingForHost')}
           </div>
           <PlayerScoreboard
             teams={snapshot.teams}
@@ -155,7 +155,7 @@ export function PlayerGameView({
         <>
           <div
             role="tablist"
-            aria-label="Game views"
+            aria-label={t('player.gameView.viewsTablistLabel')}
             className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-border bg-surface-subtle p-1"
           >
             <button
@@ -169,7 +169,7 @@ export function PlayerGameView({
                   : 'flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-text-muted transition-colors hover:text-text'
               }
             >
-              <span>Board</span>
+              <span>{t('player.gameView.boardTab')}</span>
               <span
                 className={
                   activeTab === 'board'
@@ -191,7 +191,7 @@ export function PlayerGameView({
                   : 'flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-text-muted transition-colors hover:text-text'
               }
             >
-              <span>Scores</span>
+              <span>{t('player.gameView.scoresTab')}</span>
               <span
                 className={
                   activeTab === 'scores'
@@ -207,7 +207,7 @@ export function PlayerGameView({
           {showTurnBanner && currentTeam && (
             <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-accent/40 bg-accent/10 px-3.5 py-2 text-sm">
               <span className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">
-                Current Turn
+                {t('player.gameView.currentTurn')}
               </span>
               <span className="truncate font-display font-extrabold text-accent">
                 {currentTeam.name}
@@ -225,7 +225,7 @@ export function PlayerGameView({
 
           {snapshot.phase === 'FINISHED' && activeTab === 'scores' && (
             <div className="rounded-xl border-2 border-category-border bg-leader-bg px-4 py-2.5 text-center text-sm font-extrabold text-text">
-              Game finished! Final standings are below.
+              {t('player.gameView.gameFinishedBanner')}
             </div>
           )}
 

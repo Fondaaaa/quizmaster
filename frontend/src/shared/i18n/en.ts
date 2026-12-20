@@ -121,6 +121,26 @@ export const en = {
       livePrefix: 'Live:',
       view: 'View →',
     },
+    gameView: {
+      waitingForHost: 'Waiting for the host to start the game...',
+      viewsTablistLabel: 'Game views',
+      boardTab: 'Board',
+      scoresTab: 'Scores',
+      currentTurn: 'Current Turn',
+      gameFinishedBanner: 'Game finished! Final standings are below.',
+    },
+    mobileBoard: {
+      backToCategories: '← Categories',
+      playedRatio: '{{played}}/{{total}} played',
+    },
+    questionDetail: {
+      backToBoard: '← Board',
+      answersLockedBanner: 'Answers locked. Waiting for the answer...',
+      loadingQuestion: 'Loading question...',
+      loadQuestionFailed: 'Failed to load question: {{message}}',
+      unknownError: 'Unknown error',
+      triesOfMax: '{{tries}} / {{maxTries}} tries',
+    },
   },
 } as const
 

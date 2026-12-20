@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+import { i18n } from '../shared/i18n'
 import type {
   BoardCategoryView,
   BoardTileView,
@@ -56,14 +58,15 @@ export function findTileInfo(
 export function formatTriesLabel(
   tries: number,
   maxTries: number | null,
+  t: TFunction = i18n.t,
 ): string | null {
   if (tries <= 0) {
     return null
   }
   if (maxTries !== null) {
-    return `${tries} / ${maxTries} tries`
+    return t('player.questionDetail.triesOfMax', { tries, maxTries })
   }
-  return tries === 1 ? '1 try' : `${tries} tries`
+  return t('board.tries', { count: tries })
 }
 
 export function resolvePlayerViewTransition(

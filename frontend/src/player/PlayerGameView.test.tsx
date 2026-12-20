@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { i18n } from '../shared/i18n'
 import type { GameSnapshot } from '../shared/types'
 import '../types/registerAll'
 import { PlayerGameView } from './PlayerGameView'
@@ -170,5 +171,25 @@ describe('PlayerGameView', () => {
     expect(scoreboardHtml.indexOf('Beta')).toBeLessThan(
       scoreboardHtml.indexOf('Alpha'),
     )
+  })
+
+  it('renders player game view and scoreboard in Italian', async () => {
+    await i18n.changeLanguage('it')
+    const html = renderToStaticMarkup(
+      <PlayerGameView
+        snapshot={makeSnapshot({
+          phase: 'BOARD',
+          currentTeamId: 1,
+        })}
+        connectionStatus="connected"
+      />,
+    )
+    expect(html).toContain('Tabellone')
+    expect(html).toContain('Punteggi')
+    expect(html).toContain('Turno attuale')
+  })
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en')
   })
 })

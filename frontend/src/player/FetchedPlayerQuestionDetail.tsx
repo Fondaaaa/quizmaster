@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { usePlayerQuestionDetail } from './hooks/usePlayerQuestionDetail'
@@ -16,6 +17,7 @@ export function FetchedPlayerQuestionDetail({
   seq,
   onBack,
 }: FetchedPlayerQuestionDetailProps) {
+  const { t } = useTranslation()
   const query = usePlayerQuestionDetail(gameId, questionId, seq)
 
   if (query.isLoading) {
@@ -23,11 +25,11 @@ export function FetchedPlayerQuestionDetail({
       <div className="flex flex-col gap-3">
         <div>
           <Button variant="secondary" size="sm" onClick={onBack}>
-            ← Board
+            {t('player.questionDetail.backToBoard')}
           </Button>
         </div>
-        <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm font-semibold text-text-muted shadow-[0_5px_0_var(--color-border-lip)]">
-          Loading question...
+        <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm font-semibold text-text-muted shadow-[0_4px_0_var(--color-border-lip)]">
+          {t('player.questionDetail.loadingQuestion')}
         </div>
       </div>
     )
@@ -38,11 +40,14 @@ export function FetchedPlayerQuestionDetail({
       <div className="flex flex-col gap-3">
         <div>
           <Button variant="secondary" size="sm" onClick={onBack}>
-            ← Board
+            {t('player.questionDetail.backToBoard')}
           </Button>
         </div>
         <ErrorAlert>
-          Failed to load question: {query.error?.message ?? 'Unknown error'}
+          {t('player.questionDetail.loadQuestionFailed', {
+            message:
+              query.error?.message ?? t('player.questionDetail.unknownError'),
+          })}
         </ErrorAlert>
       </div>
     )
