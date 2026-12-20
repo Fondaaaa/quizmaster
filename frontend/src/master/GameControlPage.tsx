@@ -322,6 +322,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
             <GameBoard
               categories={snapshot.board}
               pointScale={snapshot.pointScale}
+              teams={snapshot.teams}
               activeQuestionId={snapshot.currentQuestionId}
               disabled={flowPending}
               onSelectAnyTile={(questionId) => setPreviewQuestionId(questionId)}

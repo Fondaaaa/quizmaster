@@ -265,6 +265,7 @@ export function PlayerGameView({
                     category={selectedCategory}
                     slotCount={slotCount}
                     pointScale={snapshot.pointScale}
+                    teams={snapshot.teams}
                     activeQuestionId={
                       hasLiveQuestion ? snapshot.currentQuestionId : null
                     }
@@ -285,6 +286,7 @@ export function PlayerGameView({
                 <GameBoard
                   categories={snapshot.board}
                   pointScale={snapshot.pointScale}
+                  teams={snapshot.teams}
                   activeQuestionId={
                     hasLiveQuestion ? snapshot.currentQuestionId : null
                   }

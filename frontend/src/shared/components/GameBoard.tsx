@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BoardCategoryView } from '../types'
+import { buildTeamMap } from '../teamColors'
+import type { BoardCategoryView, TeamState } from '../types'
 import {
   getDefaultOrientation,
   type BoardOrientation,
@@ -13,6 +14,7 @@ export type { BoardOrientation }
 export interface GameBoardProps {
   categories: BoardCategoryView[]
   pointScale?: number[]
+  teams?: TeamState[]
   orientation?: BoardOrientation
   onOrientationChange?: (orientation: BoardOrientation) => void
   showLayoutToggle?: boolean
@@ -26,6 +28,7 @@ export interface GameBoardProps {
 export function GameBoard({
   categories,
   pointScale = [],
+  teams = [],
   orientation: controlledOrientation,
   onOrientationChange,
   showLayoutToggle = true,
@@ -56,6 +59,7 @@ export function GameBoard({
   }
 
   const slotCount = computeSlotCount(categories, pointScale)
+  const teamsById = buildTeamMap(teams)
 
   return (
     <div className="space-y-3">
@@ -125,6 +129,7 @@ export function GameBoard({
                             : `empty-${category.id}-${index}`
                         }
                         slot={slot}
+                        teamsById={teamsById}
                         onSelectTile={onSelectTile}
                         onSelectOpenedTile={onSelectOpenedTile}
                         onSelectAnyTile={onSelectAnyTile}
@@ -166,6 +171,7 @@ export function GameBoard({
                           : `empty-${category.id}-${index}`
                       }
                       slot={slot}
+                      teamsById={teamsById}
                       onSelectTile={onSelectTile}
                       onSelectOpenedTile={onSelectOpenedTile}
                       onSelectAnyTile={onSelectAnyTile}

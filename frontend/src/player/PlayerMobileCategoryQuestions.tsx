@@ -2,13 +2,15 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { buildBoardSlots } from '../shared/components/gameBoardSlots'
 import { TileCell } from '../shared/components/TileCell'
-import type { BoardCategoryView } from '../shared/types'
+import { buildTeamMap } from '../shared/teamColors'
+import type { BoardCategoryView, TeamState } from '../shared/types'
 import { countPlayedInCategory } from './playerBoardMobile.util'
 
 export interface PlayerMobileCategoryQuestionsProps {
   category: BoardCategoryView
   slotCount: number
   pointScale: number[]
+  teams?: TeamState[]
   activeQuestionId: number | null
   onBack: () => void
   onSelectOpenedTile: (questionId: number) => void
@@ -18,6 +20,7 @@ export function PlayerMobileCategoryQuestions({
   category,
   slotCount,
   pointScale,
+  teams = [],
   activeQuestionId,
   onBack,
   onSelectOpenedTile,
@@ -25,6 +28,7 @@ export function PlayerMobileCategoryQuestions({
   const { t } = useTranslation()
   const slots = buildBoardSlots(category.tiles, slotCount, pointScale)
   const playedCount = countPlayedInCategory(category)
+  const teamsById = buildTeamMap(teams)
 
   return (
     <div className="flex flex-col gap-3">
@@ -61,6 +65,7 @@ export function PlayerMobileCategoryQuestions({
                   : `empty-${category.id}-${index}`
               }
               slot={slot}
+              teamsById={teamsById}
               onSelectOpenedTile={onSelectOpenedTile}
               activeQuestionId={activeQuestionId}
               disabled={false}

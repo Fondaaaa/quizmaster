@@ -157,4 +157,78 @@ describe('GameBoard helpers and rendering', () => {
     // Three opened tiles are buttons (played, opened-with-tries, live); locked tile is not
     expect(html.match(/<button/g)?.length).toBe(3)
   })
+
+  it('colors solved tiles with winner team color and renders miss dots on open/exhausted tiles', () => {
+    const teams = [
+      { id: 1, name: 'Alpha', score: 100, color: 'RED' as const },
+      { id: 2, name: 'Beta', score: 200, color: 'GREEN' as const },
+    ]
+    const categories: BoardCategoryView[] = [
+      {
+        id: 1,
+        name: 'History',
+        description: null,
+        tiles: [
+          makeTile({
+            questionId: 1,
+            position: 0,
+            points: 100,
+            opened: true,
+            played: true,
+            revealed: true,
+            solvedByTeamId: 2,
+            attempts: [
+              { teamId: 1, correct: false },
+              { teamId: 2, correct: true },
+            ],
+          }),
+          makeTile({
+            questionId: 2,
+            position: 1,
+            points: 200,
+            opened: true,
+            tries: 1,
+            maxTries: 2,
+            attempts: [{ teamId: 1, correct: false }],
+          }),
+          makeTile({
+            questionId: 3,
+            position: 2,
+            points: 300,
+            opened: true,
+            played: true,
+            revealed: false,
+            tries: 2,
+            maxTries: 2,
+            attempts: [
+              { teamId: 1, correct: false },
+              { teamId: 2, correct: false },
+            ],
+          }),
+        ],
+      },
+    ]
+
+    const html = renderToStaticMarkup(
+      <GameBoard
+        categories={categories}
+        teams={teams}
+        orientation="columns"
+        showLayoutToggle={false}
+        onSelectOpenedTile={() => {}}
+      />,
+    )
+
+    expect(html).toContain('100 points (solved by Beta)')
+    expect(html).toContain('bg-team-green-bg')
+    expect(html).toContain('border-team-green-border')
+    expect(html).toContain('1/2 — Missed by Alpha')
+    expect(html).toContain('2/2 — Missed by Alpha, Beta')
+    expect(html).toContain('bg-team-red')
+    // Dots replace visible "1/2" / "2/2" text when maxTries <= 5
+    expect(html).not.toContain('>1/2<')
+    expect(html).not.toContain('>2/2<')
+    // Remaining try rendered as hollow ring on open tile
+    expect(html).toContain('border-white/55')
+  })
 })
