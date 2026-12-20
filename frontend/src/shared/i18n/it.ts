@@ -43,7 +43,7 @@ export const it: TranslationSchema = {
     },
   },
   layout: {
-    masterBrand: 'Quizmaster · Master',
+    masterBadge: 'Master',
     quizzes: 'Quiz',
     games: 'Partite',
     playerView: 'Vista Giocatore',

@@ -41,7 +41,7 @@ export const en = {
     },
   },
   layout: {
-    masterBrand: 'Quizmaster · Master',
+    masterBadge: 'Master',
     quizzes: 'Quizzes',
     games: 'Games',
     playerView: 'Player View',
