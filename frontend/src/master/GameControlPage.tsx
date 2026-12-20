@@ -3,8 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { GameBoard } from '../shared/components/GameBoard'
+import { QuestionHistoryStrip } from '../shared/components/QuestionHistoryStrip'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
-import { findBoardTileWithCategory } from '../shared/components/gameBoard.util'
+import {
+  findBoardTile,
+  findBoardTileWithCategory,
+} from '../shared/components/gameBoard.util'
 import { isForbiddenError } from '../shared/error.util'
 import { getConnectionLabel, getPhaseLabel } from '../shared/gameDisplay.util'
 import { useGameState } from '../shared/hooks/useGameState'
@@ -234,6 +238,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
     snapshot.phase === 'BOARD'
       ? findBoardTileWithCategory(snapshot.board, previewQuestionId)
       : null
+  const activeTile = findBoardTile(snapshot.board, snapshot.currentQuestionId)
 
   return (
     <section className="flex flex-col gap-5">
@@ -302,6 +307,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
           <MasterQuestionPreview
             categoryName={previewMatch.categoryName}
             tile={previewMatch.tile}
+            teams={snapshot.teams}
             question={
               questionsQuery.data?.get(previewMatch.tile.questionId) ?? null
             }
@@ -330,11 +336,17 @@ function GameControlContent({ gameId }: { gameId: number }) {
           </div>
         )
       ) : snapshot.currentQuestion ? (
-        <QuestionViewHost
-          question={snapshot.currentQuestion}
-          phase={snapshot.phase}
-          role="master"
-        />
+        <div className="flex flex-col gap-3">
+          <QuestionHistoryStrip
+            attempts={activeTile?.attempts}
+            teams={snapshot.teams}
+          />
+          <QuestionViewHost
+            question={snapshot.currentQuestion}
+            phase={snapshot.phase}
+            role="master"
+          />
+        </div>
       ) : (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">
           {snapshot.phase === 'LOBBY'

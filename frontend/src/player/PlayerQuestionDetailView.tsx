@@ -1,7 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
+import { QuestionHistoryStrip } from '../shared/components/QuestionHistoryStrip'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
-import type { GamePhase, QuestionView } from '../shared/types'
+import type {
+  GamePhase,
+  QuestionAttemptView,
+  QuestionView,
+  TeamState,
+} from '../shared/types'
 import { formatTriesLabel } from './playerGame.util'
 
 export interface PlayerQuestionDetailViewProps {
@@ -11,6 +17,8 @@ export interface PlayerQuestionDetailViewProps {
   tries: number
   maxTries: number | null
   isLocked: boolean
+  attempts?: QuestionAttemptView[]
+  teams?: TeamState[]
   onBack: () => void
 }
 
@@ -21,6 +29,8 @@ export function PlayerQuestionDetailView({
   tries,
   maxTries,
   isLocked,
+  attempts = [],
+  teams = [],
   onBack,
 }: PlayerQuestionDetailViewProps) {
   const { t } = useTranslation()
@@ -52,6 +62,8 @@ export function PlayerQuestionDetailView({
           {t('player.questionDetail.answersLockedBanner')}
         </div>
       )}
+
+      <QuestionHistoryStrip attempts={attempts} teams={teams} />
 
       <div className="rounded-2xl border-2 border-border bg-surface-elevated p-4 shadow-[0_5px_0_var(--color-border-lip)] sm:p-6">
         <QuestionViewHost question={question} phase={phase} role="player" />

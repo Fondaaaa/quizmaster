@@ -2,12 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { formatUnlockHint } from '../shared/components/gameBoard.util'
+import { QuestionHistoryStrip } from '../shared/components/QuestionHistoryStrip'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
-import type { BoardTileView, QuestionView } from '../shared/types'
+import type { BoardTileView, QuestionView, TeamState } from '../shared/types'
 
 interface MasterQuestionPreviewProps {
   categoryName: string
   tile: BoardTileView
+  teams?: TeamState[]
   question: QuestionView | null
   isLoading: boolean
   error: Error | null
@@ -19,6 +21,7 @@ interface MasterQuestionPreviewProps {
 export function MasterQuestionPreview({
   categoryName,
   tile,
+  teams = [],
   question,
   isLoading,
   error,
@@ -84,6 +87,8 @@ export function MasterQuestionPreview({
           </Button>
         )}
       </div>
+
+      <QuestionHistoryStrip attempts={tile.attempts} teams={teams} />
 
       {isLoading ? (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-sm text-text-muted">

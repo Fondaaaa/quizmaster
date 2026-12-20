@@ -247,6 +247,8 @@ export function PlayerGameView({
                 tries={liveTileInfo?.tile.tries ?? 0}
                 maxTries={liveTileInfo?.tile.maxTries ?? null}
                 isLocked={snapshot.phase === 'LOCKED'}
+                attempts={liveTileInfo?.tile.attempts}
+                teams={snapshot.teams}
                 onBack={() => setViewedQuestionId(null)}
               />
             ) : (
@@ -254,6 +256,7 @@ export function PlayerGameView({
                 gameId={snapshot.id}
                 questionId={viewedQuestionId}
                 seq={snapshot.seq}
+                teams={snapshot.teams}
                 onBack={() => setViewedQuestionId(null)}
               />
             )

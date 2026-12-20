@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import type { TeamState } from '../shared/types'
 import { usePlayerQuestionDetail } from './hooks/usePlayerQuestionDetail'
 import { PlayerQuestionDetailView } from './PlayerQuestionDetailView'
 
@@ -8,6 +9,7 @@ interface FetchedPlayerQuestionDetailProps {
   gameId: number
   questionId: number
   seq: number
+  teams: TeamState[]
   onBack: () => void
 }
 
@@ -15,6 +17,7 @@ export function FetchedPlayerQuestionDetail({
   gameId,
   questionId,
   seq,
+  teams,
   onBack,
 }: FetchedPlayerQuestionDetailProps) {
   const { t } = useTranslation()
@@ -62,6 +65,8 @@ export function FetchedPlayerQuestionDetail({
       tries={detail.tries}
       maxTries={detail.maxTries}
       isLocked={false}
+      attempts={detail.attempts}
+      teams={teams}
       onBack={onBack}
     />
   )
