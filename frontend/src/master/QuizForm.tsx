@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { getErrorDetails } from '../shared/error.util'
@@ -35,6 +36,7 @@ export function QuizForm({
   onSubmit,
   onCancel,
 }: QuizFormProps) {
+  const { t } = useTranslation()
   const initialScale = initialValues.settings.pointScale
   const initialUnlockRule = initialValues.settings.unlockRule ?? null
   const [name, setName] = useState(initialValues.name)
@@ -77,9 +79,7 @@ export function QuizForm({
     if (preset === 'custom') {
       const parsed = parseCustomScale(customScale)
       if (!parsed) {
-        setValidationError(
-          'Custom point scale must be comma-separated positive integers (e.g. 100, 200, 300).',
-        )
+        setValidationError(t('master.quizForm.validation.customScale'))
         return
       }
       pointScale = parsed
@@ -89,9 +89,7 @@ export function QuizForm({
 
     const maxTriesResult = parseOptionalPositiveInt(maxTriesInput)
     if (!maxTriesResult.valid) {
-      setValidationError(
-        'Max tries must be a positive integer (1 or higher), or left blank for unlimited.',
-      )
+      setValidationError(t('master.quizForm.validation.maxTries'))
       return
     }
 
@@ -100,6 +98,7 @@ export function QuizForm({
       unlockFromPosition,
       unlockKind,
       unlockThreshold,
+      t,
     )
     if (!unlockRuleResult.valid) {
       setValidationError(unlockRuleResult.error)
@@ -123,7 +122,7 @@ export function QuizForm({
     <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
       <div className="flex flex-col gap-1">
         <label className="text-sm font-semibold text-text" htmlFor="quiz-name">
-          Quiz Name
+          {t('master.quizForm.nameLabel')}
         </label>
         <input
           id="quiz-name"
@@ -132,7 +131,7 @@ export function QuizForm({
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. World Geography"
+          placeholder={t('master.quizForm.namePlaceholder')}
         />
       </div>
 
@@ -141,14 +140,14 @@ export function QuizForm({
           className="text-sm font-semibold text-text"
           htmlFor="quiz-description"
         >
-          Description
+          {t('master.quizForm.descriptionLabel')}
         </label>
         <textarea
           id="quiz-description"
           className={`${INPUT_CLASSES} min-h-16 resize-y`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional description"
+          placeholder={t('master.quizForm.descriptionPlaceholder')}
         />
       </div>
 
@@ -158,7 +157,7 @@ export function QuizForm({
             className="text-sm font-semibold text-text"
             htmlFor="quiz-shape-preset"
           >
-            Category Shape (Point Scale)
+            {t('master.quizForm.shapeLabel')}
           </label>
           <select
             id="quiz-shape-preset"
@@ -166,11 +165,17 @@ export function QuizForm({
             value={preset}
             onChange={(e) => handlePresetChange(e.target.value as ShapePreset)}
           >
-            <option value="freeform">Freeform (no fixed scale)</option>
-            <option value="1-5">1–5 (1, 2, 3, 4, 5)</option>
-            <option value="100-500">100–500 (100, 200, 300, 400, 500)</option>
-            <option value="100-1000">100–1000 (100, 200, ..., 1000)</option>
-            <option value="custom">Custom...</option>
+            <option value="freeform">
+              {t('master.quizForm.presets.freeform')}
+            </option>
+            <option value="1-5">{t('master.quizForm.presets.scale1to5')}</option>
+            <option value="100-500">
+              {t('master.quizForm.presets.scale100to500')}
+            </option>
+            <option value="100-1000">
+              {t('master.quizForm.presets.scale100to1000')}
+            </option>
+            <option value="custom">{t('master.quizForm.presets.custom')}</option>
           </select>
         </div>
 
@@ -180,7 +185,7 @@ export function QuizForm({
               className="text-xs font-semibold text-text"
               htmlFor="quiz-custom-scale"
             >
-              Custom Point Values (comma-separated)
+              {t('master.quizForm.customScaleLabel')}
             </label>
             <input
               id="quiz-custom-scale"
@@ -188,15 +193,15 @@ export function QuizForm({
               type="text"
               value={customScale}
               onChange={(e) => setCustomScale(e.target.value)}
-              placeholder="e.g. 100, 200, 400, 800"
+              placeholder={t('master.quizForm.customScalePlaceholder')}
             />
           </div>
         )}
 
         <p className="text-xs text-text-muted">
           {preset === 'freeform'
-            ? 'Freeform: categories can have any number of questions with custom point values.'
-            : 'Fixed board shape: limits each category to this many questions and locks question points to the scale.'}
+            ? t('master.quizForm.freeformHelp')
+            : t('master.quizForm.fixedScaleHelp')}
         </p>
       </div>
 
@@ -205,7 +210,7 @@ export function QuizForm({
           className="text-sm font-semibold text-text"
           htmlFor="quiz-max-tries"
         >
-          Max Tries per Question
+          {t('master.quizForm.maxTriesLabel')}
         </label>
         <input
           id="quiz-max-tries"
@@ -215,11 +220,10 @@ export function QuizForm({
           step={1}
           value={maxTriesInput}
           onChange={(e) => setMaxTriesInput(e.target.value)}
-          placeholder="Unlimited"
+          placeholder={t('master.quizForm.maxTriesPlaceholder')}
         />
         <p className="text-xs text-text-muted">
-          Optional. Closes a question automatically once this many wrong answers
-          are recorded. Leave blank for unlimited tries.
+          {t('master.quizForm.maxTriesHelp')}
         </p>
       </div>
 
@@ -247,11 +251,11 @@ export function QuizForm({
             onClick={onCancel}
             disabled={isSubmitting}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
         )}
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : submitLabel}
+          {isSubmitting ? t('common.saving') : submitLabel}
         </Button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { exportQuizUrl } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
@@ -41,6 +42,7 @@ const BACK_LINK_CLASSES =
   'mb-3 inline-block text-sm no-underline hover:underline'
 
 export function QuizEditorPage() {
+  const { t } = useTranslation()
   const { quizId } = useParams({ from: '/master/quizzes/$quizId' })
   const numericId = parsePositiveIntId(quizId)
 
@@ -48,9 +50,11 @@ export function QuizEditorPage() {
     return (
       <section>
         <Link to="/master" className={BACK_LINK_CLASSES}>
-          ← Back to Quizzes
+          {t('master.quizEditor.backToQuizzes')}
         </Link>
-        <ErrorAlert>Invalid quiz ID: {quizId}</ErrorAlert>
+        <ErrorAlert>
+          {t('master.quizEditor.invalidQuizId', { quizId })}
+        </ErrorAlert>
       </section>
     )
   }
@@ -59,6 +63,7 @@ export function QuizEditorPage() {
 }
 
 function QuizEditorContent({ quizId }: { quizId: number }) {
+  const { t } = useTranslation()
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit')
   const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(
@@ -84,10 +89,10 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     return (
       <section>
         <Link to="/master" className={BACK_LINK_CLASSES}>
-          ← Back to Quizzes
+          {t('master.quizEditor.backToQuizzes')}
         </Link>
         <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-          Loading quiz...
+          {t('master.quizEditor.loadingQuiz')}
         </div>
       </section>
     )
@@ -100,18 +105,22 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
     return (
       <section>
         <Link to="/master" className={BACK_LINK_CLASSES}>
-          ← Back to Quizzes
+          {t('master.quizEditor.backToQuizzes')}
         </Link>
         <ErrorAlert>
           {isForbidden ? (
             <>
-              <strong>Master access restricted.</strong> The master panel is
-              only accessible from localhost on the host PC.
+              <strong>{t('master.common.forbiddenTitle')}</strong>{' '}
+              {t('master.common.forbiddenBody')}
             </>
           ) : isNotFound ? (
-            <>Quiz #{quizId} was not found.</>
+            <>{t('master.quizEditor.notFound', { quizId })}</>
           ) : (
-            <>Failed to load quiz: {quizQuery.error.message}</>
+            <>
+              {t('master.quizEditor.loadFailed', {
+                message: quizQuery.error.message,
+              })}
+            </>
           )}
         </ErrorAlert>
       </section>
@@ -156,7 +165,10 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
   function handleDeleteCategory(category: CategoryDetail) {
     const confirmed = window.confirm(
-      `Delete category "${category.name}" and all ${category.questions.length} of its questions?`,
+      t('master.quizEditor.confirmDeleteCategory', {
+        name: category.name,
+        count: category.questions.length,
+      }),
     )
     if (!confirmed) {
       return
@@ -208,9 +220,11 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         }
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Media upload failed'
+          err instanceof Error
+            ? err.message
+            : t('master.quizEditor.mediaUploadFailedFallback')
         setCreateMediaError(
-          `Question was created, but uploading media failed: ${message}. You can retry in the question's Media section below.`,
+          t('master.quizEditor.createMediaFailed', { message }),
         )
       } finally {
         setIsUploadingNewMedia(false)
@@ -233,7 +247,9 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
   function handleDeleteQuestion(question: QuestionResponse) {
     const confirmed = window.confirm(
-      `Delete question #${question.position + 1} and its media?`,
+      t('master.quizEditor.confirmDeleteQuestion', {
+        number: question.position + 1,
+      }),
     )
     if (!confirmed) {
       return
@@ -266,7 +282,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
   return (
     <section>
       <Link to="/master" className={BACK_LINK_CLASSES}>
-        ← Back to Quizzes
+        {t('master.quizEditor.backToQuizzes')}
       </Link>
 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
@@ -274,26 +290,30 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
           <h1 className="text-2xl font-bold">{quiz.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm text-text-muted">
             <span>
-              {quiz.categories.length}{' '}
-              {quiz.categories.length === 1 ? 'category' : 'categories'}
+              {t('common.categoryCount', { count: quiz.categories.length })}
             </span>
             <span>
-              {totalQuestions}{' '}
-              {totalQuestions === 1 ? 'question' : 'questions'}
+              {t('common.questionCount', { count: totalQuestions })}
             </span>
             {quiz.settings.pointScale.length > 0 && (
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                Scale: {quiz.settings.pointScale.join(', ')}
+                {t('master.quizEditor.scaleList', {
+                  scale: quiz.settings.pointScale.join(', '),
+                })}
               </span>
             )}
             {quiz.settings.maxTries != null && (
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                Max tries: {quiz.settings.maxTries}
+                {t('master.quizEditor.maxTries', {
+                  count: quiz.settings.maxTries,
+                })}
               </span>
             )}
             {quiz.settings.unlockRule && (
               <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                Unlock: {formatUnlockRuleSummary(quiz.settings.unlockRule)}
+                {t('master.quizEditor.unlockBadge', {
+                  summary: formatUnlockRuleSummary(quiz.settings.unlockRule, t),
+                })}
               </span>
             )}
           </div>
@@ -305,11 +325,11 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             download
             className="rounded-base border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
           >
-            Export
+            {t('common.export')}
           </a>
           <div
             role="group"
-            aria-label="Editor view mode"
+            aria-label={t('master.quizEditor.viewModeGroupAria')}
             className="inline-flex rounded-base border border-border bg-surface p-0.5 text-sm"
           >
             <button
@@ -321,7 +341,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
                   : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
               }
             >
-              Edit
+              {t('common.edit')}
             </button>
             <button
               type="button"
@@ -332,7 +352,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
                   : 'cursor-pointer rounded-[6px] px-3 py-1 font-medium text-text-muted hover:text-text'
               }
             >
-              Board Preview
+              {t('master.quizEditor.boardPreview')}
             </button>
           </div>
         </div>
@@ -341,7 +361,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
       {viewMode === 'preview' ? (
         <div className="rounded-base border border-border bg-surface p-5">
           <p className="mb-4 text-sm text-text-muted">
-            Read-only preview of how this quiz will appear on the game board.
+            {t('master.quizEditor.boardPreviewHint')}
           </p>
           <GameBoard
             categories={previewBoard}
@@ -352,10 +372,12 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
         <>
           <div className="mb-6 rounded-base border border-border bg-surface p-5">
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">Quiz Details</h2>
+          <h2 className="text-lg font-semibold">
+            {t('master.quizEditor.quizDetailsHeading')}
+          </h2>
           {quizSaved && (
             <span className="rounded bg-success-bg px-2.5 py-0.5 text-sm font-semibold text-success">
-              Saved
+              {t('common.saved')}
             </span>
           )}
         </div>
@@ -366,7 +388,7 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             description: quiz.description,
             settings: quiz.settings,
           }}
-          submitLabel="Save Changes"
+          submitLabel={t('master.quizEditor.saveChanges')}
           isSubmitting={updateQuizMutation.isPending}
           error={updateQuizMutation.error}
           onSubmit={handleUpdateQuiz}
@@ -375,7 +397,9 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
       <div className="mb-3.5 flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold">
-          Categories ({quiz.categories.length})
+          {t('master.quizEditor.categoriesHeading', {
+            count: quiz.categories.length,
+          })}
         </h2>
         <Button
           variant="primary"
@@ -384,16 +408,20 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
             setShowCreateCategory((prev) => !prev)
           }}
         >
-          {showCreateCategory ? 'Close' : 'Add Category'}
+          {showCreateCategory
+            ? t('common.close')
+            : t('master.quizEditor.addCategory')}
         </Button>
       </div>
 
       {showCreateCategory && (
         <div className="mb-6 rounded-base border border-border bg-surface p-5">
-          <h3 className="mb-3 text-lg font-semibold">New Category</h3>
+          <h3 className="mb-3 text-lg font-semibold">
+            {t('master.quizEditor.newCategoryHeading')}
+          </h3>
           <CategoryForm
             pointsLocked={quiz.settings.pointScale.length > 0}
-            submitLabel="Add Category"
+            submitLabel={t('master.quizEditor.addCategory')}
             isSubmitting={createCategoryMutation.isPending}
             error={createCategoryMutation.error}
             onSubmit={handleCreateCategory}
@@ -408,33 +436,41 @@ function QuizEditorContent({ quizId }: { quizId: number }) {
 
       {reorderCategoriesMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to reorder categories:{' '}
-          {reorderCategoriesMutation.error.message}
+          {t('master.quizEditor.reorderCategoriesFailed', {
+            message: reorderCategoriesMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {deleteCategoryMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to delete category: {deleteCategoryMutation.error.message}
+          {t('master.quizEditor.deleteCategoryFailed', {
+            message: deleteCategoryMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {reorderQuestionsMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to reorder questions: {reorderQuestionsMutation.error.message}
+          {t('master.quizEditor.reorderQuestionsFailed', {
+            message: reorderQuestionsMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {deleteQuestionMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to delete question: {deleteQuestionMutation.error.message}
+          {t('master.quizEditor.deleteQuestionFailed', {
+            message: deleteQuestionMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {quiz.categories.length === 0 ? (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-          No categories yet. Click <strong>Add Category</strong> to create your
-          first one.
+          {t('master.quizEditor.emptyCategoriesPrefix')}{' '}
+          <strong>{t('master.quizEditor.addCategory')}</strong>{' '}
+          {t('master.quizEditor.emptyCategoriesSuffix')}
         </div>
       ) : (
         <div className="flex flex-col gap-4">

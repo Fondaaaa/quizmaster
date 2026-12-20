@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+import { i18n } from '../shared/i18n'
 import type {
   QuizSettings,
   UnlockConditionKind,
@@ -20,39 +22,23 @@ export interface UnlockKindOption {
   helper: string
 }
 
-export const UNLOCK_KIND_OPTIONS: readonly UnlockKindOption[] = [
-  {
-    value: 'TOTAL_SCORE',
-    label: 'Total score (all teams combined)',
-    thresholdLabel: 'Required total points',
-    placeholder: 'e.g. 500',
-    helper:
-      'Unlocks once the combined score of all teams reaches this threshold.',
-  },
-  {
-    value: 'TEAM_SCORE',
-    label: 'Any team score',
-    thresholdLabel: 'Required team points',
-    placeholder: 'e.g. 300',
-    helper: 'Unlocks once at least one team reaches this score.',
-  },
-  {
-    value: 'POSITIONS_CLEARED',
-    label: 'Questions cleared up to position',
-    thresholdLabel: 'Cleared positions (1 to N)',
-    placeholder: 'e.g. 2',
-    helper:
-      'Unlocks once every category has closed its questions from position 1 through N.',
-  },
+export const UNLOCK_CONDITION_KINDS: readonly UnlockConditionKind[] = [
+  'TOTAL_SCORE',
+  'TEAM_SCORE',
+  'POSITIONS_CLEARED',
 ]
 
 export function getUnlockKindOption(
   kind: UnlockConditionKind,
+  t: TFunction = i18n.t,
 ): UnlockKindOption {
-  return (
-    UNLOCK_KIND_OPTIONS.find((opt) => opt.value === kind) ??
-    UNLOCK_KIND_OPTIONS[0]
-  )
+  return {
+    value: kind,
+    label: t(`master.quizForm.unlock.kinds.${kind}.label`),
+    thresholdLabel: t(`master.quizForm.unlock.kinds.${kind}.thresholdLabel`),
+    placeholder: t(`master.quizForm.unlock.kinds.${kind}.placeholder`),
+    helper: t(`master.quizForm.unlock.kinds.${kind}.helper`),
+  }
 }
 
 export const PRESET_SCALES: Record<Exclude<ShapePreset, 'custom'>, number[]> = {
@@ -136,6 +122,7 @@ export function parseUnlockRuleInput(
   fromPositionInput: string,
   kind: UnlockConditionKind,
   thresholdInput: string,
+  t: TFunction = i18n.t,
 ): UnlockRuleParseResult {
   if (!enabled) {
     return { valid: true, value: null }
@@ -144,14 +131,14 @@ export function parseUnlockRuleInput(
   if (!fromPos.valid || fromPos.value === null) {
     return {
       valid: false,
-      error: 'Unlock "from position" must be a positive integer (1 or higher).',
+      error: t('master.quizForm.validation.unlockFromPosition'),
     }
   }
   const threshold = parseOptionalPositiveInt(thresholdInput)
   if (!threshold.valid || threshold.value === null) {
     return {
       valid: false,
-      error: 'Unlock threshold must be a positive integer (1 or higher).',
+      error: t('master.quizForm.validation.unlockThreshold'),
     }
   }
   return {
@@ -164,16 +151,30 @@ export function parseUnlockRuleInput(
   }
 }
 
-export function formatUnlockRuleSummary(rule: UnlockRule): string {
+export function formatUnlockRuleSummary(
+  rule: UnlockRule,
+  t: TFunction = i18n.t,
+): string {
   switch (rule.kind) {
     case 'TOTAL_SCORE':
-      return `Pos ${rule.fromPosition}+: total score ≥ ${rule.threshold}`
+      return t('master.quizForm.unlock.summary.totalScore', {
+        from: rule.fromPosition,
+        threshold: rule.threshold,
+      })
     case 'TEAM_SCORE':
-      return `Pos ${rule.fromPosition}+: team score ≥ ${rule.threshold}`
+      return t('master.quizForm.unlock.summary.teamScore', {
+        from: rule.fromPosition,
+        threshold: rule.threshold,
+      })
     case 'POSITIONS_CLEARED':
       return rule.threshold === 1
-        ? `Pos ${rule.fromPosition}+: pos 1 cleared`
-        : `Pos ${rule.fromPosition}+: pos 1–${rule.threshold} cleared`
+        ? t('master.quizForm.unlock.summary.positionsClearedOne', {
+            from: rule.fromPosition,
+          })
+        : t('master.quizForm.unlock.summary.positionsClearedRange', {
+            from: rule.fromPosition,
+            threshold: rule.threshold,
+          })
   }
 }
 

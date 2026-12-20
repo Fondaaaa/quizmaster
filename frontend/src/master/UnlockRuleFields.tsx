@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { UnlockConditionKind } from '../shared/types'
-import { UNLOCK_KIND_OPTIONS, getUnlockKindOption } from './quizForm.util'
+import { UNLOCK_CONDITION_KINDS, getUnlockKindOption } from './quizForm.util'
 
 const INPUT_CLASSES =
   'rounded-base border border-border bg-surface px-2.5 py-2 text-text'
@@ -25,7 +26,8 @@ export function UnlockRuleFields({
   onKindChange,
   onThresholdChange,
 }: UnlockRuleFieldsProps) {
-  const kindOption = getUnlockKindOption(kind)
+  const { t } = useTranslation()
+  const kindOption = getUnlockKindOption(kind, t)
 
   return (
     <div className="flex flex-col gap-2.5 rounded-base border border-border bg-surface-subtle/50 p-3.5">
@@ -36,7 +38,7 @@ export function UnlockRuleFields({
           checked={enabled}
           onChange={(e) => onEnabledChange(e.target.checked)}
         />
-        Lock higher-position questions until unlocked
+        {t('master.quizForm.unlock.enableCheckbox')}
       </label>
 
       {enabled ? (
@@ -47,7 +49,7 @@ export function UnlockRuleFields({
                 className="text-xs font-semibold text-text"
                 htmlFor="quiz-unlock-from"
               >
-                Lock from position (1-based)
+                {t('master.quizForm.unlock.fromPositionLabel')}
               </label>
               <input
                 id="quiz-unlock-from"
@@ -57,7 +59,7 @@ export function UnlockRuleFields({
                 step={1}
                 value={fromPosition}
                 onChange={(e) => onFromPositionChange(e.target.value)}
-                placeholder="e.g. 4"
+                placeholder={t('master.quizForm.unlock.fromPositionPlaceholder')}
               />
             </div>
 
@@ -66,7 +68,7 @@ export function UnlockRuleFields({
                 className="text-xs font-semibold text-text"
                 htmlFor="quiz-unlock-kind"
               >
-                Unlock condition
+                {t('master.quizForm.unlock.conditionLabel')}
               </label>
               <select
                 id="quiz-unlock-kind"
@@ -76,9 +78,9 @@ export function UnlockRuleFields({
                   onKindChange(e.target.value as UnlockConditionKind)
                 }
               >
-                {UNLOCK_KIND_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                {UNLOCK_CONDITION_KINDS.map((optKind) => (
+                  <option key={optKind} value={optKind}>
+                    {getUnlockKindOption(optKind, t).label}
                   </option>
                 ))}
               </select>
@@ -108,7 +110,7 @@ export function UnlockRuleFields({
         </>
       ) : (
         <p className="text-xs text-text-muted">
-          Disabled: all questions on the board are available from the start.
+          {t('master.quizForm.unlock.disabledHelp')}
         </p>
       )}
     </div>

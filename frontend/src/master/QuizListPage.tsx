@@ -1,9 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { exportQuizUrl } from '../shared/api'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { isForbiddenError } from '../shared/error.util'
+import { getActiveLocale } from '../shared/i18n'
 import type { QuizRequest, QuizSummary } from '../shared/types'
 import { QuizForm } from './QuizForm'
 import {
@@ -14,6 +16,7 @@ import {
 } from './hooks/useQuizzes'
 
 export function QuizListPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -52,7 +55,7 @@ export function QuizListPage() {
 
   function handleDelete(quiz: QuizSummary) {
     const confirmed = window.confirm(
-      `Delete "${quiz.name}" and all its questions and media?`,
+      t('master.quizzes.confirmDelete', { name: quiz.name }),
     )
     if (!confirmed) {
       return
@@ -63,7 +66,7 @@ export function QuizListPage() {
   if (quizzesQuery.isLoading) {
     return (
       <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-        Loading quizzes...
+        {t('master.quizzes.loading')}
       </div>
     )
   }
@@ -72,15 +75,15 @@ export function QuizListPage() {
     if (isForbiddenError(quizzesQuery.error)) {
       return (
         <ErrorAlert>
-          <strong>Master access restricted.</strong> The master panel is only
-          accessible from localhost on the host PC.
+          <strong>{t('master.common.forbiddenTitle')}</strong>{' '}
+          {t('master.common.forbiddenBody')}
         </ErrorAlert>
       )
     }
 
     return (
       <ErrorAlert>
-        Failed to load quizzes: {quizzesQuery.error.message}
+        {t('master.quizzes.loadFailed', { message: quizzesQuery.error.message })}
       </ErrorAlert>
     )
   }
@@ -90,7 +93,7 @@ export function QuizListPage() {
   return (
     <section>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Quizzes</h1>
+        <h1 className="text-2xl font-bold">{t('master.quizzes.title')}</h1>
         <div className="flex items-center gap-2">
           <input
             ref={importInputRef}
@@ -107,7 +110,9 @@ export function QuizListPage() {
               importInputRef.current?.click()
             }}
           >
-            {importQuizMutation.isPending ? 'Importing...' : 'Import Quiz'}
+            {importQuizMutation.isPending
+              ? t('master.quizzes.importing')
+              : t('master.quizzes.importQuiz')}
           </Button>
           <Button
             variant="primary"
@@ -116,22 +121,26 @@ export function QuizListPage() {
               setShowCreate((prev) => !prev)
             }}
           >
-            {showCreate ? 'Close' : 'New Quiz'}
+            {showCreate ? t('common.close') : t('master.quizzes.newQuiz')}
           </Button>
         </div>
       </div>
 
       {importQuizMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to import quiz: {importQuizMutation.error.message}
+          {t('master.quizzes.importFailed', {
+            message: importQuizMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {showCreate && (
         <div className="mb-5 rounded-base border border-border bg-surface p-5">
-          <h2 className="mb-4 text-lg font-semibold">Create Quiz</h2>
+          <h2 className="mb-4 text-lg font-semibold">
+            {t('master.quizzes.createHeading')}
+          </h2>
           <QuizForm
-            submitLabel="Create Quiz"
+            submitLabel={t('master.quizzes.createHeading')}
             isSubmitting={createQuizMutation.isPending}
             error={createQuizMutation.error}
             onSubmit={handleCreate}
@@ -142,14 +151,17 @@ export function QuizListPage() {
 
       {deleteQuizMutation.error && (
         <ErrorAlert className="mb-4">
-          Failed to delete quiz: {deleteQuizMutation.error.message}
+          {t('master.quizzes.deleteFailed', {
+            message: deleteQuizMutation.error.message,
+          })}
         </ErrorAlert>
       )}
 
       {quizzes.length === 0 ? (
         <div className="rounded-base border border-border bg-surface p-6 text-center text-text-muted">
-          No quizzes yet. Click <strong>New Quiz</strong> to create your first
-          one.
+          {t('master.quizzes.emptyPrefix')}{' '}
+          <strong>{t('master.quizzes.newQuiz')}</strong>{' '}
+          {t('master.quizzes.emptySuffix')}
         </div>
       ) : (
         <ul className="flex list-none flex-col gap-3 p-0">
@@ -173,24 +185,28 @@ export function QuizListPage() {
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-text-muted">
                   <span>
-                    {quiz.categoryCount}{' '}
-                    {quiz.categoryCount === 1 ? 'category' : 'categories'}
+                    {t('common.categoryCount', { count: quiz.categoryCount })}
                   </span>
                   <span>
-                    {quiz.questionCount}{' '}
-                    {quiz.questionCount === 1 ? 'question' : 'questions'}
+                    {t('common.questionCount', { count: quiz.questionCount })}
                   </span>
                   {quiz.settings.pointScale.length > 0 && (
                     <span className="inline-block rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text">
-                      Scale: {quiz.settings.pointScale[0]}–
-                      {quiz.settings.pointScale[
-                        quiz.settings.pointScale.length - 1
-                      ]}{' '}
-                      ({quiz.settings.pointScale.length})
+                      {t('master.quizzes.scaleRange', {
+                        min: quiz.settings.pointScale[0],
+                        max: quiz.settings.pointScale[
+                          quiz.settings.pointScale.length - 1
+                        ],
+                        count: quiz.settings.pointScale.length,
+                      })}
                     </span>
                   )}
                   <span>
-                    Created {new Date(quiz.createdAt).toLocaleDateString()}
+                    {t('master.quizzes.createdAt', {
+                      date: new Date(quiz.createdAt).toLocaleDateString(
+                        getActiveLocale(),
+                      ),
+                    })}
                   </span>
                 </div>
               </div>
@@ -200,14 +216,14 @@ export function QuizListPage() {
                   download
                   className="rounded-base border border-border px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
                 >
-                  Export
+                  {t('common.export')}
                 </a>
                 <Link
                   to="/master/quizzes/$quizId"
                   params={{ quizId: String(quiz.id) }}
                   className="rounded-base border border-border px-3 py-1.5 text-sm font-medium text-text no-underline transition-colors hover:border-accent hover:text-accent"
                 >
-                  Edit
+                  {t('common.edit')}
                 </Link>
                 <Button
                   variant="danger"
@@ -215,7 +231,7 @@ export function QuizListPage() {
                   disabled={deleteQuizMutation.isPending}
                   onClick={() => handleDelete(quiz)}
                 >
-                  Delete
+                  {t('common.delete')}
                 </Button>
               </div>
             </li>

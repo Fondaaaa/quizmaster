@@ -5,9 +5,16 @@ export const it: TranslationSchema = {
     appName: 'Quizmaster',
     cancel: 'Annulla',
     close: 'Chiudi',
+    edit: 'Modifica',
+    delete: 'Elimina',
+    export: 'Esporta',
+    saving: 'Salvataggio...',
+    saved: 'Salvato',
     points_one: '{{count}} pt',
     points_other: '{{count}} pt',
     ptsUnit: 'pt',
+    categoryCount_one: '{{count}} categoria',
+    categoryCount_other: '{{count}} categorie',
     questionCount_one: '{{count}} domanda',
     questionCount_other: '{{count}} domande',
     playerCount_one: '{{count}} giocatore',
@@ -238,6 +245,126 @@ export const it: TranslationSchema = {
       loading: 'Caricamento anteprima domanda...',
       loadFailed: 'Impossibile caricare l’anteprima: {{message}}',
       notFound: 'Domanda non trovata in questa partita.',
+    },
+    quizzes: {
+      title: 'Quiz',
+      loading: 'Caricamento quiz...',
+      loadFailed: 'Impossibile caricare i quiz: {{message}}',
+      importing: 'Importazione...',
+      importQuiz: 'Importa quiz',
+      newQuiz: 'Nuovo quiz',
+      importFailed: 'Impossibile importare il quiz: {{message}}',
+      createHeading: 'Crea quiz',
+      deleteFailed: 'Impossibile eliminare il quiz: {{message}}',
+      confirmDelete:
+        'Eliminare "{{name}}" e tutte le sue domande e i suoi media?',
+      emptyPrefix: 'Nessun quiz ancora. Clicca',
+      emptySuffix: 'per creare il primo.',
+      scaleRange: 'Scala: {{min}}–{{max}} ({{count}})',
+      createdAt: 'Creato il {{date}}',
+    },
+    quizEditor: {
+      backToQuizzes: '← Torna ai quiz',
+      invalidQuizId: 'ID quiz non valido: {{quizId}}',
+      loadingQuiz: 'Caricamento quiz...',
+      notFound: 'Quiz #{{quizId}} non trovato.',
+      loadFailed: 'Impossibile caricare il quiz: {{message}}',
+      confirmDeleteCategory:
+        'Eliminare la categoria "{{name}}" e tutte le sue {{count}} domande?',
+      confirmDeleteQuestion: 'Eliminare la domanda #{{number}} e i suoi media?',
+      mediaUploadFailedFallback: 'Caricamento media non riuscito',
+      createMediaFailed:
+        'La domanda è stata creata, ma il caricamento dei media non è riuscito: {{message}}. Puoi riprovare nella sezione Media della domanda qui sotto.',
+      scaleList: 'Scala: {{scale}}',
+      maxTries: 'Tentativi max: {{count}}',
+      unlockBadge: 'Sblocco: {{summary}}',
+      viewModeGroupAria: 'Modalità vista editor',
+      boardPreview: 'Anteprima tabellone',
+      boardPreviewHint:
+        'Anteprima in sola lettura di come questo quiz apparirà sul tabellone.',
+      quizDetailsHeading: 'Dettagli quiz',
+      saveChanges: 'Salva modifiche',
+      categoriesHeading: 'Categorie ({{count}})',
+      addCategory: 'Aggiungi categoria',
+      newCategoryHeading: 'Nuova categoria',
+      reorderCategoriesFailed:
+        'Impossibile riordinare le categorie: {{message}}',
+      deleteCategoryFailed: 'Impossibile eliminare la categoria: {{message}}',
+      reorderQuestionsFailed: 'Impossibile riordinare le domande: {{message}}',
+      deleteQuestionFailed: 'Impossibile eliminare la domanda: {{message}}',
+      emptyCategoriesPrefix: 'Nessuna categoria ancora. Clicca',
+      emptyCategoriesSuffix: 'per creare la prima.',
+    },
+    quizForm: {
+      nameLabel: 'Nome quiz',
+      namePlaceholder: 'es. Geografia mondiale',
+      descriptionLabel: 'Descrizione',
+      descriptionPlaceholder: 'Descrizione opzionale',
+      shapeLabel: 'Struttura categorie (scala punteggi)',
+      presets: {
+        freeform: 'Libera (nessuna scala fissa)',
+        scale1to5: '1–5 (1, 2, 3, 4, 5)',
+        scale100to500: '100–500 (100, 200, 300, 400, 500)',
+        scale100to1000: '100–1000 (100, 200, ..., 1000)',
+        custom: 'Personalizzata...',
+      },
+      customScaleLabel: 'Punteggi personalizzati (separati da virgola)',
+      customScalePlaceholder: 'es. 100, 200, 400, 800',
+      freeformHelp:
+        'Libera: le categorie possono avere qualsiasi numero di domande con punteggi personalizzati.',
+      fixedScaleHelp:
+        'Tabellone fisso: limita ogni categoria a questo numero di domande e blocca i punteggi alla scala.',
+      maxTriesLabel: 'Tentativi massimi per domanda',
+      maxTriesPlaceholder: 'Illimitati',
+      maxTriesHelp:
+        'Opzionale. Chiude automaticamente la domanda al raggiungimento di questo numero di errori. Lascia vuoto per tentativi illimitati.',
+      validation: {
+        customScale:
+          'La scala personalizzata deve contenere interi positivi separati da virgola (es. 100, 200, 300).',
+        maxTries:
+          'I tentativi massimi devono essere un intero positivo (1 o superiore), oppure vuoti per illimitati.',
+        unlockFromPosition:
+          'La posizione di blocco deve essere un intero positivo (1 o superiore).',
+        unlockThreshold:
+          'La soglia di sblocco deve essere un intero positivo (1 o superiore).',
+      },
+      unlock: {
+        enableCheckbox: 'Blocca le domande di posizione superiore fino allo sblocco',
+        fromPositionLabel: 'Blocca dalla posizione (da 1)',
+        fromPositionPlaceholder: 'es. 4',
+        conditionLabel: 'Condizione di sblocco',
+        disabledHelp:
+          'Disattivato: tutte le domande sul tabellone sono disponibili fin dall’inizio.',
+        kinds: {
+          TOTAL_SCORE: {
+            label: 'Punteggio totale (tutte le squadre insieme)',
+            thresholdLabel: 'Punti totali richiesti',
+            placeholder: 'es. 500',
+            helper:
+              'Si sblocca quando la somma dei punteggi di tutte le squadre raggiunge questa soglia.',
+          },
+          TEAM_SCORE: {
+            label: 'Punteggio di una squadra',
+            thresholdLabel: 'Punti squadra richiesti',
+            placeholder: 'es. 300',
+            helper:
+              'Si sblocca quando almeno una squadra raggiunge questo punteggio.',
+          },
+          POSITIONS_CLEARED: {
+            label: 'Domande completate fino alla posizione',
+            thresholdLabel: 'Posizioni completate (da 1 a N)',
+            placeholder: 'es. 2',
+            helper:
+              'Si sblocca quando ogni categoria ha chiuso le domande dalla posizione 1 alla N.',
+          },
+        },
+        summary: {
+          totalScore: 'Pos {{from}}+: punteggio totale ≥ {{threshold}}',
+          teamScore: 'Pos {{from}}+: punteggio squadra ≥ {{threshold}}',
+          positionsClearedOne: 'Pos {{from}}+: pos 1 completata',
+          positionsClearedRange: 'Pos {{from}}+: pos 1–{{threshold}} completate',
+        },
+      },
     },
   },
 }
