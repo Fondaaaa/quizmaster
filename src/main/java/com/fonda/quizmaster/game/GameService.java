@@ -416,7 +416,7 @@ public class GameService {
                                         state.triesFor(q.id()),
                                         maxTries,
                                         BoardUnlockEvaluator.isLocked(state, q.position()),
-                                        BoardUnlockEvaluator.unlockHint(state, q.position())))
+                                        BoardUnlockEvaluator.unlockCondition(state, q.position())))
                                 .toList()))
                 .toList();
 

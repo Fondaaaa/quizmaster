@@ -22,6 +22,7 @@ import com.fonda.quizmaster.web.NotFoundException;
 import com.fonda.quizmaster.web.dto.BoardTileView;
 import com.fonda.quizmaster.web.dto.GameSnapshot;
 import com.fonda.quizmaster.web.dto.PlayerQuestionDetail;
+import com.fonda.quizmaster.web.dto.UnlockConditionView;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -279,14 +280,15 @@ class GameServiceTest {
         assertThat(totalBoard.board().getFirst().tiles().get(0).locked()).isFalse();
         assertThat(totalBoard.board().getFirst().tiles().get(1).locked()).isFalse();
         assertThat(totalBoard.board().getFirst().tiles().get(2).locked()).isTrue();
-        assertThat(totalBoard.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("300 total pts");
+        assertThat(totalBoard.board().getFirst().tiles().get(2).unlockCondition())
+                .isEqualTo(new UnlockConditionView(UnlockConditionKind.TOTAL_SCORE, 300));
         assertThatThrownBy(() -> gameService.selectQuestion(totalGameId, tq3Id))
                 .isInstanceOf(BadRequestException.class);
 
         gameService.adjustScore(totalGameId, t1, 150, null, null);
         GameSnapshot unlockedTotal = gameService.adjustScore(totalGameId, t2, 150, null, null);
         assertThat(unlockedTotal.board().getFirst().tiles().get(2).locked()).isFalse();
-        assertThat(unlockedTotal.board().getFirst().tiles().get(2).unlockHint()).isNull();
+        assertThat(unlockedTotal.board().getFirst().tiles().get(2).unlockCondition()).isNull();
         assertThat(gameService.selectQuestion(totalGameId, tq3Id).currentQuestionId()).isEqualTo(tq3Id);
 
         // 2. TEAM_SCORE unlock rule
@@ -300,7 +302,8 @@ class GameServiceTest {
         gameService.adjustScore(teamGameId, s1, 100, null, null);
         GameSnapshot stillLocked = gameService.adjustScore(teamGameId, s2, 100, null, null);
         assertThat(stillLocked.board().getFirst().tiles().get(2).locked()).isTrue();
-        assertThat(stillLocked.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("200 team pts");
+        assertThat(stillLocked.board().getFirst().tiles().get(2).unlockCondition())
+                .isEqualTo(new UnlockConditionView(UnlockConditionKind.TEAM_SCORE, 200));
 
         GameSnapshot teamUnlocked = gameService.adjustScore(teamGameId, s1, 100, null, null);
         assertThat(teamUnlocked.board().getFirst().tiles().get(2).locked()).isFalse();
@@ -315,7 +318,8 @@ class GameServiceTest {
         GameSnapshot posBoard = gameService.start(posGameId);
 
         assertThat(posBoard.board().getFirst().tiles().get(2).locked()).isTrue();
-        assertThat(posBoard.board().getFirst().tiles().get(2).unlockHint()).isEqualTo("Clear 1-2");
+        assertThat(posBoard.board().getFirst().tiles().get(2).unlockCondition())
+                .isEqualTo(new UnlockConditionView(UnlockConditionKind.POSITIONS_CLEARED, 2));
 
         // Close pos 1 via reveal
         gameService.selectQuestion(posGameId, pq1Id);

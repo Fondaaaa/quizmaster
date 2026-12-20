@@ -11,4 +11,4 @@ public record BoardTileView(
         int tries,
         Integer maxTries,
         boolean locked,
-        String unlockHint) {}
+        UnlockConditionView unlockCondition) {}

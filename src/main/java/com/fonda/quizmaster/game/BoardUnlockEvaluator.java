@@ -1,6 +1,7 @@
 package com.fonda.quizmaster.game;
 
 import com.fonda.quizmaster.quiz.UnlockRule;
+import com.fonda.quizmaster.web.dto.UnlockConditionView;
 
 final class BoardUnlockEvaluator {
 
@@ -16,6 +17,14 @@ final class BoardUnlockEvaluator {
             return false;
         }
         return !isSatisfied(state, rule);
+    }
+
+    static UnlockConditionView unlockCondition(GameState state, int zeroBasedPosition) {
+        if (!isLocked(state, zeroBasedPosition)) {
+            return null;
+        }
+        UnlockRule rule = state.quiz().settings().unlockRule();
+        return new UnlockConditionView(rule.kind(), rule.threshold());
     }
 
     static String unlockHint(GameState state, int zeroBasedPosition) {
