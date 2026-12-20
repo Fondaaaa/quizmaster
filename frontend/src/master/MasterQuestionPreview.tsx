@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
+import { formatUnlockHint } from '../shared/components/gameBoard.util'
 import { QuestionViewHost } from '../shared/components/QuestionViewHost'
 import type { BoardTileView, QuestionView } from '../shared/types'
 
@@ -24,6 +26,8 @@ export function MasterQuestionPreview({
   onBack,
   onSetActive,
 }: MasterQuestionPreviewProps) {
+  const { t } = useTranslation()
+  const unlockHint = formatUnlockHint(tile.unlockCondition, t)
   const canActivate = !tile.played && !tile.locked
   const activateLabel = tile.opened
     ? isActivating
@@ -55,7 +59,7 @@ export function MasterQuestionPreview({
           )}
           {tile.locked && (
             <span className="inline-block rounded-lg border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-text-muted">
-              🔒 {tile.unlockHint ?? 'Locked'}
+              🔒 {unlockHint ?? 'Locked'}
             </span>
           )}
           {tile.played && (

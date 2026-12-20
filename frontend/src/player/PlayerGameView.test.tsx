@@ -32,7 +32,7 @@ function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
             tries: 0,
             maxTries: null,
             locked: false,
-            unlockHint: null,
+            unlockCondition: null,
           },
           {
             questionId: 102,
@@ -44,7 +44,7 @@ function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
             tries: 0,
             maxTries: null,
             locked: false,
-            unlockHint: null,
+            unlockCondition: null,
           },
         ],
       },

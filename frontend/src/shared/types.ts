@@ -150,6 +150,11 @@ export interface QuestionView<TData = unknown> {
   data: TData
 }
 
+export interface UnlockConditionView {
+  kind: UnlockConditionKind
+  threshold: number
+}
+
 export interface BoardTileView {
   questionId: number
   position: number
@@ -160,7 +165,7 @@ export interface BoardTileView {
   tries: number
   maxTries: number | null
   locked: boolean
-  unlockHint: string | null
+  unlockCondition: UnlockConditionView | null
 }
 
 export interface PlayerQuestionDetail {

@@ -15,7 +15,7 @@ function makeTile(overrides: Partial<BoardTileView> = {}): BoardTileView {
     tries: 0,
     maxTries: 2,
     locked: false,
-    unlockHint: null,
+    unlockCondition: null,
     ...overrides,
   }
 }
@@ -104,7 +104,10 @@ describe('MasterQuestionPreview', () => {
     const html = renderToStaticMarkup(
       <MasterQuestionPreview
         categoryName="Geography"
-        tile={makeTile({ locked: true, unlockHint: 'Total ≥ 500' })}
+        tile={makeTile({
+          locked: true,
+          unlockCondition: { kind: 'TOTAL_SCORE', threshold: 500 },
+        })}
         question={sampleQuestion}
         isLoading={false}
         error={null}
@@ -114,7 +117,7 @@ describe('MasterQuestionPreview', () => {
       />,
     )
     expect(html).toContain('← Back to Board')
-    expect(html).toContain('Total ≥ 500')
+    expect(html).toContain('500 total pts')
     expect(html).not.toContain('Reveal Question')
   })
 

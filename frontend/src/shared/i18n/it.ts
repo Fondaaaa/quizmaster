@@ -16,4 +16,12 @@ export const it: TranslationSchema = {
     playerView: 'Vista Giocatore',
     playerBadge: 'Giocatore',
   },
+  board: {
+    unlockHint: {
+      totalScore: '{{threshold}} pt totali',
+      teamScore: '{{threshold}} pt squadra',
+      positionsClearedOne: 'Completa 1',
+      positionsClearedRange: 'Completa 1-{{threshold}}',
+    },
+  },
 }

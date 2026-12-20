@@ -18,7 +18,7 @@ function makeTile(
     tries: 0,
     maxTries: null,
     locked: false,
-    unlockHint: null,
+    unlockCondition: null,
     ...overrides,
   }
 }
@@ -132,7 +132,7 @@ describe('GameBoard helpers and rendering', () => {
             position: 3,
             points: 400,
             locked: true,
-            unlockHint: '500 total pts',
+            unlockCondition: { kind: 'TOTAL_SCORE', threshold: 500 },
           }),
         ],
       },

@@ -14,6 +14,14 @@ export const en = {
     playerView: 'Player View',
     playerBadge: 'Player',
   },
+  board: {
+    unlockHint: {
+      totalScore: '{{threshold}} total pts',
+      teamScore: '{{threshold}} team pts',
+      positionsClearedOne: 'Clear 1',
+      positionsClearedRange: 'Clear 1-{{threshold}}',
+    },
+  },
 } as const
 
 export type DeepStringRecord<T> = {

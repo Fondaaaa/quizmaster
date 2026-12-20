@@ -21,7 +21,7 @@ export function buildPreviewBoard(
       tries: 0,
       maxTries: null,
       locked: false,
-      unlockHint: null,
+      unlockCondition: null,
     })),
   }))
 }

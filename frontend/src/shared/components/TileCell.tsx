@@ -1,4 +1,5 @@
-import { formatTriesBadge } from './gameBoard.util'
+import { useTranslation } from 'react-i18next'
+import { formatTriesBadge, formatUnlockHint } from './gameBoard.util'
 import type { BoardSlot } from './gameBoardSlots'
 
 export interface TileCellProps {
@@ -18,6 +19,8 @@ export function TileCell({
   activeQuestionId,
   disabled,
 }: TileCellProps) {
+  const { t } = useTranslation()
+
   if (slot.kind === 'empty') {
     return (
       <div
@@ -34,8 +37,9 @@ export function TileCell({
   const triesBadge = formatTriesBadge(tile)
 
   if (tile.locked) {
-    const label = tile.unlockHint
-      ? `${tile.points} points (locked: ${tile.unlockHint})`
+    const unlockHint = formatUnlockHint(tile.unlockCondition, t)
+    const label = unlockHint
+      ? `${tile.points} points (locked: ${unlockHint})`
       : `${tile.points} points (locked)`
     const content = (
       <>
@@ -43,9 +47,9 @@ export function TileCell({
           <span aria-hidden="true">🔒</span>
           <span>{tile.points}</span>
         </span>
-        {tile.unlockHint && (
+        {unlockHint && (
           <span className="max-w-full truncate font-mono text-[10px] font-bold uppercase tracking-tight text-text-muted">
-            {tile.unlockHint}
+            {unlockHint}
           </span>
         )}
       </>

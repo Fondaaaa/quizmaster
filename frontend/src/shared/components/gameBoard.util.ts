@@ -1,4 +1,9 @@
-import type { BoardCategoryView, BoardTileView } from '../types'
+import type { TFunction } from 'i18next'
+import type {
+  BoardCategoryView,
+  BoardTileView,
+  UnlockConditionView,
+} from '../types'
 
 export type BoardOrientation = 'columns' | 'rows'
 
@@ -49,4 +54,29 @@ export function formatTriesBadge(tile: BoardTileView): string | null {
     return `${tile.tries}/${tile.maxTries}`
   }
   return tile.tries === 1 ? '1 try' : `${tile.tries} tries`
+}
+
+export function formatUnlockHint(
+  condition: UnlockConditionView | null,
+  t: TFunction,
+): string | null {
+  if (!condition) {
+    return null
+  }
+  switch (condition.kind) {
+    case 'TOTAL_SCORE':
+      return t('board.unlockHint.totalScore', {
+        threshold: condition.threshold,
+      })
+    case 'TEAM_SCORE':
+      return t('board.unlockHint.teamScore', {
+        threshold: condition.threshold,
+      })
+    case 'POSITIONS_CLEARED':
+      return condition.threshold === 1
+        ? t('board.unlockHint.positionsClearedOne')
+        : t('board.unlockHint.positionsClearedRange', {
+            threshold: condition.threshold,
+          })
+  }
 }

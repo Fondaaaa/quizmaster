@@ -71,7 +71,7 @@ describe('quizEditorPage.util', () => {
             tries: 0,
             maxTries: null,
             locked: false,
-            unlockHint: null,
+            unlockCondition: null,
           },
           {
             questionId: 11,
@@ -83,7 +83,7 @@ describe('quizEditorPage.util', () => {
             tries: 0,
             maxTries: null,
             locked: false,
-            unlockHint: null,
+            unlockCondition: null,
           },
         ],
       },

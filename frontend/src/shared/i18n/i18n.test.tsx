@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { formatUnlockHint } from '../components/gameBoard.util'
 import { en } from './en'
 import { changeLocale, getActiveLocale, i18n } from './index'
 import { it as itDict } from './it'
@@ -46,5 +47,36 @@ describe('i18n', () => {
     const itHtml = renderToStaticMarkup(<LanguageToggle variant="surface" />)
     expect(itHtml).toContain('aria-label="Lingua"')
     expect(itHtml).toContain('Passa alla lingua inglese')
+  })
+
+  it('formats structured unlock conditions in English and Italian', async () => {
+    await i18n.changeLanguage('en')
+    expect(
+      formatUnlockHint({ kind: 'TOTAL_SCORE', threshold: 500 }, i18n.t),
+    ).toBe('500 total pts')
+    expect(
+      formatUnlockHint({ kind: 'TEAM_SCORE', threshold: 200 }, i18n.t),
+    ).toBe('200 team pts')
+    expect(
+      formatUnlockHint({ kind: 'POSITIONS_CLEARED', threshold: 1 }, i18n.t),
+    ).toBe('Clear 1')
+    expect(
+      formatUnlockHint({ kind: 'POSITIONS_CLEARED', threshold: 3 }, i18n.t),
+    ).toBe('Clear 1-3')
+    expect(formatUnlockHint(null, i18n.t)).toBeNull()
+
+    await i18n.changeLanguage('it')
+    expect(
+      formatUnlockHint({ kind: 'TOTAL_SCORE', threshold: 500 }, i18n.t),
+    ).toBe('500 pt totali')
+    expect(
+      formatUnlockHint({ kind: 'TEAM_SCORE', threshold: 200 }, i18n.t),
+    ).toBe('200 pt squadra')
+    expect(
+      formatUnlockHint({ kind: 'POSITIONS_CLEARED', threshold: 1 }, i18n.t),
+    ).toBe('Completa 1')
+    expect(
+      formatUnlockHint({ kind: 'POSITIONS_CLEARED', threshold: 3 }, i18n.t),
+    ).toBe('Completa 1-3')
   })
 })

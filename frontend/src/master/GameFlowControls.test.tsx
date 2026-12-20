@@ -32,7 +32,7 @@ function makeSnapshot(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
             tries: 1,
             maxTries: 3,
             locked: false,
-            unlockHint: null,
+            unlockCondition: null,
           },
         ],
       },
