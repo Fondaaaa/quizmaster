@@ -53,6 +53,53 @@ describe('MasterQuestionPreview', () => {
     expect(html).toContain('Tokyo')
   })
 
+  it('shows Reopen Question for an already-opened playable tile', () => {
+    const html = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile({ opened: true, tries: 1 })}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={false}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(html).toContain('Reopen Question')
+    expect(html).not.toContain('Reveal Question')
+  })
+
+  it('shows Reopening... or Revealing... while activating', () => {
+    const unopenedHtml = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile({ opened: false })}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={true}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(unopenedHtml).toContain('Revealing...')
+
+    const openedHtml = renderToStaticMarkup(
+      <MasterQuestionPreview
+        categoryName="Geography"
+        tile={makeTile({ opened: true, tries: 1 })}
+        question={sampleQuestion}
+        isLoading={false}
+        error={null}
+        isActivating={true}
+        onBack={noop}
+        onSetActive={noop}
+      />,
+    )
+    expect(openedHtml).toContain('Reopening...')
+  })
+
   it('hides Reveal Question and shows lock hint for locked tile', () => {
     const html = renderToStaticMarkup(
       <MasterQuestionPreview
@@ -86,5 +133,6 @@ describe('MasterQuestionPreview', () => {
     )
     expect(html).toContain('Played')
     expect(html).not.toContain('Reveal Question')
+    expect(html).not.toContain('Reopen Question')
   })
 })

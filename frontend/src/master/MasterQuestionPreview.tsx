@@ -25,6 +25,13 @@ export function MasterQuestionPreview({
   onSetActive,
 }: MasterQuestionPreviewProps) {
   const canActivate = !tile.played && !tile.locked
+  const activateLabel = tile.opened
+    ? isActivating
+      ? 'Reopening...'
+      : 'Reopen Question'
+    : isActivating
+      ? 'Revealing...'
+      : 'Reveal Question'
 
   return (
     <div className="flex flex-col gap-3">
@@ -64,7 +71,7 @@ export function MasterQuestionPreview({
             disabled={isActivating}
             onClick={() => onSetActive(tile.questionId)}
           >
-            {isActivating ? 'Revealing...' : 'Reveal Question'}
+            {activateLabel}
           </Button>
         )}
       </div>
