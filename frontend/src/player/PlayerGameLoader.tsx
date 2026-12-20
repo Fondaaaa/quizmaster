@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { useGameState } from '../shared/hooks/useGameState'
 import { PlayerGameView } from './PlayerGameView'
@@ -9,6 +10,7 @@ interface PlayerGameLoaderProps {
 }
 
 export function PlayerGameLoader({ gameId, backLink }: PlayerGameLoaderProps) {
+  const { t } = useTranslation()
   const { snapshot, isLoading, error, connectionStatus } = useGameState(
     gameId,
     'player',
@@ -19,7 +21,7 @@ export function PlayerGameLoader({ gameId, backLink }: PlayerGameLoaderProps) {
       <section className="flex flex-col gap-3">
         <div>{backLink}</div>
         <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm font-semibold text-text-muted shadow-[0_4px_0_var(--color-border-lip)]">
-          Loading game...
+          {t('player.games.loadingGame')}
         </div>
       </section>
     )
@@ -29,7 +31,9 @@ export function PlayerGameLoader({ gameId, backLink }: PlayerGameLoaderProps) {
     return (
       <section className="flex flex-col gap-3">
         <div>{backLink}</div>
-        <ErrorAlert>Failed to load game: {error.message}</ErrorAlert>
+        <ErrorAlert>
+          {t('player.games.loadGameFailed', { message: error.message })}
+        </ErrorAlert>
       </section>
     )
   }

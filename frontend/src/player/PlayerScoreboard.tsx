@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { orderTeamsForPhase } from '../shared/gameDisplay.util'
 import type { GameMode, GamePhase, TeamState } from '../shared/types'
 
@@ -14,17 +15,27 @@ export function PlayerScoreboard({
   phase,
   mode,
 }: PlayerScoreboardProps) {
+  const { t } = useTranslation()
   const ordered = orderTeamsForPhase(teams, phase)
   const isRunning = phase !== 'LOBBY' && phase !== 'FINISHED'
-  const entityPlural = mode === 'SOLO' ? 'players' : 'teams'
   const heading =
     phase === 'FINISHED'
-      ? 'Final Standings'
+      ? t('player.scoreboard.finalStandings')
       : phase === 'LOBBY'
         ? mode === 'SOLO'
-          ? 'Players'
-          : 'Teams'
-        : 'Scoreboard'
+          ? t('player.scoreboard.playersHeading')
+          : t('player.scoreboard.teamsHeading')
+        : t('player.scoreboard.scoreboardHeading')
+
+  const countLabel =
+    mode === 'SOLO'
+      ? t('common.playerCount', { count: teams.length })
+      : t('common.teamCount', { count: teams.length })
+
+  const emptyMessage =
+    mode === 'SOLO'
+      ? t('player.scoreboard.noPlayersYet')
+      : t('player.scoreboard.noTeamsYet')
 
   const topScore =
     phase !== 'LOBBY' && ordered.length > 0 && ordered[0].score > 0
@@ -40,13 +51,12 @@ export function PlayerScoreboard({
           {heading}
         </h2>
         <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-text-muted">
-          {teams.length}{' '}
-          {teams.length === 1 ? entityPlural.slice(0, -1) : entityPlural}
+          {countLabel}
         </span>
       </div>
 
       {ordered.length === 0 ? (
-        <p className="text-sm text-text-muted">No {entityPlural} yet.</p>
+        <p className="text-sm text-text-muted">{emptyMessage}</p>
       ) : (
         <ul className="flex list-none flex-col gap-2.5 p-0">
           {ordered.map((team, index) => {
@@ -69,12 +79,15 @@ export function PlayerScoreboard({
                   </span>
                   {isCurrentTurn && (
                     <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-bold text-accent">
-                      Turn
+                      {t('player.scoreboard.turn')}
                     </span>
                   )}
                 </div>
                 <span className="shrink-0 font-mono text-base font-bold tabular-nums text-text sm:text-lg">
-                  {team.score} <span className="text-xs text-text-muted">pts</span>
+                  {team.score}{' '}
+                  <span className="text-xs text-text-muted">
+                    {t('common.ptsUnit')}
+                  </span>
                 </span>
               </li>
             )

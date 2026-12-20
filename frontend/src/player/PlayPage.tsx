@@ -1,14 +1,10 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
-import type { GameMode, GameStatus } from '../shared/types'
+import { getActiveLocale } from '../shared/i18n'
+import type { GameStatus } from '../shared/types'
 import { usePlayerActiveGames } from './hooks/usePlayerActiveGames'
-
-const STATUS_LABELS: Record<GameStatus, string> = {
-  LOBBY: 'Lobby',
-  RUNNING: 'Live',
-  FINISHED: 'Finished',
-}
 
 const STATUS_BADGE_CLASSES: Record<GameStatus, string> = {
   LOBBY: 'bg-category/25 text-text',
@@ -16,12 +12,8 @@ const STATUS_BADGE_CLASSES: Record<GameStatus, string> = {
   FINISHED: 'bg-surface-subtle text-text-muted',
 }
 
-const MODE_LABELS: Record<GameMode, string> = {
-  TEAMS: 'Teams',
-  SOLO: 'Solo',
-}
-
 export function PlayPage() {
+  const { t } = useTranslation()
   const gamesQuery = usePlayerActiveGames()
 
   const games = gamesQuery.data ?? []
@@ -30,7 +22,7 @@ export function PlayPage() {
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-          Active Games
+          {t('player.games.title')}
         </h1>
         <Button
           variant="secondary"
@@ -38,22 +30,24 @@ export function PlayPage() {
           disabled={gamesQuery.isFetching}
           onClick={() => void gamesQuery.refetch()}
         >
-          {gamesQuery.isFetching ? 'Refreshing...' : 'Refresh'}
+          {gamesQuery.isFetching
+            ? t('player.games.refreshing')
+            : t('player.games.refresh')}
         </Button>
       </div>
 
       {gamesQuery.isLoading ? (
         <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm font-semibold text-text-muted shadow-[0_4px_0_var(--color-border-lip)]">
-          Loading active games...
+          {t('player.games.loading')}
         </div>
       ) : gamesQuery.error ? (
         <ErrorAlert>
-          Failed to load active games: {gamesQuery.error.message}
+          {t('player.games.loadFailed', { message: gamesQuery.error.message })}
         </ErrorAlert>
       ) : games.length === 0 ? (
         <div className="rounded-2xl border-2 border-border bg-surface-elevated p-6 text-center text-sm text-text-muted shadow-[0_4px_0_var(--color-border-lip)]">
-          No active games right now. Wait for the host to start one, then tap{' '}
-          <strong className="text-text">Refresh</strong>.
+          {t('player.games.emptyPrefix')}{' '}
+          <strong className="text-text">{t('player.games.refresh')}</strong>.
         </div>
       ) : (
         <ul className="flex list-none flex-col gap-3 p-0">
@@ -72,29 +66,27 @@ export function PlayPage() {
                     <span
                       className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${STATUS_BADGE_CLASSES[game.status]}`}
                     >
-                      {STATUS_LABELS[game.status]}
+                      {t(`common.gameStatus.${game.status}`)}
                     </span>
-                    <span>{MODE_LABELS[game.mode]}</span>
+                    <span>{t(`common.gameMode.${game.mode}`)}</span>
                     <span className="font-mono">
-                      {game.teamCount}{' '}
                       {game.mode === 'SOLO'
-                        ? game.teamCount === 1
-                          ? 'player'
-                          : 'players'
-                        : game.teamCount === 1
-                          ? 'team'
-                          : 'teams'}
+                        ? t('common.playerCount', { count: game.teamCount })
+                        : t('common.teamCount', { count: game.teamCount })}
                     </span>
                     <span className="font-mono">
-                      {new Date(game.createdAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {new Date(game.createdAt).toLocaleTimeString(
+                        getActiveLocale(),
+                        {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        },
+                      )}
                     </span>
                   </div>
                 </div>
                 <span className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-accent-lip bg-accent px-4 py-2 text-sm font-bold text-white shadow-[0_3px_0_var(--color-accent-lip)]">
-                  Watch
+                  {t('player.games.watch')}
                 </span>
               </Link>
             </li>

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface LiveQuestionBarProps {
   categoryName: string | null
   points: number
@@ -9,6 +11,8 @@ export function LiveQuestionBar({
   points,
   onJumpToLive,
 }: LiveQuestionBarProps) {
+  const { t } = useTranslation()
+
   return (
     <button
       type="button"
@@ -18,13 +22,15 @@ export function LiveQuestionBar({
       <div className="flex min-w-0 items-center gap-2">
         <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-white animate-pulse" />
         <span className="truncate text-sm font-extrabold">
-          Live:{' '}
+          {t('player.liveBar.livePrefix')}{' '}
           {categoryName ? `${categoryName} · ` : ''}
-          <span className="font-mono">{points} pts</span>
+          <span className="font-mono">
+            {t('common.points', { count: points })}
+          </span>
         </span>
       </div>
       <span className="shrink-0 rounded-lg bg-white/20 px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wide">
-        View →
+        {t('player.liveBar.view')}
       </span>
     </button>
   )
