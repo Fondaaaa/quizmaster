@@ -7,10 +7,10 @@ Local quiz game hosted on the master PC for players on the LAN.
 - **To run a release JAR:** Java 25 (JRE or JDK)
 - **To build or develop from source:** Java 25 (JDK) and Node.js (with `npm`)
 
-## Running from a Release JAR
+## Running from a Release
 
-1. Download the `.jar` file and `run.bat` from the [Releases](../../releases) page.
-2. Put them in a dedicated folder (the app creates a `data/` folder in the same directory for its H2 database and uploaded media).
+1. Download the `quizmaster-<version>.zip` archive from the [Releases](../../releases) page.
+2. Extract it to a dedicated folder (the app creates a `data/` folder next to the JAR for its H2 database and uploaded media).
 3. Double-click `run.bat` (or run directly from PowerShell):
 
 ```powershell
@@ -69,22 +69,23 @@ This builds `frontend/dist/` and starts Spring Boot on port `8080` (serving both
 
 If you want Vite hot reload while editing the frontend, run `.\mvnw.cmd spring-boot:run` in one terminal and `cd frontend; npm run dev -- --host` in another (Vite proxies `/api`, `/media`, and `/ws` to `http://localhost:8080`).
 
-## Publishing a Release with the JAR
+## Packaging & Publishing a Release
 
-1. Make sure `main` is up to date, all tests pass, and the standalone JAR is built:
+1. Make sure `main` is up to date, all tests pass, and build the release zip (bundles the JAR, `run.bat`, and `README.txt` inside `dist/quizmaster-<version>.zip`):
    ```powershell
-   .\build.ps1
+   .\package.ps1 -Version v0.1.0-alpha.1
    ```
+   Optional flags: `-SkipTests` (skip backend tests during build), `-SkipBuild` (re-zip the existing JAR in `target/`). Omit `-Version` to default to the version from `pom.xml`.
 2. Tag the release commit and push the tag (e.g. `v0.1.0-alpha.1`):
    ```powershell
    git tag -a v0.1.0-alpha.1 -m "First alpha playtest"
    git push origin main v0.1.0-alpha.1
    ```
-3. Create the GitHub Release and attach `target/quizmaster-0.0.1-SNAPSHOT.jar` and `run.bat`:
-   - **GitHub Web UI:** Go to **Releases → Draft a new release**, select the tag (`v0.1.0-alpha.1`), mark **Set as a pre-release** for alpha/beta builds, drag `target/quizmaster-0.0.1-SNAPSHOT.jar` and `run.bat` into the binaries box, and publish.
+3. Create the GitHub Release and attach `dist/quizmaster-v0.1.0-alpha.1.zip`:
+   - **GitHub Web UI:** Go to **Releases → Draft a new release**, select the tag (`v0.1.0-alpha.1`), mark **Set as a pre-release** for alpha/beta builds, drag `dist/quizmaster-v0.1.0-alpha.1.zip` into the binaries box, and publish.
    - **GitHub CLI (`gh`):**
      ```powershell
-     gh release create v0.1.0-alpha.1 target/quizmaster-0.0.1-SNAPSHOT.jar run.bat --title "v0.1.0-alpha.1" --notes "First alpha playtest" --prerelease
+     gh release create v0.1.0-alpha.1 dist/quizmaster-v0.1.0-alpha.1.zip --title "v0.1.0-alpha.1" --notes "First alpha playtest" --prerelease
      ```
 
 ## Network binding
