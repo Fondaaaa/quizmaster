@@ -159,8 +159,8 @@ describe('PlayerGameView', () => {
     const scoreboardHtml = renderToStaticMarkup(
       <PlayerScoreboard
         teams={[
-          { id: 1, name: 'Alpha', score: 100 },
-          { id: 2, name: 'Beta', score: 300 },
+          { id: 1, name: 'Alpha', score: 100, color: 'RED' },
+          { id: 2, name: 'Beta', score: 300, color: 'BLUE' },
         ]}
         currentTeamId={1}
         phase="BOARD"
@@ -168,6 +168,8 @@ describe('PlayerGameView', () => {
       />,
     )
     expect(scoreboardHtml).toContain('>Turn<')
+    expect(scoreboardHtml).toContain('bg-team-red')
+    expect(scoreboardHtml).toContain('bg-team-blue')
     expect(scoreboardHtml.indexOf('Beta')).toBeLessThan(
       scoreboardHtml.indexOf('Alpha'),
     )

@@ -162,8 +162,8 @@ describe('TeamScorePanel', () => {
     const html = renderToStaticMarkup(
       <TeamScorePanel
         teams={[
-          { id: 1, name: 'Alpha', score: 0 },
-          { id: 2, name: 'Beta', score: 0 },
+          { id: 1, name: 'Alpha', score: 0, color: 'RED' },
+          { id: 2, name: 'Beta', score: 0, color: 'BLUE' },
         ]}
         currentTeamId={null}
         phase="LOBBY"
@@ -172,6 +172,7 @@ describe('TeamScorePanel', () => {
         isPending={false}
         error={null}
         onAddTeam={noop}
+        onUpdateTeamColor={noop}
         onRemoveTeam={noop}
         onReorderTeams={noop}
         onSetCurrentTurn={noop}
@@ -181,14 +182,16 @@ describe('TeamScorePanel', () => {
     expect(html).toContain('Shuffle Order')
     expect(html).toContain('Move Alpha up')
     expect(html).toContain('Move Beta down')
+    expect(html).toContain('Change color for Alpha')
+    expect(html).toContain('bg-team-red')
   })
 
   it('highlights active turn and shows Set Turn for other teams while RUNNING', () => {
     const html = renderToStaticMarkup(
       <TeamScorePanel
         teams={[
-          { id: 1, name: 'Alpha', score: 100 },
-          { id: 2, name: 'Beta', score: 300 },
+          { id: 1, name: 'Alpha', score: 100, color: 'RED' },
+          { id: 2, name: 'Beta', score: 300, color: 'BLUE' },
         ]}
         currentTeamId={1}
         phase="BOARD"
@@ -197,6 +200,7 @@ describe('TeamScorePanel', () => {
         isPending={false}
         error={null}
         onAddTeam={noop}
+        onUpdateTeamColor={noop}
         onRemoveTeam={noop}
         onReorderTeams={noop}
         onSetCurrentTurn={noop}

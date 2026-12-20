@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../shared/components/Button'
 import { ErrorAlert } from '../shared/components/ErrorAlert'
 import { findBoardTile } from '../shared/components/gameBoard.util'
+import { getTeamColorClasses } from '../shared/teamColors'
 import type { GameSnapshot, ReturnToBoardRequest } from '../shared/types'
 
 interface GameFlowControlsProps {
@@ -60,8 +61,14 @@ export function GameFlowControls({
           )}
 
           {isRunning && currentTeam && (
-            <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
-              {t('master.flow.turnBadge', { name: currentTeam.name })}
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${getTeamColorClasses(currentTeam.color).dot}`}
+              />
+              <span>
+                {t('master.flow.turnBadge', { name: currentTeam.name })}
+              </span>
             </span>
           )}
 

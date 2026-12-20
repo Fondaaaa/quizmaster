@@ -3,6 +3,7 @@ import { GameBoard } from '../shared/components/GameBoard'
 import { computeSlotCount } from '../shared/components/gameBoardSlots'
 import { useTranslation } from 'react-i18next'
 import { getConnectionLabel } from '../shared/gameDisplay.util'
+import { getTeamColorClasses } from '../shared/teamColors'
 import type { GameSnapshot } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { FetchedPlayerQuestionDetail } from './FetchedPlayerQuestionDetail'
@@ -209,8 +210,12 @@ export function PlayerGameView({
               <span className="font-mono text-xs font-bold uppercase tracking-wide text-text-muted">
                 {t('player.gameView.currentTurn')}
               </span>
-              <span className="truncate font-display font-extrabold text-accent">
-                {currentTeam.name}
+              <span className="flex min-w-0 items-center gap-2 font-display font-extrabold text-accent">
+                <span
+                  aria-hidden="true"
+                  className={`h-3 w-3 shrink-0 rounded-full ${getTeamColorClasses(currentTeam.color).dot}`}
+                />
+                <span className="truncate">{currentTeam.name}</span>
               </span>
             </div>
           )}

@@ -9,7 +9,7 @@ import { isForbiddenError } from '../shared/error.util'
 import { getConnectionLabel, getPhaseLabel } from '../shared/gameDisplay.util'
 import { useGameState } from '../shared/hooks/useGameState'
 import { parsePositiveIntId } from '../shared/route.util'
-import type { ScoreAdjustmentRequest } from '../shared/types'
+import type { ScoreAdjustmentRequest, TeamColor } from '../shared/types'
 import type { ConnectionStatus } from '../shared/ws'
 import { GameFlowControls } from './GameFlowControls'
 import { MasterQuestionPreview } from './MasterQuestionPreview'
@@ -27,6 +27,7 @@ import {
   useSelectQuestion,
   useSetCurrentTurn,
   useStartGame,
+  useUpdateTeamColor,
 } from './hooks/useGameMutations'
 import { useMasterGameQuestions } from './hooks/useMasterGameQuestions'
 import { getNextTeamId } from './teamScorePanel.util'
@@ -80,6 +81,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
   const returnToBoardMutation = useReturnToBoard(gameId)
   const finishMutation = useFinishGame(gameId)
   const addTeamMutation = useAddTeam(gameId)
+  const updateTeamColorMutation = useUpdateTeamColor(gameId)
   const removeTeamMutation = useRemoveTeam(gameId)
   const reorderTeamsMutation = useReorderTeams(gameId)
   const setTurnMutation = useSetCurrentTurn(gameId)
@@ -97,6 +99,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
   function resetTeamErrors() {
     addTeamMutation.reset()
+    updateTeamColorMutation.reset()
     removeTeamMutation.reset()
     reorderTeamsMutation.reset()
     setTurnMutation.reset()
@@ -167,6 +170,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
   const teamPending =
     addTeamMutation.isPending ||
+    updateTeamColorMutation.isPending ||
     removeTeamMutation.isPending ||
     reorderTeamsMutation.isPending ||
     setTurnMutation.isPending ||
@@ -174,14 +178,20 @@ function GameControlContent({ gameId }: { gameId: number }) {
 
   const teamError =
     addTeamMutation.error ??
+    updateTeamColorMutation.error ??
     removeTeamMutation.error ??
     reorderTeamsMutation.error ??
     setTurnMutation.error ??
     adjustScoreMutation.error
 
-  function handleAddTeam(name: string, onSuccess: () => void) {
+  function handleAddTeam(name: string, color: TeamColor, onSuccess: () => void) {
     resetTeamErrors()
-    addTeamMutation.mutate({ name }, { onSuccess })
+    addTeamMutation.mutate({ name, color }, { onSuccess })
+  }
+
+  function handleUpdateTeamColor(teamId: number, color: TeamColor) {
+    resetTeamErrors()
+    updateTeamColorMutation.mutate({ teamId, color })
   }
 
   function handleRemoveTeam(teamId: number) {
@@ -336,6 +346,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
         <QuestionOutcomeBar
           disabled={flowPending}
           activeTeamName={activeTeam?.name ?? null}
+          activeTeamColor={activeTeam?.color ?? null}
           questionPoints={snapshot.currentQuestion?.points ?? null}
           hasMultipleTeams={snapshot.teams.length >= 2}
           onCorrect={() => {
@@ -358,6 +369,7 @@ function GameControlContent({ gameId }: { gameId: number }) {
         isPending={teamPending}
         error={teamError}
         onAddTeam={handleAddTeam}
+        onUpdateTeamColor={handleUpdateTeamColor}
         onRemoveTeam={handleRemoveTeam}
         onReorderTeams={handleReorderTeams}
         onSetCurrentTurn={handleSetCurrentTurn}

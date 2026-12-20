@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { orderTeamsForPhase } from '../shared/gameDisplay.util'
+import { getTeamColorClasses } from '../shared/teamColors'
 import type { GameMode, GamePhase, TeamState } from '../shared/types'
 
 interface PlayerScoreboardProps {
@@ -62,6 +63,7 @@ export function PlayerScoreboard({
           {ordered.map((team, index) => {
             const isLeader = topScore !== null && team.score === topScore
             const isCurrentTurn = isRunning && team.id === currentTeamId
+            const colorClasses = getTeamColorClasses(team.color)
             const rowClasses = isLeader
               ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-leader-border bg-leader-bg px-3.5 py-3 shadow-[0_3px_0_var(--color-category-lip)]'
               : 'flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface-elevated px-3.5 py-3 shadow-[0_3px_0_var(--color-border-lip)]'
@@ -72,8 +74,12 @@ export function PlayerScoreboard({
 
             return (
               <li key={team.id} className={rowClasses}>
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <span className={rankClasses}>{index + 1}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`h-3.5 w-3.5 shrink-0 rounded-full ${colorClasses.dot}`}
+                  />
                   <span className="truncate text-sm font-bold text-text sm:text-base">
                     {team.name}
                   </span>
