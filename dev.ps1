@@ -1,9 +1,5 @@
-# Builds the frontend bundle and packages the standalone Spring Boot JAR.
-# Usage: .\dev.ps1 [-SkipTests]
-
-param(
-    [switch]$SkipTests
-)
+# Builds the frontend bundle and runs the full app on http://localhost:8080.
+# Usage: .\dev.ps1
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -23,28 +19,12 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$mavenArgs = @('clean', 'package')
-if ($SkipTests) {
-    $mavenArgs += '-DskipTests'
-}
-
-Write-Host 'Packaging Spring Boot JAR...' -ForegroundColor Cyan
+Write-Host 'Starting Quizmaster on port 8080...' -ForegroundColor Cyan
 Push-Location $root
 try {
-    & .\mvnw.cmd @mavenArgs
-    if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
-    }
+    & .\mvnw.cmd spring-boot:run
+    exit $LASTEXITCODE
 }
 finally {
     Pop-Location
-}
-
-$jar = Get-ChildItem -Path (Join-Path $root 'target') -Filter 'quizmaster-*.jar' |
-    Where-Object { $_.Name -notlike '*.original' } |
-    Select-Object -First 1
-
-if ($null -ne $jar) {
-    Write-Host "`nPackaged JAR: $($jar.FullName)" -ForegroundColor Green
-    Write-Host "Run with: java -jar target\$($jar.Name)" -ForegroundColor DarkGray
 }

@@ -29,10 +29,10 @@ On startup, the console prints the URLs to open:
 Run the helper script to install frontend dependencies (if needed), build `frontend/dist/`, and package the standalone Spring Boot JAR (which embeds `frontend/dist/` inside `BOOT-INF/classes/static/`):
 
 ```powershell
-.\dev.ps1
+.\build.ps1
 ```
 
-Pass `-SkipTests` (`.\dev.ps1 -SkipTests`) to skip backend tests during packaging.
+Pass `-SkipTests` (`.\build.ps1 -SkipTests`) to skip backend tests during packaging.
 
 Or run the steps manually:
 
@@ -60,11 +60,10 @@ npm run lint
 ### Single-server mode
 
 ```powershell
-cd frontend
-npm run build
-cd ..
-.\mvnw.cmd spring-boot:run
+.\dev.ps1
 ```
+
+This builds `frontend/dist/` and starts Spring Boot on port `8080` (serving both `/master` and `/play`).
 
 ### Frontend hot reload (optional)
 
@@ -74,7 +73,7 @@ If you want Vite hot reload while editing the frontend, run `.\mvnw.cmd spring-b
 
 1. Make sure `main` is up to date, all tests pass, and the standalone JAR is built:
    ```powershell
-   .\dev.ps1
+   .\build.ps1
    ```
 2. Tag the release commit and push the tag (e.g. `v0.1.0-alpha.1`):
    ```powershell

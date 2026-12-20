@@ -19,7 +19,7 @@ for %%F in ("target\quizmaster-*.jar") do (
 :found
 if not defined JAR (
     echo Could not find quizmaster-*.jar in this folder or in target\.
-    echo Put run.bat next to the downloaded JAR, or run .\dev.ps1 to build it first.
+    echo Put run.bat next to the downloaded JAR, or run .\build.ps1 to build it first.
     pause
     exit /b 1
 )
