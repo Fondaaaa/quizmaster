@@ -17,7 +17,7 @@ src/main/java/com/fonda/quizmaster/
   web/       REST + WebSocket controllers, DTOs
 frontend/src/
   master/  player/  types/ (renderer per question type)  shared/
-docs/plan.md   design and decisions
+docs/          architecture.md, api.md, quiz.md (private notes in docs/local/, gitignored)
 ```
 Routes: `/master` (localhost only), `/play` (players: game list, then game view).
 
